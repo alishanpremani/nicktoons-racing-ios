@@ -20,6 +20,8 @@ Control points are a **playability blockout**. They are not measurements from th
 
 Two low-poly landmarks are placed inside the loop as visual placeholders: a large green robot figure and a carousel shape. Their existence is suggested by public descriptions, but their precise appearance and positions have not been verified from PS1 footage. They have no colliders and do not change race rules.
 
+The next presentation pass adds a start arch and checkerboard, roadside trees, and corner flags. These are generic provisional dressing for route readability, not evidence of PS1 scenery. They have no colliders.
+
 ## Calibration checklist
 
 1. Capture at least one clean lap from each PS1 video, including a visible start line and any shortcut detours. Annotate timestamped turns and landmarks.

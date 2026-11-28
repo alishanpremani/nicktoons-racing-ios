@@ -15,6 +15,8 @@ public sealed class ItemHolder : MonoBehaviour
     public float HitImmunitySeconds = 1f;
     public float ShieldDurationSeconds = 4f;
     public float ShieldRemaining { get; private set; }
+    public int SuccessfulCoconutHits { get; private set; }
+    public int BlockedCoconutHits { get; private set; }
 
     private float nextHitAllowed;
     private Renderer[] shieldRings;
@@ -66,6 +68,8 @@ public sealed class ItemHolder : MonoBehaviour
         Rigidbody body = projectile.AddComponent<Rigidbody>();
         body.mass = 0.7f;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        body.useGravity = false;
+        projectile.transform.rotation = transform.rotation;
         body.linearVelocity = transform.forward * 25f +
             (Motor != null ? GetComponent<Rigidbody>().linearVelocity : Vector3.zero);
         CoconutProjectile coconut = projectile.AddComponent<CoconutProjectile>();
@@ -79,8 +83,16 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (ShieldRemaining > 0f || Time.time < nextHitAllowed || Motor == null) return false;
         Motor.ApplyHit(stunSeconds);
+        Rigidbody body = GetComponent<Rigidbody>();
+        if (body != null) body.linearVelocity *= 0.35f;
         nextHitAllowed = Time.time + Mathf.Max(0f, HitImmunitySeconds);
         return true;
+    }
+
+    public void RecordCoconutImpact(bool successful)
+    {
+        if (successful) SuccessfulCoconutHits++;
+        else BlockedCoconutHits++;
     }
 
     private void EnsureShieldVisual()

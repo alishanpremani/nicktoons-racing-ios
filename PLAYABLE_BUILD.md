@@ -25,3 +25,9 @@ The third iPhone run reached first place and completed three laps in 40.9 second
 **App Store counterpart note:** the placeholder oval, karts, pickups, and coconut item need original names and visual/audio assets. The shared motor, AI, checkpoint, boost, HUD, and save logic can be adapted for an original game. Change the private save key prefix and bundle identifier before any public release.
 
 The new menu and Time Trial rules can carry into an original counterpart, with original game branding, track names, and item art. The cyan shield rings are a temporary effect; a public game should use its own visual language and item presentation.
+
+The next build adds a visible start arch, checkerboard, trees, and corner flags to make the provisional route easier to read. These props are blockout scenery and will need an original art pass for the public counterpart.
+
+It also makes coconut projectiles fly level and steer gently toward a racer ahead. A hit slows that racer and produces orange sparks; a shielded hit produces cyan sparks. The HUD now shows a live lap timer, lap split notices, and three split times on the results screen. These behaviors are provisional tuning for phone testing. The public counterpart can reuse the systems with original item identity, effects, and course art.
+
+For this phone run, try one coconut with an AI kart ahead: the HUD should briefly say **HIT!** and the target should slow with orange sparks. A shielded target should show **BLOCKED** and cyan sparks. Finish a race to check all three lap splits. Also check that the start arch and roadside scenery appear without blocking the road.

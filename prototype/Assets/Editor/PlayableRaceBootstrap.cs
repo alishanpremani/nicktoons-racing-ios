@@ -57,6 +57,10 @@ public static class PlayableRaceBootstrap
         Material red = MaterialAsset("Red Token", new Color(1f, 0.21f, 0.22f));
         Material item = MaterialAsset("Item Box", new Color(0.94f, 0.38f, 0.82f));
         Material shieldItem = MaterialAsset("Shield Box", new Color(0.31f, 0.87f, 0.91f));
+        Material coral = MaterialAsset("Track Coral", new Color(0.93f, 0.31f, 0.27f));
+        Material cream = MaterialAsset("Track Cream", new Color(1f, 0.9f, 0.61f));
+        Material teal = MaterialAsset("Track Teal", new Color(0.13f, 0.69f, 0.64f));
+        Material bark = MaterialAsset("Scenery Bark", new Color(0.43f, 0.28f, 0.18f));
 
         GameObject sun = new GameObject("Sun");
         Light light = sun.AddComponent<Light>();
@@ -72,6 +76,7 @@ public static class PlayableRaceBootstrap
         BuildRoad(road, barrier);
         BuildRoadMarkings(stripe);
         BuildProvisionalLandmarks(landmarkGreen, landmarkDark, landmarkPink, stripe);
+        BuildTrackDressing(coral, cream, teal, landmarkGreen, bark);
 
         GameObject routeRoot = new GameObject("Race Route");
         Transform[] waypoints = new Transform[WaypointCount];
@@ -431,6 +436,84 @@ public static class PlayableRaceBootstrap
             AddVisual(PrimitiveType.Cube, "Ride Seat", carousel.transform,
                 point, new Vector3(1f, 1.1f, 1.8f),
                 Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f), i % 2 == 0 ? green : pale);
+        }
+    }
+
+    private static void BuildTrackDressing(Material coral, Material cream,
+        Material teal, Material foliage, Material bark)
+    {
+        GameObject scenery = new GameObject("Provisional Track Dressing");
+
+        // A readable start arch and checkerboard help locate the lap line from
+        // the chase camera. These are generic blockout props, not PS1 replicas.
+        float start = Angle(0, GateCount);
+        GameObject arch = new GameObject("Start Arch");
+        arch.transform.SetParent(scenery.transform);
+        arch.transform.position = Center(start);
+        arch.transform.rotation = Quaternion.LookRotation(Tangent(start));
+        for (int side = -1; side <= 1; side += 2)
+        {
+            AddVisual(PrimitiveType.Cube, "Arch Post", arch.transform,
+                new Vector3(side * (RoadHalfWidth + 0.7f), 3.5f, 0f),
+                new Vector3(0.8f, 7f, 0.9f), Quaternion.identity, coral);
+        }
+        AddVisual(PrimitiveType.Cube, "Arch Beam", arch.transform,
+            new Vector3(0f, 7.1f, 0f),
+            new Vector3(RoadHalfWidth * 2f + 2.2f, 1.1f, 1.3f),
+            Quaternion.identity, teal);
+        for (int i = 0; i < 11; i++)
+        {
+            AddVisual(PrimitiveType.Cube, "Arch Checker", arch.transform,
+                new Vector3((i - 5) * 1.25f, 6.5f, -0.69f),
+                new Vector3(1.25f, 0.32f, 0.04f), Quaternion.identity,
+                i % 2 == 0 ? cream : coral);
+        }
+        for (int row = 0; row < 2; row++)
+        {
+            for (int column = 0; column < 14; column++)
+            {
+                AddVisual(PrimitiveType.Cube, "Finish Checker", arch.transform,
+                    new Vector3((column - 6.5f) * 1f, 0.09f,
+                        row == 0 ? -0.5f : 0.5f),
+                    new Vector3(0.98f, 0.025f, 0.98f), Quaternion.identity,
+                    (row + column) % 2 == 0 ? cream : coral);
+            }
+        }
+
+        // Distant foliage and corner flags give the flat route distinct visual
+        // sections. Place them beyond the walls; they have no collision.
+        for (int i = 0; i < 20; i++)
+        {
+            float angle = Angle(i, 20) + 0.1f;
+            float side = i % 3 == 0 ? -1f : 1f;
+            GameObject tree = new GameObject("Roadside Tree " + i.ToString("00"));
+            tree.transform.SetParent(scenery.transform);
+            tree.transform.position = Center(angle) +
+                Normal(angle) * side * (RoadHalfWidth + 7f + i % 3);
+            AddVisual(PrimitiveType.Cylinder, "Trunk", tree.transform,
+                new Vector3(0f, 1.5f, 0f), new Vector3(0.35f, 1.5f, 0.35f),
+                Quaternion.identity, bark);
+            AddVisual(PrimitiveType.Sphere, "Canopy", tree.transform,
+                new Vector3(0f, 4.1f, 0f), new Vector3(2.4f, 2.4f, 2.4f),
+                Quaternion.identity, foliage);
+            AddVisual(PrimitiveType.Sphere, "Canopy Accent", tree.transform,
+                new Vector3(1.1f, 3.45f, 0.3f), new Vector3(1.6f, 1.5f, 1.6f),
+                Quaternion.identity, i % 2 == 0 ? teal : foliage);
+        }
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = Angle(i, 8) + 0.18f;
+            GameObject flag = new GameObject("Corner Flag " + i.ToString("00"));
+            flag.transform.SetParent(scenery.transform);
+            flag.transform.position = Center(angle) +
+                Normal(angle) * (RoadHalfWidth + 1.7f);
+            flag.transform.rotation = Quaternion.LookRotation(Tangent(angle));
+            AddVisual(PrimitiveType.Cylinder, "Flag Pole", flag.transform,
+                new Vector3(0f, 2.1f, 0f), new Vector3(0.07f, 2.1f, 0.07f),
+                Quaternion.identity, cream);
+            AddVisual(PrimitiveType.Cube, "Flag", flag.transform,
+                new Vector3(0.65f, 3.8f, 0f), new Vector3(1.3f, 0.7f, 0.06f),
+                Quaternion.identity, i % 2 == 0 ? coral : teal);
         }
     }
 

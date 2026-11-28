@@ -10,6 +10,10 @@ public sealed class RacerProgress : MonoBehaviour
     public int NextCheckpoint { get; private set; } = 1;
     public bool Finished { get; private set; }
     public float FinishTime { get; private set; }
+    public float LastLapSeconds { get; private set; }
+    public float[] LapTimes { get; private set; }
+    public float CurrentLapSeconds => Director == null ? 0f :
+        Mathf.Max(0f, Director.ElapsedRaceSeconds - lapStartedAt);
 
     private int lastCheckpoint;
     private float lapStartedAt;
@@ -22,6 +26,8 @@ public sealed class RacerProgress : MonoBehaviour
         Finished = false;
         FinishTime = 0f;
         lapStartedAt = 0f;
+        LastLapSeconds = 0f;
+        LapTimes = new float[Mathf.Max(1, Director == null ? 3 : Director.TotalLaps)];
     }
 
     public void PassGate(int index)
@@ -36,6 +42,9 @@ public sealed class RacerProgress : MonoBehaviour
 
         float lapSeconds = Director.ElapsedRaceSeconds - lapStartedAt;
         lapStartedAt = Director.ElapsedRaceSeconds;
+        LastLapSeconds = lapSeconds;
+        if (LapTimes != null && LapsCompleted < LapTimes.Length)
+            LapTimes[LapsCompleted] = lapSeconds;
         LapsCompleted++;
         Director.NotifyLapCompleted(this, lapSeconds);
         if (LapsCompleted >= Mathf.Max(1, Director.TotalLaps))
