@@ -1,12 +1,12 @@
 # First playable race
 
-The first playable milestone started as a placeholder oval race. The current build generates a provisional curved course from editable spline points. It contains one player kart, five AI karts, three laps, ordered checkpoints, standings, touch controls, blue and red boost tokens, coconut and shield item boxes, a pause menu, and an on-screen race HUD. It is a systems test; the route is **not yet a verified Reptar Raceway replica**. See [Reptar Raceway track sheet](Docs/TrackSheets/ReptarRaceway.md) for the evidence and calibration work.
+The first playable milestone started as a placeholder oval race. The current build generates a provisional curved course from editable spline points. It contains a mode menu, Race for Fun with five AI karts, and a solo Time Trial. Both modes use three laps, ordered checkpoints, touch controls, boost tokens, pause, and local records. Race for Fun also has coconut and shield item boxes. The shield now displays three rotating cyan rings around the kart while active. It is a systems test; the route is **not yet a verified Reptar Raceway replica**. See [Reptar Raceway track sheet](Docs/TrackSheets/ReptarRaceway.md) for the evidence and calibration work.
 
 ## Build on the iPhone
 
 1. Quit the Unity editor if it is open. Double-click `build_playable.command` in this folder. It creates `prototype/Assets/Scenes/PlayableRace.unity` and exports a new Xcode project to `prototype/Builds/PlayableIOS/` without replacing the earlier blank build.
 2. In the Xcode window that opens, select **Unity-iPhone** and **Alishan’s iPhone** at the top. Press **Run (▶)**. Keep the phone unlocked. Developer Mode must be enabled on the phone.
-3. In landscape, the kart accelerates automatically. Use **◀/▶** to steer, hold **BRAKE/REVERSE** to slow and then reverse, and tap **BOOST**, **ITEM**, or **PAUSE** when needed. Collect blue and red spheres for boost, pink boxes for coconut projectiles, and cyan boxes for a four-second shield. The upper HUD shows lap, place, speed, reserve, and held item.
+3. Choose **RACE FOR FUN** or **TIME TRIAL**. In landscape, the kart accelerates automatically. Use **◀/▶** to steer, hold **BRAKE/REVERSE** to slow and then reverse, and tap **BOOST**, **ITEM** (Race for Fun), or **PAUSE** when needed. Collect blue and red spheres for boost. Race for Fun has pink boxes for coconut projectiles and cyan boxes for a four-second shield. Time Trial has no AI or attack items and saves best lap and total time. The upper HUD shows race progress, speed, and reserve.
 
 After a successful Unity export, the script commits the new source files and pushes them to the existing private GitHub repository. It skips this step if other changes are already staged.
 
@@ -23,3 +23,5 @@ The second iPhone run confirmed that GO works, the new kart visuals appear, and 
 The third iPhone run reached first place and completed three laps in 40.9 seconds, validating the basic race loop and steering. The next revision enables automatic acceleration, makes brake/reverse override it, hides controls on the results screen, and gives the results screen a readable layout and a race-again button.
 
 **App Store counterpart note:** the placeholder oval, karts, pickups, and coconut item need original names and visual/audio assets. The shared motor, AI, checkpoint, boost, HUD, and save logic can be adapted for an original game. Change the private save key prefix and bundle identifier before any public release.
+
+The new menu and Time Trial rules can carry into an original counterpart, with original game branding, track names, and item art. The cyan shield rings are a temporary effect; a public game should use its own visual language and item presentation.

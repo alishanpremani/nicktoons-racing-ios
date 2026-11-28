@@ -100,7 +100,8 @@ public sealed class MobileKartInput : MonoBehaviour
     private void OnGUI()
     {
         if (Time.timeScale == 0f ||
-            (RaceDirector != null && RaceDirector.State == RaceState.Results)) return;
+            (RaceDirector != null && (RaceDirector.State == RaceState.Results ||
+                                      RaceDirector.State == RaceState.Menu))) return;
         if (buttonStyle == null)
         {
             buttonStyle = new GUIStyle(GUI.skin.box);
@@ -112,7 +113,8 @@ public sealed class MobileKartInput : MonoBehaviour
         // Passive drawing keeps iOS touch polling authoritative during multi-touch.
         GUI.Box(ControlRect(0.03f, 0.66f, 0.14f, 0.28f), "◀", buttonStyle);
         GUI.Box(ControlRect(0.19f, 0.66f, 0.14f, 0.28f), "▶", buttonStyle);
-        GUI.Box(ControlRect(0.49f, 0.66f, 0.10f, 0.28f), "ITEM", buttonStyle);
+        if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
+            GUI.Box(ControlRect(0.49f, 0.66f, 0.10f, 0.28f), "ITEM", buttonStyle);
         GUI.Box(ControlRect(0.61f, 0.66f, 0.25f, 0.28f), "BRAKE\nREVERSE", buttonStyle);
         GUI.Box(ControlRect(0.88f, 0.66f, 0.11f, 0.28f), "BOOST", buttonStyle);
     }

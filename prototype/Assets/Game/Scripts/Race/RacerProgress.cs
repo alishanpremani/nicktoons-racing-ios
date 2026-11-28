@@ -12,6 +12,7 @@ public sealed class RacerProgress : MonoBehaviour
     public float FinishTime { get; private set; }
 
     private int lastCheckpoint;
+    private float lapStartedAt;
 
     public void ResetProgress()
     {
@@ -20,6 +21,7 @@ public sealed class RacerProgress : MonoBehaviour
         lastCheckpoint = 0;
         Finished = false;
         FinishTime = 0f;
+        lapStartedAt = 0f;
     }
 
     public void PassGate(int index)
@@ -32,7 +34,10 @@ public sealed class RacerProgress : MonoBehaviour
         NextCheckpoint = (index + 1) % checkpointCount;
         if (index != 0) return;
 
+        float lapSeconds = Director.ElapsedRaceSeconds - lapStartedAt;
+        lapStartedAt = Director.ElapsedRaceSeconds;
         LapsCompleted++;
+        Director.NotifyLapCompleted(this, lapSeconds);
         if (LapsCompleted >= Mathf.Max(1, Director.TotalLaps))
         {
             Finished = true;

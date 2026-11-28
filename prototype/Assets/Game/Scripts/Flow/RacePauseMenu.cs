@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>Small pause overlay for the playable race. Uses unscaled UI time.</summary>
 public sealed class RacePauseMenu : MonoBehaviour
@@ -37,7 +36,8 @@ public sealed class RacePauseMenu : MonoBehaviour
 
     public void Pause()
     {
-        if (IsPaused || Director == null || Director.State == RaceState.Results) return;
+        if (IsPaused || Director == null || Director.State == RaceState.Results ||
+            Director.State == RaceState.Menu) return;
         IsPaused = true;
         Time.timeScale = 0f;
     }
@@ -52,12 +52,13 @@ public sealed class RacePauseMenu : MonoBehaviour
     public void Restart()
     {
         Resume();
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        Director.RestartCurrentRace();
     }
 
     private void OnGUI()
     {
-        if (Director == null || Director.State == RaceState.Results) return;
+        if (Director == null || Director.State == RaceState.Results ||
+            Director.State == RaceState.Menu) return;
         InitializeStyles();
         GUI.depth = -100;
 

@@ -17,7 +17,8 @@ public sealed class ItemHolder : MonoBehaviour
     public float ShieldRemaining { get; private set; }
 
     private float nextHitAllowed;
-    private Renderer[] shieldLights;
+    private Renderer[] shieldRings;
+    private Transform shieldRoot;
     private Material shieldMaterial;
 
     private void Awake()
@@ -29,10 +30,11 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
-        if (shieldLights != null)
+        if (shieldRings != null)
         {
             bool visible = ShieldRemaining > 0f;
-            foreach (Renderer light in shieldLights) light.enabled = visible;
+            foreach (Renderer segment in shieldRings) segment.enabled = visible;
+            if (visible) shieldRoot.Rotate(0f, 65f * Time.deltaTime, 0f, Space.Self);
         }
     }
 
@@ -83,21 +85,37 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void EnsureShieldVisual()
     {
-        if (shieldLights != null) return;
+        if (shieldRings != null) return;
         shieldMaterial = new Material(Shader.Find("Standard"));
-        shieldMaterial.color = new Color(0.28f, 0.9f, 1f);
-        shieldLights = new Renderer[4];
-        for (int i = 0; i < shieldLights.Length; i++)
+        shieldMaterial.color = new Color(0.12f, 0.9f, 1f);
+        shieldMaterial.EnableKeyword("_EMISSION");
+        shieldMaterial.SetColor("_EmissionColor", new Color(0.02f, 0.35f, 0.5f));
+        shieldRoot = new GameObject("Shield Rings").transform;
+        shieldRoot.SetParent(transform, false);
+        const int segments = 16;
+        const int rings = 3;
+        shieldRings = new Renderer[segments * rings];
+        for (int ring = 0; ring < rings; ring++)
         {
-            GameObject spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            spark.name = "Shield Marker";
-            spark.transform.SetParent(transform, false);
-            spark.transform.localPosition = new Vector3(i % 2 == 0 ? -0.85f : 0.85f,
-                0.45f, i < 2 ? -0.9f : 0.9f);
-            spark.transform.localScale = Vector3.one * 0.38f;
-            spark.GetComponent<Collider>().enabled = false;
-            shieldLights[i] = spark.GetComponent<Renderer>();
-            shieldLights[i].sharedMaterial = shieldMaterial;
+            float height = 0.15f + ring * 0.46f;
+            float radius = ring == 1 ? 1.35f : 1.2f;
+            for (int segment = 0; segment < segments; segment++)
+            {
+                float angle = segment * Mathf.PI * 2f / segments;
+                GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bar.name = "Shield Ring Segment";
+                bar.transform.SetParent(shieldRoot, false);
+                bar.transform.localPosition = new Vector3(Mathf.Sin(angle) * radius,
+                    height, Mathf.Cos(angle) * radius);
+                bar.transform.localRotation = Quaternion.Euler(0f,
+                    angle * Mathf.Rad2Deg + 90f, 0f);
+                bar.transform.localScale = new Vector3(0.055f, 0.055f,
+                    2f * radius * Mathf.Sin(Mathf.PI / segments) + 0.015f);
+                bar.GetComponent<Collider>().enabled = false;
+                Renderer segmentRenderer = bar.GetComponent<Renderer>();
+                segmentRenderer.sharedMaterial = shieldMaterial;
+                shieldRings[ring * segments + segment] = segmentRenderer;
+            }
         }
     }
 

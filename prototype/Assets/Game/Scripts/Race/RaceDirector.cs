@@ -1,7 +1,15 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public enum RaceMode
+{
+    RaceForFun,
+    TimeTrial
+}
 
 public enum RaceState
 {
+    Menu,
     Countdown,
     Racing,
     Results
@@ -16,16 +24,23 @@ public sealed class RaceDirector : MonoBehaviour
     public float CountdownSeconds = 3f;
     public string TrackId = "graybox_oval_v1";
 
-    public RaceState State { get; private set; } = RaceState.Countdown;
+    public RaceState State { get; private set; } = RaceState.Menu;
+    public RaceMode Mode { get; private set; } = RaceMode.RaceForFun;
     public float CountdownRemaining { get; private set; }
     public float ElapsedRaceSeconds { get; private set; }
     public float BestRaceSeconds { get; private set; }
+    public float BestLapSeconds { get; private set; }
     public bool RaceActive => State == RaceState.Racing;
+    public int ActiveRacerCount => Mode == RaceMode.TimeTrial ? 1 : Racers == null ? 0 : Racers.Length;
+
+    private static bool restartIntoRace;
+    private static RaceMode restartMode;
 
     private void Start()
     {
-        BestRaceSeconds = PlayerPrefs.GetFloat(BestTimeKey, 0f);
-        CountdownRemaining = Mathf.Max(0f, CountdownSeconds);
+        Time.timeScale = 1f;
+        BestRaceSeconds = PlayerPrefs.GetFloat(BestRaceKey(RaceMode.RaceForFun), 0f);
+        BestLapSeconds = 0f;
         if (Racers == null) return;
         for (int i = 0; i < Racers.Length; i++)
         {
@@ -34,6 +49,51 @@ public sealed class RaceDirector : MonoBehaviour
             Racers[i].RacerIndex = i;
             Racers[i].ResetProgress();
         }
+        if (restartIntoRace)
+        {
+            RaceMode mode = restartMode;
+            restartIntoRace = false;
+            BeginRace(mode);
+        }
+    }
+
+    public void BeginRace(RaceMode mode)
+    {
+        if (State != RaceState.Menu) return;
+        Mode = mode;
+        BestRaceSeconds = PlayerPrefs.GetFloat(BestRaceKey(mode), 0f);
+        BestLapSeconds = mode == RaceMode.TimeTrial
+            ? PlayerPrefs.GetFloat(BestLapKey, 0f) : 0f;
+        ElapsedRaceSeconds = 0f;
+        CountdownRemaining = Mathf.Max(0f, CountdownSeconds);
+        if (Racers != null)
+        {
+            foreach (RacerProgress racer in Racers)
+            {
+                if (racer == null) continue;
+                racer.ResetProgress();
+                if (!racer.IsPlayer)
+                    racer.gameObject.SetActive(mode != RaceMode.TimeTrial);
+            }
+        }
+        foreach (ItemBox box in FindObjectsByType<ItemBox>(FindObjectsSortMode.None))
+            box.gameObject.SetActive(mode != RaceMode.TimeTrial);
+        State = RaceState.Countdown;
+    }
+
+    public void RestartCurrentRace()
+    {
+        restartMode = Mode;
+        restartIntoRace = true;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void ReturnToMenu()
+    {
+        restartIntoRace = false;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     private void Update()
@@ -61,17 +121,31 @@ public sealed class RaceDirector : MonoBehaviour
                 (BestRaceSeconds <= 0f || racer.FinishTime < BestRaceSeconds))
             {
                 BestRaceSeconds = racer.FinishTime;
-                PlayerPrefs.SetFloat(BestTimeKey, BestRaceSeconds);
+                PlayerPrefs.SetFloat(BestRaceKey(Mode), BestRaceSeconds);
                 PlayerPrefs.Save();
             }
             State = RaceState.Results;
         }
     }
 
-    private string BestTimeKey => "nicktoons_private.best_race." + TrackId;
+    public void NotifyLapCompleted(RacerProgress racer, float lapSeconds)
+    {
+        if (Mode != RaceMode.TimeTrial || racer == null || !racer.IsPlayer ||
+            lapSeconds <= 0f) return;
+        if (BestLapSeconds > 0f && lapSeconds >= BestLapSeconds) return;
+        BestLapSeconds = lapSeconds;
+        PlayerPrefs.SetFloat(BestLapKey, BestLapSeconds);
+        PlayerPrefs.Save();
+    }
+
+    private string BestRaceKey(RaceMode mode) => mode == RaceMode.TimeTrial
+        ? "nicktoons_private.best_time_trial_race." + TrackId
+        : "nicktoons_private.best_race." + TrackId;
+    private string BestLapKey => "nicktoons_private.best_time_trial_lap." + TrackId;
 
     public int GetPlace(RacerProgress racer)
     {
+        if (Mode == RaceMode.TimeTrial) return 1;
         if (racer == null || Racers == null) return 0;
         int place = 1;
         foreach (RacerProgress other in Racers)

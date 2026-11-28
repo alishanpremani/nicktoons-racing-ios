@@ -229,6 +229,9 @@ public static class PlayableRaceBootstrap
         GameObject pauseObject = new GameObject("Pause Menu");
         pauseObject.AddComponent<RacePauseMenu>().Director = director;
 
+        GameObject modeMenuObject = new GameObject("Mode Menu");
+        modeMenuObject.AddComponent<RaceModeMenu>().Director = director;
+
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new IOException("Could not save playable race scene.");
         AssetDatabase.ImportAsset(ScenePath);
