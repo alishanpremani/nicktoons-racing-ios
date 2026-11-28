@@ -6,11 +6,11 @@ The first playable milestone is a placeholder oval race. It contains one player 
 
 1. Quit the Unity editor if it is open. Double-click `build_playable.command` in this folder. It creates `prototype/Assets/Scenes/PlayableRace.unity` and exports a new Xcode project to `prototype/Builds/PlayableIOS/` without replacing the earlier blank build.
 2. In the Xcode window that opens, select **Unity-iPhone** and **Alishan’s iPhone** at the top. Press **Run (▶)**. Keep the phone unlocked. Developer Mode must be enabled on the phone.
-3. In landscape, use **GO**, **◀/▶**, **BRAKE**, **BOOST**, and **ITEM**. Collect blue and red spheres for boost, and pink boxes for the coconut item. The upper HUD shows lap, place, speed, reserve, and held item.
+3. In landscape, the kart accelerates automatically. Use **◀/▶** to steer, hold **BRAKE/REVERSE** to slow and then reverse, and tap **BOOST** or **ITEM** when available. Collect blue and red spheres for boost, and pink boxes for the coconut item. The upper HUD shows lap, place, speed, reserve, and held item.
 
 After a successful Unity export, the script commits the new source files and pushes them to the existing private GitHub repository. It skips this step if other changes are already staged.
 
-Unity Play mode also works for quick checks: open `PlayableRace.unity`, press Play, and use **W/A/S/D** or arrow keys, **Space** for boost, and **E/Q** for item.
+Unity Play mode also works for quick checks: open `PlayableRace.unity`, press Play, and use **A/D** or left/right arrows to steer, **S** or down arrow for brake/reverse, **Space** for boost, and **E/Q** for item.
 
 If Unity or Xcode reports an error, keep the terminal window open and share the last visible error. Unity's export log is in `prototype/Logs/playable-export.log`.
 
@@ -19,5 +19,7 @@ If Unity or Xcode reports an error, keep the terminal window open and share the 
 This is the first end-to-end race loop. On the first iPhone 17 run (2026-11-28), the course and HUD rendered, but GO did not move the player and AI karts moved vertically. The next source revision freezes the flat-track vertical axis, removes AI teleport recovery, adds a second touch-input path and visible input diagnostics, and gives karts simple wheel/body visuals. These fixes still need a device run. The remaining game modes, content, presentation, and fidelity tuning are described in `GAME_DESIGN.md` and `TECHNICAL_PLAN.md`.
 
 The second iPhone run confirmed that GO works, the new kart visuals appear, and AI racers move around the course. The player kart appeared to steer right without input. The following revision makes steering read live touches only, clears collision-induced yaw spin, and displays the steering value in the debug HUD. This steering fix still needs a device run.
+
+The third iPhone run reached first place and completed three laps in 40.9 seconds, validating the basic race loop and steering. The next revision enables automatic acceleration, makes brake/reverse override it, hides controls on the results screen, and gives the results screen a readable layout and a race-again button.
 
 **App Store counterpart note:** the placeholder oval, karts, pickups, and coconut item need original names and visual/audio assets. The shared motor, AI, checkpoint, boost, HUD, and save logic can be adapted for an original game. Change the private save key prefix and bundle identifier before any public release.

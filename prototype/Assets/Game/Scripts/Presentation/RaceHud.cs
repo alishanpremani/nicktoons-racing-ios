@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public sealed class RaceHud : MonoBehaviour
 {
@@ -40,12 +41,12 @@ public sealed class RaceHud : MonoBehaviour
         string itemText = Item != null && Item.HasItem ? "ITEM: COCONUT" : "ITEM: EMPTY";
         GUI.Box(new Rect(safe.xMin + 10f, top + unit * 1.9f,
             safe.width * 0.27f, unit * 1.4f), itemText, labelStyle);
-        if (Input != null)
+        if (Input != null && Director.State == RaceState.Racing)
         {
-            string inputText = "INPUT " + Input.TouchCount + " TOUCH  GO " +
-                Input.ThrottleInput.ToString("0") + "  STEER " +
-                Input.SteerInput.ToString("0") + "  DRIVE " +
-                (Input.RaceAllowsDrive ? "ON" : "OFF");
+            string inputText = "TOUCH " + Input.TouchCount + "  AUTO " +
+                Input.ThrottleInput.ToString("0") + "  BRAKE " +
+                Input.BrakeInput.ToString("0") + "  STEER " +
+                Input.SteerInput.ToString("0");
             GUI.Box(new Rect(safe.xMin + safe.width * 0.29f, top + unit * 1.9f,
                 safe.width * 0.65f, unit * 1.4f), inputText, labelStyle);
         }
@@ -58,12 +59,25 @@ public sealed class RaceHud : MonoBehaviour
         }
         else if (Director.State == RaceState.Results)
         {
-            string best = Director.BestRaceSeconds > 0f
-                ? "  •  BEST " + Director.BestRaceSeconds.ToString("0.0") + "s" : "";
-            GUI.Box(new Rect(safe.xMin + safe.width * 0.2f, top + safe.height * 0.25f,
-                safe.width * 0.6f, unit * 3f),
-                "FINISHED  •  PLACE " + place + "  •  " + Director.ElapsedRaceSeconds.ToString("0.0") + "s" + best,
-                centerStyle);
+            Rect panel = new Rect(safe.xMin + safe.width * 0.18f, top + safe.height * 0.22f,
+                safe.width * 0.64f, unit * 3.4f);
+            GUI.Box(panel, "", labelStyle);
+            centerStyle.fontSize = Mathf.RoundToInt(unit * 1.35f);
+            GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 0.18f,
+                panel.width - 30f, unit * 1.4f), "RACE FINISHED", centerStyle);
+
+            string result = "PLACE " + place + "/6    TIME " +
+                Director.ElapsedRaceSeconds.ToString("0.0") + "s";
+            if (Director.BestRaceSeconds > 0f)
+                result += "    BEST " + Director.BestRaceSeconds.ToString("0.0") + "s";
+            labelStyle.fontSize = Mathf.RoundToInt(unit * 0.85f);
+            GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 1.65f,
+                panel.width - 30f, unit * 1.25f), result, labelStyle);
+
+            Rect retry = new Rect(safe.xMin + safe.width * 0.36f,
+                panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
+            if (GUI.Button(retry, "RACE AGAIN", labelStyle))
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }
 
