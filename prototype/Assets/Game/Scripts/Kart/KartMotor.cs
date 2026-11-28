@@ -64,6 +64,9 @@ public sealed class KartMotor : MonoBehaviour
         float turnRate = stunRemaining > 0f ? 0f :
             Mathf.Lerp(TurnRateAtRest, TurnRateAtSpeed, speedFraction);
         float reverseSteering = forwardSpeed < -0.3f ? -1f : 1f;
+        // Wall and kart contacts must not leave a persistent yaw spin. Player
+        // steering is the authority for rotation in this arcade controller.
+        body.angularVelocity = Vector3.zero;
         Quaternion nextRotation = body.rotation *
             Quaternion.Euler(0f, steerCommand * turnRate * reverseSteering * dt, 0f);
         body.MoveRotation(nextRotation);

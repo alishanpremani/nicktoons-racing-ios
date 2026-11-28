@@ -18,4 +18,6 @@ If Unity or Xcode reports an error, keep the terminal window open and share the 
 
 This is the first end-to-end race loop. On the first iPhone 17 run (2026-11-28), the course and HUD rendered, but GO did not move the player and AI karts moved vertically. The next source revision freezes the flat-track vertical axis, removes AI teleport recovery, adds a second touch-input path and visible input diagnostics, and gives karts simple wheel/body visuals. These fixes still need a device run. The remaining game modes, content, presentation, and fidelity tuning are described in `GAME_DESIGN.md` and `TECHNICAL_PLAN.md`.
 
+The second iPhone run confirmed that GO works, the new kart visuals appear, and AI racers move around the course. The player kart appeared to steer right without input. The following revision makes steering read live touches only, clears collision-induced yaw spin, and displays the steering value in the debug HUD. This steering fix still needs a device run.
+
 **App Store counterpart note:** the placeholder oval, karts, pickups, and coconut item need original names and visual/audio assets. The shared motor, AI, checkpoint, boost, HUD, and save logic can be adapted for an original game. Change the private save key prefix and bundle identifier before any public release.

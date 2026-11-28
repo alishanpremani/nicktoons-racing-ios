@@ -43,10 +43,11 @@ public sealed class RaceHud : MonoBehaviour
         if (Input != null)
         {
             string inputText = "INPUT " + Input.TouchCount + " TOUCH  GO " +
-                Input.ThrottleInput.ToString("0") + "  DRIVE " +
+                Input.ThrottleInput.ToString("0") + "  STEER " +
+                Input.SteerInput.ToString("0") + "  DRIVE " +
                 (Input.RaceAllowsDrive ? "ON" : "OFF");
             GUI.Box(new Rect(safe.xMin + safe.width * 0.29f, top + unit * 1.9f,
-                safe.width * 0.5f, unit * 1.4f), inputText, labelStyle);
+                safe.width * 0.65f, unit * 1.4f), inputText, labelStyle);
         }
 
         if (Director.State == RaceState.Countdown)
