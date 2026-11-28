@@ -95,6 +95,10 @@ The manual says this opponent drives a sleek black car and withholds the rider's
 - The manual introduces the Mystery Rider as a recurring opponent whose identity is revealed by reaching the end of the game. The precise selection unlock rule is not established by the cited manual text. Both gameplay upload descriptions include a Mystery Rider chapter; confirm selection access in captured frames.
 - The manual does not document character-specific speed, handling, or weight values. Any initial stat differences in Unity must be marked as tuning proposals, not recovered PS1 values.
 
+## Current prototype art
+
+The current Unity scene now has six **code-built visual blockouts**: SpongeBob, Patrick, Tommy, Angelica, Darwin, and CatDog. Each has a distinct low-poly driver silhouette and kart body detail. The launch menu can select any of the six for the player and shows a rotating live 3D preview. The selected visual swaps with that AI kart while vehicle physics and race roles stay fixed. These are newly made approximation meshes; they are not extracted PS1 models or finished sprite art. Their colors, proportions, and kart features need comparison with captured PS1 frames before being described as faithful. The other seven roster entries remain research-only.
+
 ## Asset capture checklist for one faithful private race
 
 1. Choose the first playable racer and two or more AI rivals from the verified roster. Use the existing six-racer race size.

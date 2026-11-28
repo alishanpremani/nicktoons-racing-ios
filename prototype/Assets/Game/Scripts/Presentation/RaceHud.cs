@@ -52,6 +52,7 @@ public sealed class RaceHud : MonoBehaviour
     {
         Screen.orientation = ScreenOrientation.LandscapeLeft;
         Application.targetFrameRate = 60;
+        QualitySettings.antiAliasing = 4;
     }
 
     private void OnGUI()

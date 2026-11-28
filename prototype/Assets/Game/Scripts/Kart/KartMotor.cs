@@ -21,6 +21,8 @@ public sealed class KartMotor : MonoBehaviour
     private float brakeCommand;
     private bool boostCommand;
     private float stunRemaining;
+    private float trackBoostUntil;
+    private float trackBoostMultiplier = 1f;
 
     public float SpeedMetersPerSecond => body == null ? 0f : body.linearVelocity.magnitude;
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
@@ -31,6 +33,12 @@ public sealed class KartMotor : MonoBehaviour
     public void ApplyHit(float stunSeconds)
     {
         stunRemaining = Mathf.Max(stunRemaining, Mathf.Max(0f, stunSeconds));
+    }
+
+    public void ApplyTrackBoost(float multiplier, float durationSeconds)
+    {
+        trackBoostMultiplier = Mathf.Max(trackBoostMultiplier, Mathf.Max(1f, multiplier));
+        trackBoostUntil = Mathf.Max(trackBoostUntil, Time.time + Mathf.Max(0f, durationSeconds));
     }
 
     private void Awake()
@@ -86,7 +94,8 @@ public sealed class KartMotor : MonoBehaviour
         }
         else if (throttleCommand > 0.01f)
         {
-            targetSpeed = TopSpeed * Mathf.Max(0.1f, ItemTopSpeedMultiplier) *
+            float padBoost = Time.time < trackBoostUntil ? trackBoostMultiplier : 1f;
+            targetSpeed = TopSpeed * Mathf.Max(0.1f, ItemTopSpeedMultiplier) * padBoost *
                 (boostCommand ? BoostSpeedMultiplier : 1f) * throttleCommand;
             changeRate = Acceleration * (boostCommand ? BoostSpeedMultiplier : 1f);
         }
