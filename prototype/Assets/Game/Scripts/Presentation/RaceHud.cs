@@ -38,7 +38,14 @@ public sealed class RaceHud : MonoBehaviour
         GUI.Box(new Rect(safe.xMin + safe.width * 0.54f, top + 8f,
             safe.width * 0.44f - 10f, unit * 1.6f), right, labelStyle);
 
-        string itemText = Item != null && Item.HasItem ? "ITEM: COCONUT" : "ITEM: EMPTY";
+        string itemText = "ITEM: EMPTY";
+        if (Item != null)
+        {
+            if (Item.HeldItem == HeldItemKind.Coconut) itemText = "ITEM: COCONUT";
+            else if (Item.HeldItem == HeldItemKind.Shield) itemText = "ITEM: SHIELD";
+            else if (Item.ShieldRemaining > 0f)
+                itemText = "SHIELD " + Item.ShieldRemaining.ToString("0.0") + "s";
+        }
         GUI.Box(new Rect(safe.xMin + 10f, top + unit * 1.9f,
             safe.width * 0.27f, unit * 1.4f), itemText, labelStyle);
         if (Input != null && Director.State == RaceState.Racing)

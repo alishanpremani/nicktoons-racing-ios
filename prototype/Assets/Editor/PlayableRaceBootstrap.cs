@@ -10,12 +10,32 @@ public static class PlayableRaceBootstrap
 {
     private const string ScenePath = "Assets/Scenes/PlayableRace.unity";
     private const string GeneratedFolder = "Assets/Game/Generated";
-    private const float RadiusX = 45f;
-    private const float RadiusZ = 30f;
-    private const float RoadHalfWidth = 6f;
-    private const int RoadSegments = 96;
-    private const int WaypointCount = 24;
-    private const int GateCount = 8;
+    private const float RoadHalfWidth = 7f;
+    private const int RoadSegments = 192;
+    private const int WaypointCount = 48;
+    private const int GateCount = 12;
+
+    // A provisional, editable route study. The PS1 reference confirms the
+    // course name and landmarks, but not a complete overhead layout yet.
+    // Replace these points after frame-by-frame capture of the actual course.
+    private static readonly Vector3[] CoursePoints =
+    {
+        new Vector3(0f, 0f, -38f),
+        new Vector3(24f, 0f, -40f),
+        new Vector3(48f, 0f, -31f),
+        new Vector3(62f, 0f, -13f),
+        new Vector3(61f, 0f, 10f),
+        new Vector3(41f, 0f, 20f),
+        new Vector3(24f, 0f, 28f),
+        new Vector3(13f, 0f, 34f),
+        new Vector3(0f, 0f, 50f),
+        new Vector3(-28f, 0f, 48f),
+        new Vector3(-43f, 0f, 28f),
+        new Vector3(-59f, 0f, 17f),
+        new Vector3(-62f, 0f, -8f),
+        new Vector3(-42f, 0f, -23f),
+        new Vector3(-20f, 0f, -30f)
+    };
 
     [MenuItem("Nicktoons Prototype/Create Playable Race")]
     public static void CreatePlayableRace()
@@ -30,9 +50,13 @@ public static class PlayableRaceBootstrap
         Material stripe = MaterialAsset("Track Stripe", new Color(0.96f, 0.95f, 0.82f));
         Material rubber = MaterialAsset("Kart Rubber", new Color(0.09f, 0.1f, 0.13f));
         Material seat = MaterialAsset("Kart Seat", new Color(0.2f, 0.23f, 0.29f));
+        Material landmarkGreen = MaterialAsset("Landmark Green", new Color(0.17f, 0.68f, 0.28f));
+        Material landmarkDark = MaterialAsset("Landmark Dark", new Color(0.12f, 0.36f, 0.24f));
+        Material landmarkPink = MaterialAsset("Landmark Pink", new Color(0.98f, 0.37f, 0.66f));
         Material blue = MaterialAsset("Blue Token", new Color(0.15f, 0.72f, 1f));
         Material red = MaterialAsset("Red Token", new Color(1f, 0.21f, 0.22f));
         Material item = MaterialAsset("Item Box", new Color(0.94f, 0.38f, 0.82f));
+        Material shieldItem = MaterialAsset("Shield Box", new Color(0.31f, 0.87f, 0.91f));
 
         GameObject sun = new GameObject("Sun");
         Light light = sun.AddComponent<Light>();
@@ -42,11 +66,12 @@ public static class PlayableRaceBootstrap
 
         GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground";
-        ground.transform.localScale = new Vector3(13f, 1f, 11f);
+        ground.transform.localScale = new Vector3(18f, 1f, 16f);
         ground.GetComponent<MeshRenderer>().sharedMaterial = grass;
 
         BuildRoad(road, barrier);
         BuildRoadMarkings(stripe);
+        BuildProvisionalLandmarks(landmarkGreen, landmarkDark, landmarkPink, stripe);
 
         GameObject routeRoot = new GameObject("Race Route");
         Transform[] waypoints = new Transform[WaypointCount];
@@ -64,6 +89,7 @@ public static class PlayableRaceBootstrap
         RaceDirector director = raceObject.AddComponent<RaceDirector>();
         director.TotalLaps = 3;
         director.CheckpointsPerLap = GateCount;
+        director.TrackId = "reptar_provisional_v1";
 
         GameObject gateRoot = new GameObject("Checkpoint Gates");
         Transform[] gates = new Transform[GateCount];
@@ -102,8 +128,11 @@ public static class PlayableRaceBootstrap
             kart.GetComponent<BoxCollider>().size = new Vector3(1.4f, 0.8f, 2.2f);
             int row = i / 2;
             float lane = i % 2 == 0 ? -2.1f : 2.1f;
-            kart.transform.position = new Vector3(-9f - row * 3.5f, 0.43f, -RadiusZ + lane);
-            kart.transform.rotation = Quaternion.LookRotation(Vector3.right);
+            float startAngle = Angle(0, GateCount);
+            Vector3 startForward = Tangent(startAngle);
+            kart.transform.position = Center(startAngle) - startForward * (9f + row * 3.5f) +
+                Normal(startAngle) * lane + Vector3.up * 0.43f;
+            kart.transform.rotation = Quaternion.LookRotation(startForward);
             Material kartPaint = MaterialAsset("Kart " + i, kartColors[i]);
             kart.GetComponent<MeshRenderer>().enabled = false;
             BuildKartVisual(kart.transform, kartPaint, rubber, seat);
@@ -147,10 +176,10 @@ public static class PlayableRaceBootstrap
         director.Racers = racers;
 
         GameObject pickups = new GameObject("Pickups");
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < 24; i++)
         {
-            float angle = Angle(i, 16) + 0.075f;
-            bool isRed = i == 5 || i == 13;
+            float angle = Angle(i, 24) + 0.025f;
+            bool isRed = i == 7 || i == 18;
             float lane = isRed ? 3.5f : (i % 2 == 0 ? -1.8f : 1.8f);
             Vector3 point = Center(angle) + Normal(angle) * lane;
             GameObject token = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -165,15 +194,17 @@ public static class PlayableRaceBootstrap
         }
         for (int i = 0; i < 4; i++)
         {
-            float angle = Angle(i * 4 + 2, 16);
+            float angle = Angle(i * 6 + 2, 24);
             GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = "Item Box";
+            box.name = i % 2 == 1 ? "Shield Item Box" : "Coconut Item Box";
             box.transform.SetParent(pickups.transform);
             box.transform.position = Center(angle) + Normal(angle) * (i % 2 == 0 ? -2f : 2f) + Vector3.up;
             box.transform.localScale = Vector3.one * 1.2f;
-            box.GetComponent<MeshRenderer>().sharedMaterial = item;
+            bool grantsShield = i % 2 == 1;
+            box.GetComponent<MeshRenderer>().sharedMaterial = grantsShield ? shieldItem : item;
             box.GetComponent<Collider>().isTrigger = true;
-            box.AddComponent<ItemBox>();
+            box.AddComponent<ItemBox>().Grant = grantsShield
+                ? HeldItemKind.Shield : HeldItemKind.Coconut;
         }
 
         GameObject cameraObject = new GameObject("Main Camera");
@@ -194,6 +225,9 @@ public static class PlayableRaceBootstrap
         hud.Input = playerKart.GetComponent<MobileKartInput>();
         hud.Boost = playerBoost;
         hud.Item = playerKart.GetComponent<ItemHolder>();
+
+        GameObject pauseObject = new GameObject("Pause Menu");
+        pauseObject.AddComponent<RacePauseMenu>().Director = director;
 
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new IOException("Could not save playable race scene.");
@@ -274,21 +308,23 @@ public static class PlayableRaceBootstrap
         track.AddComponent<MeshCollider>().sharedMesh = mesh;
 
         GameObject walls = new GameObject("Road Barriers");
-        for (int i = 0; i < 48; i++)
+        for (int i = 0; i < 96; i++)
         {
-            float angle = Angle(i, 48);
-            Vector3 center = Center(angle);
-            Vector3 normal = Normal(angle);
-            Vector3 tangent = Tangent(angle);
-            float length = Vector3.Distance(Center(angle), Center(Angle(i + 1, 48))) + 0.25f;
+            float angle = Angle(i, 96);
+            float nextAngle = Angle(i + 1, 96);
             for (int side = -1; side <= 1; side += 2)
             {
+                Vector3 first = Center(angle) +
+                    Normal(angle) * side * (RoadHalfWidth + 0.35f);
+                Vector3 second = Center(nextAngle) +
+                    Normal(nextAngle) * side * (RoadHalfWidth + 0.35f);
                 GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 wall.name = side < 0 ? "Inner Barrier" : "Outer Barrier";
                 wall.transform.SetParent(walls.transform);
-                wall.transform.position = center + normal * side * (RoadHalfWidth + 0.35f) + Vector3.up * 0.65f;
-                wall.transform.rotation = Quaternion.LookRotation(tangent);
-                wall.transform.localScale = new Vector3(0.6f, 1.3f, length);
+                wall.transform.position = (first + second) * 0.5f + Vector3.up * 0.65f;
+                wall.transform.rotation = Quaternion.LookRotation(second - first);
+                wall.transform.localScale = new Vector3(0.6f, 1.3f,
+                    Vector3.Distance(first, second) + 0.25f);
                 wall.GetComponent<MeshRenderer>().sharedMaterial = barrier;
             }
         }
@@ -297,9 +333,9 @@ public static class PlayableRaceBootstrap
     private static void BuildRoadMarkings(Material stripe)
     {
         GameObject markings = new GameObject("Road Markings");
-        for (int i = 0; i < 48; i++)
+        for (int i = 0; i < 96; i++)
         {
-            float angle = Angle(i, 48);
+            float angle = Angle(i, 96);
             GameObject dash = GameObject.CreatePrimitive(PrimitiveType.Cube);
             dash.name = "Center Dash";
             dash.transform.SetParent(markings.transform);
@@ -345,6 +381,56 @@ public static class PlayableRaceBootstrap
         }
     }
 
+    private static void BuildProvisionalLandmarks(Material green, Material dark,
+        Material pink, Material pale)
+    {
+        GameObject figure = new GameObject("Provisional Giant Robot Landmark");
+        figure.transform.position = new Vector3(0f, 0f, 0f);
+        figure.transform.rotation = Quaternion.Euler(0f, 25f, 0f);
+        AddVisual(PrimitiveType.Cube, "Body", figure.transform,
+            new Vector3(0f, 6f, 0f), new Vector3(5f, 8f, 4f), Quaternion.identity, green);
+        AddVisual(PrimitiveType.Cube, "Head", figure.transform,
+            new Vector3(0f, 12f, 1.6f), new Vector3(4f, 3.5f, 4.5f), Quaternion.identity, green);
+        AddVisual(PrimitiveType.Cube, "Snout", figure.transform,
+            new Vector3(0f, 11.2f, 4.5f), new Vector3(3.5f, 1.5f, 4f), Quaternion.identity, green);
+        AddVisual(PrimitiveType.Cube, "Tail", figure.transform,
+            new Vector3(0f, 4f, -5.5f), new Vector3(2.2f, 2f, 8f),
+            Quaternion.Euler(-12f, 0f, 0f), dark);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            AddVisual(PrimitiveType.Cube, "Leg", figure.transform,
+                new Vector3(side * 1.3f, 2f, 0f), new Vector3(1.5f, 4f, 2f),
+                Quaternion.identity, dark);
+            AddVisual(PrimitiveType.Cube, "Arm", figure.transform,
+                new Vector3(side * 3.5f, 7.3f, 0.6f), new Vector3(2f, 1.5f, 4f),
+                Quaternion.Euler(0f, 0f, side * -18f), green);
+            AddVisual(PrimitiveType.Sphere, "Eye", figure.transform,
+                new Vector3(side * 1f, 12.7f, 4f), Vector3.one * 0.55f,
+                Quaternion.identity, pale);
+        }
+
+        GameObject carousel = new GameObject("Provisional Carousel Landmark");
+        carousel.transform.position = new Vector3(-24f, 0f, 7f);
+        AddVisual(PrimitiveType.Cylinder, "Platform", carousel.transform,
+            new Vector3(0f, 0.35f, 0f), new Vector3(9f, 0.35f, 9f),
+            Quaternion.identity, pink);
+        AddVisual(PrimitiveType.Cylinder, "Center Pole", carousel.transform,
+            new Vector3(0f, 3.2f, 0f), new Vector3(0.7f, 3f, 0.7f),
+            Quaternion.identity, pale);
+        AddVisual(PrimitiveType.Cylinder, "Canopy", carousel.transform,
+            new Vector3(0f, 6.3f, 0f), new Vector3(10f, 0.4f, 10f),
+            Quaternion.identity, pink);
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = i * Mathf.PI * 2f / 8f;
+            Vector3 point = new Vector3(Mathf.Cos(angle) * 3.2f, 2f,
+                Mathf.Sin(angle) * 3.2f);
+            AddVisual(PrimitiveType.Cube, "Ride Seat", carousel.transform,
+                point, new Vector3(1f, 1.1f, 1.8f),
+                Quaternion.Euler(0f, angle * Mathf.Rad2Deg, 0f), i % 2 == 0 ? green : pale);
+        }
+    }
+
     private static void AddVisual(PrimitiveType primitive, string name, Transform parent,
         Vector3 position, Vector3 scale, Quaternion rotation, Material material)
     {
@@ -374,7 +460,23 @@ public static class PlayableRaceBootstrap
     }
 
     private static float Angle(int index, int count) => -Mathf.PI / 2f + index * Mathf.PI * 2f / count;
-    private static Vector3 Center(float angle) => new Vector3(Mathf.Cos(angle) * RadiusX, 0f, Mathf.Sin(angle) * RadiusZ);
-    private static Vector3 Tangent(float angle) => new Vector3(-Mathf.Sin(angle) * RadiusX, 0f, Mathf.Cos(angle) * RadiusZ).normalized;
+    private static Vector3 Center(float angle)
+    {
+        float route = Mathf.Repeat((angle + Mathf.PI / 2f) / (Mathf.PI * 2f), 1f);
+        float segmentPosition = route * CoursePoints.Length;
+        int index = Mathf.FloorToInt(segmentPosition);
+        float t = segmentPosition - index;
+        int count = CoursePoints.Length;
+        Vector3 p0 = CoursePoints[(index - 1 + count) % count];
+        Vector3 p1 = CoursePoints[index % count];
+        Vector3 p2 = CoursePoints[(index + 1) % count];
+        Vector3 p3 = CoursePoints[(index + 2) % count];
+        return 0.5f * ((2f * p1) + (-p0 + p2) * t +
+            (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t +
+            (-p0 + 3f * p1 - 3f * p2 + p3) * t * t * t);
+    }
+
+    private static Vector3 Tangent(float angle) =>
+        (Center(angle + 0.002f) - Center(angle - 0.002f)).normalized;
     private static Vector3 Normal(float angle) => Vector3.Cross(Vector3.up, Tangent(angle)).normalized;
 }

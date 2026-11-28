@@ -1,12 +1,12 @@
 # First playable race
 
-The first playable milestone is a placeholder oval race. It contains one player kart, five AI karts, three laps, ordered checkpoints, standings, touch controls, blue and red boost tokens, item boxes, a coconut projectile, and an on-screen race HUD. It is a systems test, not a faithful Reptar Raceway recreation. The original track, characters, music, and visuals still need reference and content work.
+The first playable milestone started as a placeholder oval race. The current build generates a provisional curved course from editable spline points. It contains one player kart, five AI karts, three laps, ordered checkpoints, standings, touch controls, blue and red boost tokens, coconut and shield item boxes, a pause menu, and an on-screen race HUD. It is a systems test; the route is **not yet a verified Reptar Raceway replica**. See [Reptar Raceway track sheet](Docs/TrackSheets/ReptarRaceway.md) for the evidence and calibration work.
 
 ## Build on the iPhone
 
 1. Quit the Unity editor if it is open. Double-click `build_playable.command` in this folder. It creates `prototype/Assets/Scenes/PlayableRace.unity` and exports a new Xcode project to `prototype/Builds/PlayableIOS/` without replacing the earlier blank build.
 2. In the Xcode window that opens, select **Unity-iPhone** and **Alishan’s iPhone** at the top. Press **Run (▶)**. Keep the phone unlocked. Developer Mode must be enabled on the phone.
-3. In landscape, the kart accelerates automatically. Use **◀/▶** to steer, hold **BRAKE/REVERSE** to slow and then reverse, and tap **BOOST** or **ITEM** when available. Collect blue and red spheres for boost, and pink boxes for the coconut item. The upper HUD shows lap, place, speed, reserve, and held item.
+3. In landscape, the kart accelerates automatically. Use **◀/▶** to steer, hold **BRAKE/REVERSE** to slow and then reverse, and tap **BOOST**, **ITEM**, or **PAUSE** when needed. Collect blue and red spheres for boost, pink boxes for coconut projectiles, and cyan boxes for a four-second shield. The upper HUD shows lap, place, speed, reserve, and held item.
 
 After a successful Unity export, the script commits the new source files and pushes them to the existing private GitHub repository. It skips this step if other changes are already staged.
 

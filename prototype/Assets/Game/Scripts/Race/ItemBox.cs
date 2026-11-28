@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class ItemBox : MonoBehaviour
 {
     public float RespawnSeconds = 7f;
+    public HeldItemKind Grant = HeldItemKind.Coconut;
 
     private Collider trigger;
     private Renderer[] renderers;
@@ -21,7 +22,7 @@ public sealed class ItemBox : MonoBehaviour
     {
         if (!available) return;
         ItemHolder holder = other.GetComponentInParent<ItemHolder>();
-        if (holder == null || !holder.TryCollect()) return;
+        if (holder == null || !holder.TryCollect(Grant)) return;
         StartCoroutine(Respawn());
     }
 

@@ -1,29 +1,59 @@
 using UnityEngine;
 
+public enum HeldItemKind
+{
+    None,
+    Coconut,
+    Shield
+}
+
 public sealed class ItemHolder : MonoBehaviour
 {
     public KartMotor Motor;
-    public bool HasItem { get; private set; }
+    public HeldItemKind HeldItem { get; private set; }
+    public bool HasItem => HeldItem != HeldItemKind.None;
     public float HitImmunitySeconds = 1f;
+    public float ShieldDurationSeconds = 4f;
+    public float ShieldRemaining { get; private set; }
 
     private float nextHitAllowed;
+    private Renderer[] shieldLights;
+    private Material shieldMaterial;
 
     private void Awake()
     {
         if (Motor == null) Motor = GetComponent<KartMotor>();
     }
 
-    public bool TryCollect()
+    private void Update()
     {
-        if (HasItem) return false;
-        HasItem = true;
+        if (ShieldRemaining > 0f)
+            ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
+        if (shieldLights != null)
+        {
+            bool visible = ShieldRemaining > 0f;
+            foreach (Renderer light in shieldLights) light.enabled = visible;
+        }
+    }
+
+    public bool TryCollect(HeldItemKind item = HeldItemKind.Coconut)
+    {
+        if (HasItem || item == HeldItemKind.None) return false;
+        HeldItem = item;
         return true;
     }
 
     public void UseHeldItem()
     {
         if (!HasItem) return;
-        HasItem = false;
+        HeldItemKind item = HeldItem;
+        HeldItem = HeldItemKind.None;
+        if (item == HeldItemKind.Shield)
+        {
+            ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds);
+            EnsureShieldVisual();
+            return;
+        }
 
         // First graybox item: a straight coconut projectile. More item families
         // will be added after the basic race loop is validated on the phone.
@@ -45,9 +75,34 @@ public sealed class ItemHolder : MonoBehaviour
 
     public bool TryApplyHit(float stunSeconds)
     {
-        if (Time.time < nextHitAllowed || Motor == null) return false;
+        if (ShieldRemaining > 0f || Time.time < nextHitAllowed || Motor == null) return false;
         Motor.ApplyHit(stunSeconds);
         nextHitAllowed = Time.time + Mathf.Max(0f, HitImmunitySeconds);
         return true;
+    }
+
+    private void EnsureShieldVisual()
+    {
+        if (shieldLights != null) return;
+        shieldMaterial = new Material(Shader.Find("Standard"));
+        shieldMaterial.color = new Color(0.28f, 0.9f, 1f);
+        shieldLights = new Renderer[4];
+        for (int i = 0; i < shieldLights.Length; i++)
+        {
+            GameObject spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            spark.name = "Shield Marker";
+            spark.transform.SetParent(transform, false);
+            spark.transform.localPosition = new Vector3(i % 2 == 0 ? -0.85f : 0.85f,
+                0.45f, i < 2 ? -0.9f : 0.9f);
+            spark.transform.localScale = Vector3.one * 0.38f;
+            spark.GetComponent<Collider>().enabled = false;
+            shieldLights[i] = spark.GetComponent<Renderer>();
+            shieldLights[i].sharedMaterial = shieldMaterial;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (shieldMaterial != null) Destroy(shieldMaterial);
     }
 }

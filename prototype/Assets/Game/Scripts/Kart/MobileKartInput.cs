@@ -79,7 +79,7 @@ public sealed class MobileKartInput : MonoBehaviour
         brake = RaceAllowsDrive && brakeDown ? 1f : 0f;
         throttle = RaceAllowsDrive && !brakeDown ? 1f : 0f;
         boostHeld = boostDown;
-        if (itemDown && !itemWasHeld && ItemHolder != null &&
+        if (itemDown && !itemWasHeld && Time.timeScale > 0f && ItemHolder != null &&
             (RaceDirector == null || RaceDirector.RaceActive))
             ItemHolder.UseHeldItem();
         itemWasHeld = itemDown;
@@ -99,7 +99,8 @@ public sealed class MobileKartInput : MonoBehaviour
 
     private void OnGUI()
     {
-        if (RaceDirector != null && RaceDirector.State == RaceState.Results) return;
+        if (Time.timeScale == 0f ||
+            (RaceDirector != null && RaceDirector.State == RaceState.Results)) return;
         if (buttonStyle == null)
         {
             buttonStyle = new GUIStyle(GUI.skin.box);

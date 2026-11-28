@@ -36,11 +36,11 @@ open "$XCODE_PROJECT"
 
 # Keep the source milestone in the private repository after Unity validates it.
 if git -C "$SCRIPT_DIR" diff --cached --quiet; then
-  git -C "$SCRIPT_DIR" add AGENTS.md README.md PLAYABLE_BUILD.md build_playable.command \
+  git -C "$SCRIPT_DIR" add .gitignore AGENTS.md README.md PLAYABLE_BUILD.md Docs build_playable.command \
     prototype/Assets/Editor prototype/Assets/Scenes prototype/Assets/Game \
     prototype/Assets/Game.meta prototype/Packages prototype/ProjectSettings
   if ! git -C "$SCRIPT_DIR" diff --cached --quiet; then
-    git -C "$SCRIPT_DIR" commit -m "Improve playable race controls and results"
+    git -C "$SCRIPT_DIR" commit -m "Add provisional course route and pause menu"
     if ! git -C "$SCRIPT_DIR" push origin main; then
       print -u2 "The local commit succeeded, but GitHub push did not. The race build is unaffected."
     fi
