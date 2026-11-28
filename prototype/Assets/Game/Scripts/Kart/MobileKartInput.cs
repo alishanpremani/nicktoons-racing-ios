@@ -14,7 +14,20 @@ public sealed class MobileKartInput : MonoBehaviour
     private float brake;
     private bool boostHeld;
     private bool itemWasHeld;
+    private bool guiLeftHeld;
+    private bool guiRightHeld;
+    private bool guiThrottleHeld;
+    private bool guiBrakeHeld;
+    private bool guiBoostHeld;
+    private bool guiItemHeld;
     private GUIStyle buttonStyle;
+
+    // Exposed to the development HUD so a device screenshot shows whether
+    // touch input reached the kart, independently of physics movement.
+    public float ThrottleInput => throttle;
+    public float SteerInput => steer;
+    public int TouchCount { get; private set; }
+    public bool RaceAllowsDrive => RaceDirector == null || RaceDirector.RaceActive;
 
     private void Awake()
     {
@@ -33,15 +46,17 @@ public sealed class MobileKartInput : MonoBehaviour
         Rect throttleButton = ControlRect(0.74f, 0.66f, 0.12f, 0.28f);
         Rect boostButton = ControlRect(0.88f, 0.66f, 0.11f, 0.28f);
 
-        bool leftDown = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
-        bool rightDown = Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
-        bool throttleDown = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
-        bool brakeDown = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
-        bool boostDown = Input.GetKey(KeyCode.Space);
-        bool itemDown = Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.Q);
+        bool leftDown = guiLeftHeld || Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
+        bool rightDown = guiRightHeld || Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
+        bool throttleDown = guiThrottleHeld || Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
+        bool brakeDown = guiBrakeHeld || Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+        bool boostDown = guiBoostHeld || Input.GetKey(KeyCode.Space);
+        bool itemDown = guiItemHeld || Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.Q);
 
-        foreach (Touch touch in Input.touches)
+        TouchCount = Input.touchCount;
+        for (int i = 0; i < Input.touchCount; i++)
         {
+            Touch touch = Input.GetTouch(i);
             if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
             Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
             leftDown |= left.Contains(point);
@@ -96,17 +111,20 @@ public sealed class MobileKartInput : MonoBehaviour
             buttonStyle.normal.textColor = Color.white;
         }
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.055f));
-        DrawButton("◀", 0.03f, 0.66f, 0.14f, 0.28f);
-        DrawButton("▶", 0.19f, 0.66f, 0.14f, 0.28f);
-        DrawButton("ITEM", 0.49f, 0.66f, 0.10f, 0.28f);
-        DrawButton("BRAKE", 0.61f, 0.66f, 0.11f, 0.28f);
-        DrawButton("GO", 0.74f, 0.66f, 0.12f, 0.28f);
-        DrawButton("BOOST", 0.88f, 0.66f, 0.11f, 0.28f);
+        // IMGUI supplies a mouse-style press as a fallback on devices where
+        // legacy touch polling is unavailable. Input.GetTouch remains primary
+        // for simultaneous steering and throttle fingers.
+        guiLeftHeld = DrawButton("◀", 0.03f, 0.66f, 0.14f, 0.28f);
+        guiRightHeld = DrawButton("▶", 0.19f, 0.66f, 0.14f, 0.28f);
+        guiItemHeld = DrawButton("ITEM", 0.49f, 0.66f, 0.10f, 0.28f);
+        guiBrakeHeld = DrawButton("BRAKE", 0.61f, 0.66f, 0.11f, 0.28f);
+        guiThrottleHeld = DrawButton(throttle > 0f ? "GO ✓" : "GO", 0.74f, 0.66f, 0.12f, 0.28f);
+        guiBoostHeld = DrawButton("BOOST", 0.88f, 0.66f, 0.11f, 0.28f);
     }
 
-    private void DrawButton(string label, float x, float y, float width, float height)
+    private bool DrawButton(string label, float x, float y, float width, float height)
     {
-        GUI.Box(ControlRect(x, y, width, height), label, buttonStyle);
+        return GUI.RepeatButton(ControlRect(x, y, width, height), label, buttonStyle);
     }
 
     private static Rect ControlRect(float x, float y, float width, float height)

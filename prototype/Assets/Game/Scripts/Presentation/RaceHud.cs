@@ -5,6 +5,7 @@ public sealed class RaceHud : MonoBehaviour
     public RaceDirector Director;
     public RacerProgress Player;
     public KartMotor Motor;
+    public MobileKartInput Input;
     public BoostReserve Boost;
     public ItemHolder Item;
 
@@ -39,6 +40,14 @@ public sealed class RaceHud : MonoBehaviour
         string itemText = Item != null && Item.HasItem ? "ITEM: COCONUT" : "ITEM: EMPTY";
         GUI.Box(new Rect(safe.xMin + 10f, top + unit * 1.9f,
             safe.width * 0.27f, unit * 1.4f), itemText, labelStyle);
+        if (Input != null)
+        {
+            string inputText = "INPUT " + Input.TouchCount + " TOUCH  GO " +
+                Input.ThrottleInput.ToString("0") + "  DRIVE " +
+                (Input.RaceAllowsDrive ? "ON" : "OFF");
+            GUI.Box(new Rect(safe.xMin + safe.width * 0.29f, top + unit * 1.9f,
+                safe.width * 0.5f, unit * 1.4f), inputText, labelStyle);
+        }
 
         if (Director.State == RaceState.Countdown)
         {

@@ -6,7 +6,7 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Prototype.unity
-    guid: 03fa45b20447e4eb5a7691e6139b6d07
+    path: Assets/Scenes/PlayableRace.unity
+    guid: ce703e2c40ff54bce8dfa1fefd871773
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

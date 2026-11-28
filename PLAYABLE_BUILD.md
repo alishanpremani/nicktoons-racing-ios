@@ -16,6 +16,6 @@ If Unity or Xcode reports an error, keep the terminal window open and share the 
 
 ## Scope of this milestone
 
-This is the first end-to-end race loop. Course geometry, AI, vehicle response, touch layout, and frame rate have not yet been validated on the iPhone. The remaining game modes, content, presentation, and fidelity tuning are described in `GAME_DESIGN.md` and `TECHNICAL_PLAN.md`.
+This is the first end-to-end race loop. On the first iPhone 17 run (2026-11-28), the course and HUD rendered, but GO did not move the player and AI karts moved vertically. The next source revision freezes the flat-track vertical axis, removes AI teleport recovery, adds a second touch-input path and visible input diagnostics, and gives karts simple wheel/body visuals. These fixes still need a device run. The remaining game modes, content, presentation, and fidelity tuning are described in `GAME_DESIGN.md` and `TECHNICAL_PLAN.md`.
 
 **App Store counterpart note:** the placeholder oval, karts, pickups, and coconut item need original names and visual/audio assets. The shared motor, AI, checkpoint, boost, HUD, and save logic can be adapted for an original game. Change the private save key prefix and bundle identifier before any public release.

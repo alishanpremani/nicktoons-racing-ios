@@ -27,6 +27,9 @@ public static class PlayableRaceBootstrap
         Material road = MaterialAsset("Road", new Color(0.18f, 0.22f, 0.27f));
         Material grass = MaterialAsset("Grass", new Color(0.26f, 0.49f, 0.24f));
         Material barrier = MaterialAsset("Barrier", new Color(0.92f, 0.71f, 0.24f));
+        Material stripe = MaterialAsset("Track Stripe", new Color(0.96f, 0.95f, 0.82f));
+        Material rubber = MaterialAsset("Kart Rubber", new Color(0.09f, 0.1f, 0.13f));
+        Material seat = MaterialAsset("Kart Seat", new Color(0.2f, 0.23f, 0.29f));
         Material blue = MaterialAsset("Blue Token", new Color(0.15f, 0.72f, 1f));
         Material red = MaterialAsset("Red Token", new Color(1f, 0.21f, 0.22f));
         Material item = MaterialAsset("Item Box", new Color(0.94f, 0.38f, 0.82f));
@@ -43,6 +46,7 @@ public static class PlayableRaceBootstrap
         ground.GetComponent<MeshRenderer>().sharedMaterial = grass;
 
         BuildRoad(road, barrier);
+        BuildRoadMarkings(stripe);
 
         GameObject routeRoot = new GameObject("Race Route");
         Transform[] waypoints = new Transform[WaypointCount];
@@ -94,17 +98,21 @@ public static class PlayableRaceBootstrap
             GameObject kart = GameObject.CreatePrimitive(PrimitiveType.Cube);
             kart.name = i == 0 ? "Player Kart" : "AI Kart " + i;
             kart.transform.SetParent(kartRoot.transform);
-            kart.transform.localScale = new Vector3(1.4f, 0.8f, 2.2f);
+            kart.transform.localScale = Vector3.one;
+            kart.GetComponent<BoxCollider>().size = new Vector3(1.4f, 0.8f, 2.2f);
             int row = i / 2;
             float lane = i % 2 == 0 ? -2.1f : 2.1f;
-            kart.transform.position = new Vector3(-9f - row * 3.5f, 0.65f, -RadiusZ + lane);
+            kart.transform.position = new Vector3(-9f - row * 3.5f, 0.43f, -RadiusZ + lane);
             kart.transform.rotation = Quaternion.LookRotation(Vector3.right);
-            kart.GetComponent<MeshRenderer>().sharedMaterial = MaterialAsset("Kart " + i, kartColors[i]);
+            Material kartPaint = MaterialAsset("Kart " + i, kartColors[i]);
+            kart.GetComponent<MeshRenderer>().enabled = false;
+            BuildKartVisual(kart.transform, kartPaint, rubber, seat);
 
             Rigidbody body = kart.AddComponent<Rigidbody>();
             body.mass = 320f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            body.constraints = RigidbodyConstraints.FreezePositionY |
+                RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
 
             KartMotor motor = kart.AddComponent<KartMotor>();
             BoostReserve boost = kart.AddComponent<BoostReserve>();
@@ -183,12 +191,14 @@ public static class PlayableRaceBootstrap
         hud.Director = director;
         hud.Player = playerProgress;
         hud.Motor = playerKart;
+        hud.Input = playerKart.GetComponent<MobileKartInput>();
         hud.Boost = playerBoost;
         hud.Item = playerKart.GetComponent<ItemHolder>();
 
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
             throw new IOException("Could not save playable race scene.");
+        AssetDatabase.ImportAsset(ScenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();
         Debug.Log("Playable race scene created: " + ScenePath);
     }
@@ -282,6 +292,70 @@ public static class PlayableRaceBootstrap
                 wall.GetComponent<MeshRenderer>().sharedMaterial = barrier;
             }
         }
+    }
+
+    private static void BuildRoadMarkings(Material stripe)
+    {
+        GameObject markings = new GameObject("Road Markings");
+        for (int i = 0; i < 48; i++)
+        {
+            float angle = Angle(i, 48);
+            GameObject dash = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            dash.name = "Center Dash";
+            dash.transform.SetParent(markings.transform);
+            dash.transform.position = Center(angle) + Vector3.up * 0.07f;
+            dash.transform.rotation = Quaternion.LookRotation(Tangent(angle));
+            dash.transform.localScale = new Vector3(0.16f, 0.025f, 2.2f);
+            dash.GetComponent<MeshRenderer>().sharedMaterial = stripe;
+            UnityEngine.Object.DestroyImmediate(dash.GetComponent<Collider>());
+        }
+        GameObject line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        line.name = "Start Finish Line";
+        line.transform.SetParent(markings.transform);
+        line.transform.position = Center(Angle(0, GateCount)) + Vector3.up * 0.08f;
+        line.transform.rotation = Quaternion.LookRotation(Tangent(Angle(0, GateCount)));
+        line.transform.localScale = new Vector3(RoadHalfWidth * 2f, 0.03f, 0.45f);
+        line.GetComponent<MeshRenderer>().sharedMaterial = stripe;
+        UnityEngine.Object.DestroyImmediate(line.GetComponent<Collider>());
+    }
+
+    private static void BuildKartVisual(Transform root, Material paint, Material rubber, Material seat)
+    {
+        AddVisual(PrimitiveType.Cube, "Kart Body", root,
+            new Vector3(0f, -0.15f, 0f), new Vector3(1.25f, 0.4f, 2f),
+            Quaternion.identity, paint);
+        AddVisual(PrimitiveType.Cube, "Seat", root,
+            new Vector3(0f, 0.13f, -0.28f), new Vector3(0.72f, 0.35f, 0.65f),
+            Quaternion.identity, seat);
+        AddVisual(PrimitiveType.Sphere, "Driver Head", root,
+            new Vector3(0f, 0.52f, -0.28f), new Vector3(0.48f, 0.48f, 0.48f),
+            Quaternion.identity, paint);
+        AddVisual(PrimitiveType.Cube, "Front Bumper", root,
+            new Vector3(0f, -0.18f, 1.04f), new Vector3(1.38f, 0.18f, 0.22f),
+            Quaternion.identity, seat);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            for (int axle = -1; axle <= 1; axle += 2)
+            {
+                AddVisual(PrimitiveType.Cylinder, "Wheel", root,
+                    new Vector3(side * 0.72f, -0.23f, axle * 0.68f),
+                    new Vector3(0.48f, 0.2f, 0.48f),
+                    Quaternion.Euler(0f, 0f, 90f), rubber);
+            }
+        }
+    }
+
+    private static void AddVisual(PrimitiveType primitive, string name, Transform parent,
+        Vector3 position, Vector3 scale, Quaternion rotation, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(primitive);
+        part.name = name;
+        part.transform.SetParent(parent);
+        part.transform.localPosition = position;
+        part.transform.localRotation = rotation;
+        part.transform.localScale = scale;
+        part.GetComponent<MeshRenderer>().sharedMaterial = material;
+        UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
     }
 
     private static Material MaterialAsset(string name, Color color)

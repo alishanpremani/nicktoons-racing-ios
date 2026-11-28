@@ -38,7 +38,11 @@ public sealed class KartMotor : MonoBehaviour
         body.mass = 180f;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        // The first course is flat. Holding the vertical axis prevents cube-kart
+        // collisions from launching racers into the air while driving is tuned.
+        body.useGravity = false;
+        body.constraints |= RigidbodyConstraints.FreezePositionY |
+            RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
     }
 
     /// <summary>Call every physics tick. Steer is -1..1; throttle and brake are 0..1.</summary>
@@ -91,6 +95,6 @@ public sealed class KartMotor : MonoBehaviour
         Vector3 lateralVelocity = velocity - transform.forward * forwardSpeed - Vector3.up * velocity.y;
         lateralVelocity = Vector3.MoveTowards(lateralVelocity, Vector3.zero, LateralGrip * dt);
         Vector3 nextForward = nextRotation * Vector3.forward;
-        body.linearVelocity = nextForward * nextSpeed + lateralVelocity + Vector3.up * velocity.y;
+        body.linearVelocity = nextForward * nextSpeed + lateralVelocity;
     }
 }
