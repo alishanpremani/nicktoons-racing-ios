@@ -6,6 +6,7 @@ public sealed class AIDriver : MonoBehaviour
     public KartMotor Motor;
     public RaceDirector Director;
     public BoostReserve Boost;
+    public ItemHolder Items;
     public Transform[] Waypoints;
     public float PreferredSpeed = 15f;
     public float WaypointReachDistance = 7f;
@@ -13,11 +14,15 @@ public sealed class AIDriver : MonoBehaviour
     private Rigidbody body;
     private float stuckTime;
     private float reverseTime;
+    private float nextItemSearch;
+    private float itemHeldSince = -1f;
+    private ItemBox targetItemBox;
 
     private void Start()
     {
         if (Motor == null) Motor = GetComponent<KartMotor>();
         if (Boost == null) Boost = GetComponent<BoostReserve>();
+        if (Items == null) Items = GetComponent<ItemHolder>();
         body = GetComponent<Rigidbody>();
     }
 
@@ -30,6 +35,8 @@ public sealed class AIDriver : MonoBehaviour
             return;
         }
 
+        HandleItems();
+
         int nearest = FindNearestWaypoint();
         if (nearest < 0) return;
 
@@ -39,6 +46,18 @@ public sealed class AIDriver : MonoBehaviour
         Transform target = Waypoints[targetIndex];
         if (target == null) return;
         Vector3 offset = target.position - transform.position;
+        // Pull into an available item lane when the box is just ahead. The
+        // normal route remains authoritative after pickup or a missed box.
+        if (Items != null && !Items.HasItem && targetItemBox != null &&
+            targetItemBox.isActiveAndEnabled &&
+            targetItemBox.GetComponent<Collider>().enabled)
+        {
+            Vector3 toBox = targetItemBox.transform.position - transform.position;
+            toBox.y = 0f;
+            if (toBox.sqrMagnitude < 24f * 24f &&
+                Vector3.Dot(transform.forward, toBox.normalized) > 0.25f)
+                offset = toBox;
+        }
         offset.y = 0f;
         if (offset.sqrMagnitude < 0.01f) return;
 
@@ -71,6 +90,82 @@ public sealed class AIDriver : MonoBehaviour
             reverseTime = 0.8f;
             stuckTime = 0f;
         }
+    }
+
+    private void HandleItems()
+    {
+        if (Items == null) return;
+        if (!Items.HasItem)
+        {
+            itemHeldSince = -1f;
+            if (Time.time >= nextItemSearch)
+            {
+                targetItemBox = FindUpcomingItemBox();
+                nextItemSearch = Time.time + 0.35f;
+            }
+            return;
+        }
+
+        targetItemBox = null;
+        if (itemHeldSince < 0f) itemHeldSince = Time.time;
+        bool rivalClose = HasRivalAhead(35f, 0.62f);
+        if (Items.HeldItem == HeldItemKind.Coconut)
+        {
+            if (rivalClose && Time.time - itemHeldSince > 0.3f)
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.Shield)
+        {
+            if (HasRivalNearby(14f) || Time.time - itemHeldSince > 5f)
+                Items.UseHeldItem();
+        }
+    }
+
+    private ItemBox FindUpcomingItemBox()
+    {
+        ItemBox nearest = null;
+        float best = 24f * 24f;
+        foreach (ItemBox box in FindObjectsByType<ItemBox>(FindObjectsSortMode.None))
+        {
+            if (!box.isActiveAndEnabled || !box.GetComponent<Collider>().enabled) continue;
+            Vector3 offset = box.transform.position - transform.position;
+            offset.y = 0f;
+            float distance = offset.sqrMagnitude;
+            if (distance >= best || distance < 1f) continue;
+            if (Vector3.Dot(transform.forward, offset.normalized) < 0.5f) continue;
+            nearest = box;
+            best = distance;
+        }
+        return nearest;
+    }
+
+    private bool HasRivalAhead(float range, float forwardDot)
+    {
+        if (Director == null || Director.Racers == null) return false;
+        foreach (RacerProgress racer in Director.Racers)
+        {
+            if (racer == null || racer.gameObject == gameObject ||
+                !racer.gameObject.activeInHierarchy) continue;
+            Vector3 offset = racer.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > range * range || offset.sqrMagnitude < 0.01f) continue;
+            if (Vector3.Dot(transform.forward, offset.normalized) >= forwardDot) return true;
+        }
+        return false;
+    }
+
+    private bool HasRivalNearby(float range)
+    {
+        if (Director == null || Director.Racers == null) return false;
+        foreach (RacerProgress racer in Director.Racers)
+        {
+            if (racer == null || racer.gameObject == gameObject ||
+                !racer.gameObject.activeInHierarchy) continue;
+            Vector3 offset = racer.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude < range * range) return true;
+        }
+        return false;
     }
 
     private int FindNearestWaypoint()

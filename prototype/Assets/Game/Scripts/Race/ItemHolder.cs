@@ -14,6 +14,7 @@ public sealed class ItemHolder : MonoBehaviour
     public bool HasItem => HeldItem != HeldItemKind.None;
     public float HitImmunitySeconds = 1f;
     public float ShieldDurationSeconds = 4f;
+    public float ShieldTopSpeedMultiplier = 1.18f;
     public float ShieldRemaining { get; private set; }
     public int SuccessfulCoconutHits { get; private set; }
     public int BlockedCoconutHits { get; private set; }
@@ -32,6 +33,9 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
+        if (Motor != null)
+            Motor.ItemTopSpeedMultiplier = ShieldRemaining > 0f
+                ? ShieldTopSpeedMultiplier : 1f;
         if (shieldRings != null)
         {
             bool visible = ShieldRemaining > 0f;
@@ -59,12 +63,12 @@ public sealed class ItemHolder : MonoBehaviour
             return;
         }
 
-        // First graybox item: a straight coconut projectile. More item families
-        // will be added after the basic race loop is validated on the phone.
+        // The PS1 coconut rolls forward along the ground; homing belongs to
+        // the jellyfish item, not the coconut.
         GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         projectile.name = "Coconut Projectile";
         projectile.transform.localScale = Vector3.one * 0.7f;
-        projectile.transform.position = transform.position + transform.forward * 2f + Vector3.up * 0.35f;
+        projectile.transform.position = transform.position + transform.forward * 2f;
         Rigidbody body = projectile.AddComponent<Rigidbody>();
         body.mass = 0.7f;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -133,6 +137,7 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Motor != null) Motor.ItemTopSpeedMultiplier = 1f;
         if (shieldMaterial != null) Destroy(shieldMaterial);
     }
 }

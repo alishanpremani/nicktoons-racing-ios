@@ -26,6 +26,7 @@ public sealed class KartMotor : MonoBehaviour
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
         Vector3.Dot(body.linearVelocity, transform.forward);
     public bool IsStunned => stunRemaining > 0f;
+    public float ItemTopSpeedMultiplier { get; set; } = 1f;
 
     public void ApplyHit(float stunSeconds)
     {
@@ -85,7 +86,8 @@ public sealed class KartMotor : MonoBehaviour
         }
         else if (throttleCommand > 0.01f)
         {
-            targetSpeed = TopSpeed * (boostCommand ? BoostSpeedMultiplier : 1f) * throttleCommand;
+            targetSpeed = TopSpeed * Mathf.Max(0.1f, ItemTopSpeedMultiplier) *
+                (boostCommand ? BoostSpeedMultiplier : 1f) * throttleCommand;
             changeRate = Acceleration * (boostCommand ? BoostSpeedMultiplier : 1f);
         }
         else
