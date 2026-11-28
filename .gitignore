@@ -1,0 +1,12 @@
+.DS_Store
+*.log
+.git-history/
+
+# Unity generates these locally. The Unity source, settings, and packages stay tracked.
+prototype/Library/
+prototype/Temp/
+prototype/Obj/
+prototype/Build/
+prototype/Builds/
+prototype/Logs/
+prototype/UserSettings/
