@@ -9,13 +9,26 @@ public sealed class BoostToken : MonoBehaviour
 
     private Collider trigger;
     private Renderer[] renderers;
+    private Transform art;
+    private Vector3 artRestPosition;
     private bool available = true;
 
     private void Awake()
     {
         trigger = GetComponent<Collider>();
         trigger.isTrigger = true;
-        renderers = GetComponentsInChildren<Renderer>();
+        art = transform.Find("Token Art");
+        artRestPosition = art == null ? Vector3.zero : art.localPosition;
+        renderers = art == null ? GetComponentsInChildren<Renderer>() :
+            art.GetComponentsInChildren<Renderer>();
+    }
+
+    private void Update()
+    {
+        if (art == null || !available) return;
+        art.Rotate(0f, 95f * Time.deltaTime, 0f, Space.Self);
+        art.localPosition = artRestPosition + Vector3.up *
+            (0.12f * Mathf.Sin(Time.time * 3.5f + transform.position.z));
     }
 
     private void OnTriggerEnter(Collider other)

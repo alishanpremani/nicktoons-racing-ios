@@ -8,6 +8,8 @@ public sealed class BoostReserve : MonoBehaviour
     public float PickupGraceSeconds = 1f;
 
     public float Current { get; private set; }
+    public float LastPickupAmount { get; private set; }
+    public float LastPickupTime { get; private set; } = -100f;
 
     private float lastPickupTime = float.NegativeInfinity;
 
@@ -22,6 +24,8 @@ public sealed class BoostReserve : MonoBehaviour
         if (amount <= 0f) return;
         Current = Mathf.Clamp(Current + amount, 0f, Mathf.Max(0f, Capacity));
         lastPickupTime = Time.time;
+        LastPickupAmount = amount;
+        LastPickupTime = Time.time;
     }
 
     public bool TrySpend(float deltaTime)

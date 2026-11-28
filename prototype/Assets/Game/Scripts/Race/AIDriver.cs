@@ -108,15 +108,31 @@ public sealed class AIDriver : MonoBehaviour
 
         targetItemBox = null;
         if (itemHeldSince < 0f) itemHeldSince = Time.time;
+        float heldSeconds = Time.time - itemHeldSince;
         bool rivalClose = HasRivalAhead(35f, 0.62f);
         if (Items.HeldItem == HeldItemKind.Coconut)
         {
-            if (rivalClose && Time.time - itemHeldSince > 0.3f)
+            if (rivalClose && heldSeconds > 0.3f)
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.Bubble)
+        {
+            if (heldSeconds > 0.45f && HasRivalAhead(30f, 0.72f))
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.Jellyfish)
+        {
+            if (heldSeconds > 0.6f && HasRivalAhead(45f, 0.35f))
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.Powder)
+        {
+            if (heldSeconds > 0.6f && HasRivalBehind(17f, -0.35f))
                 Items.UseHeldItem();
         }
         else if (Items.HeldItem == HeldItemKind.Shield)
         {
-            if (HasRivalNearby(14f) || Time.time - itemHeldSince > 5f)
+            if (HasRivalNearby(14f) || heldSeconds > 5f)
                 Items.UseHeldItem();
         }
     }
@@ -164,6 +180,21 @@ public sealed class AIDriver : MonoBehaviour
             Vector3 offset = racer.transform.position - transform.position;
             offset.y = 0f;
             if (offset.sqrMagnitude < range * range) return true;
+        }
+        return false;
+    }
+
+    private bool HasRivalBehind(float range, float backwardDot)
+    {
+        if (Director == null || Director.Racers == null) return false;
+        foreach (RacerProgress racer in Director.Racers)
+        {
+            if (racer == null || racer.gameObject == gameObject ||
+                !racer.gameObject.activeInHierarchy) continue;
+            Vector3 offset = racer.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude > range * range || offset.sqrMagnitude < 0.01f) continue;
+            if (Vector3.Dot(transform.forward, offset.normalized) <= backwardDot) return true;
         }
         return false;
     }

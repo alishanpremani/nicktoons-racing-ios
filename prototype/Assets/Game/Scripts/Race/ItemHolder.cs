@@ -4,7 +4,10 @@ public enum HeldItemKind
 {
     None,
     Coconut,
-    Shield
+    Shield,
+    Bubble,
+    Jellyfish,
+    Powder
 }
 
 public sealed class ItemHolder : MonoBehaviour
@@ -16,10 +19,15 @@ public sealed class ItemHolder : MonoBehaviour
     public float ShieldDurationSeconds = 4f;
     public float ShieldTopSpeedMultiplier = 1.18f;
     public float ShieldRemaining { get; private set; }
+    public float SlowRemaining => Mathf.Max(0f, slowUntil - Time.time);
     public int SuccessfulCoconutHits { get; private set; }
     public int BlockedCoconutHits { get; private set; }
+    public int SuccessfulWeaponHits { get; private set; }
+    public int BlockedWeaponHits { get; private set; }
 
     private float nextHitAllowed;
+    private float slowUntil;
+    private float slowMultiplier = 1f;
     private Renderer[] shieldRings;
     private Transform shieldRoot;
     private Material shieldMaterial;
@@ -34,8 +42,9 @@ public sealed class ItemHolder : MonoBehaviour
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
         if (Motor != null)
-            Motor.ItemTopSpeedMultiplier = ShieldRemaining > 0f
-                ? ShieldTopSpeedMultiplier : 1f;
+            Motor.ItemTopSpeedMultiplier = (ShieldRemaining > 0f
+                ? ShieldTopSpeedMultiplier : 1f) *
+                (SlowRemaining > 0f ? slowMultiplier : 1f);
         if (shieldRings != null)
         {
             bool visible = ShieldRemaining > 0f;
@@ -56,10 +65,26 @@ public sealed class ItemHolder : MonoBehaviour
         if (!HasItem) return;
         HeldItemKind item = HeldItem;
         HeldItem = HeldItemKind.None;
+        if (Motor != null) Motor.NotifyItemUsed();
         if (item == HeldItemKind.Shield)
         {
             ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds);
             EnsureShieldVisual();
+            return;
+        }
+        if (item == HeldItemKind.Powder)
+        {
+            RearPowderHazard.Spawn(this);
+            return;
+        }
+        if (item == HeldItemKind.Bubble)
+        {
+            BubbleProjectile.Spawn(this);
+            return;
+        }
+        if (item == HeldItemKind.Jellyfish)
+        {
+            JellyfishProjectile.Spawn(this);
             return;
         }
 
@@ -93,10 +118,28 @@ public sealed class ItemHolder : MonoBehaviour
         return true;
     }
 
+    public bool TryApplySlow(float durationSeconds, float speedMultiplier)
+    {
+        if (ShieldRemaining > 0f || Time.time < nextHitAllowed || Motor == null)
+            return false;
+        slowUntil = Mathf.Max(slowUntil, Time.time + Mathf.Max(0f, durationSeconds));
+        slowMultiplier = Mathf.Clamp(speedMultiplier, 0.1f, 1f);
+        Motor.ApplyHit(0.08f);
+        nextHitAllowed = Time.time + Mathf.Max(0f, HitImmunitySeconds);
+        return true;
+    }
+
+    public void RecordWeaponImpact(bool successful)
+    {
+        if (successful) SuccessfulWeaponHits++;
+        else BlockedWeaponHits++;
+    }
+
     public void RecordCoconutImpact(bool successful)
     {
         if (successful) SuccessfulCoconutHits++;
         else BlockedCoconutHits++;
+        RecordWeaponImpact(successful);
     }
 
     private void EnsureShieldVisual()

@@ -28,11 +28,25 @@ public sealed class KartMotor : MonoBehaviour
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
         Vector3.Dot(body.linearVelocity, transform.forward);
     public bool IsStunned => stunRemaining > 0f;
+    // Read-only signals for the visual animator. Driving remains controlled by
+    // the physics commands below; model movement must never write to the body.
+    public float SteerInput => steerCommand;
+    public float ThrottleInput => throttleCommand;
+    public bool IsBoosting => !IsStunned && throttleCommand > 0.01f &&
+        (boostCommand || Time.time < trackBoostUntil);
+    public float LastHitTime { get; private set; } = -100f;
+    public float LastItemUseTime { get; private set; } = -100f;
     public float ItemTopSpeedMultiplier { get; set; } = 1f;
 
     public void ApplyHit(float stunSeconds)
     {
         stunRemaining = Mathf.Max(stunRemaining, Mathf.Max(0f, stunSeconds));
+        if (stunSeconds > 0f) LastHitTime = Time.time;
+    }
+
+    public void NotifyItemUsed()
+    {
+        LastItemUseTime = Time.time;
     }
 
     public void ApplyTrackBoost(float multiplier, float durationSeconds)

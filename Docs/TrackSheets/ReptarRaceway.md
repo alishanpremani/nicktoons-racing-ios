@@ -12,20 +12,29 @@ Status: **recording-informed HD prototype; route geometry is still provisional**
 - A [review made with the PS1 version in DuckStation](https://asphodelgaming.com/nicktoons-racing) explicitly reports that the PC version omits some background detail visible in Reptar Raceway on PS1. Use PC screenshots only as secondary clues, never as the sole reference for PS1 scenery.
 - The local `Docs/youtube vids/videoplayback.mp4` contains the complete PS1 longplay at 502×360. Reptar Raceway starts at about 03:00 and the results appear around 05:00. `Screen Recording 2026-11-28 at 1.52.12 PM.mov` is a larger screen capture of the same race; its ad is irrelevant. Both source files are excluded from Git.
 
-## Observed lap sequence from the local recording
+## Lap trace from the complete local recording
 
-| Approximate race time, lap one | Visible section |
-|---|---|
-| 00:00–00:08 | Sandy start near open blue sea, distant green islands, palm, yellow/blue chevrons, overhead mechanical dinosaur, and ochre cliff. |
-| 00:08–00:16 | Stone tower beside cliff and a turn into the dark green underpass. |
-| 00:16–00:25 | Dark, mossy tunnel and return to daylight. |
-| 00:25–00:41 | Grassy amusement area with tall red and purple ride supports, giant Reptar structures, flags, cliff walls, and chevron barriers before the finish. |
+The race begins at approximately 03:07 in `videoplayback.mp4`. The HUD reports a first-lap time of **00:41:53** and later laps of **00:34:75** and **00:38:56**. Times below are the on-screen race clock on lap one, not frame-accurate video offsets. The second and third laps repeat the same landmark order despite different racing lines, weapons, and flashes.
 
-The video shows a first lap of about 41.5 seconds. Its chase camera cannot establish a measured overhead spline, exact width, shortcut geometry, or every pickup position. Scene geometry remains an approximation; the section order and landmark types are sourced from the frames.
+| Race clock | Observed landmark and course transition | Turn cue and confidence |
+|---|---|---|
+| 00:00–00:05 | Broad sandy start/finish at the coast. Blue sea and green islands sit to the **left**; tall ochre cliff rises to the **right**. A flying orange dinosaur or ride prop hangs over the road. Blue/yellow chevron barriers and a palm line the coast. Three gift boxes span the road shortly after the line. | Coast straight rises and bends gently; exact radius unresolved. |
+| 00:05–00:14 | Ochre cliff continues on the right; stone castle tower with dark doorway appears ahead/right. The driver passes into a wide sandy area between tower and cliff. | The approach appears to bend left around the tower, then aim right toward the green opening; camera/weapon effects obscure part of the line. |
+| 00:14–00:21 | Road enters a dark green covered tunnel. Visible details: green posts and roof, layered dark walls, hanging pale lamps, rounded moss/boulder forms, brown inset props, and a **longitudinal line of cyan diamond pickups**. The surface is very dark green. | Definite rightward entrance at about 00:14–00:15; interior contains a bend but its full shape is unresolved. |
+| 00:21–00:27 | Tunnel exits onto a short sandy uphill section, then a grassy corridor beside a long brown fence with pointed green trim. Giant green Reptar legs/feet straddle or flank the route; pale claws are prominent close to the camera. | Exit aims right/uphill; next section reads mostly straight. |
+| 00:27–00:34 | Open grassy fairground. Tall tapered purple/magenta ride tower, small tan hut, wall-mounted yellow lamp, star sign, and blue/yellow chevron blocks appear. | Course bends around ride supports; one strong change of direction is clear, but exact left/right centerline through the broad grass is uncertain. |
+| 00:34–00:39 | Large **red pirate-ship swing** with angled red legs and suspended green-red ship dominates the view. Chevron barrier wraps its base, and ocean reappears behind it. | Driver wraps around the ride toward the coast; footage supports a broad turn, not a measured hairpin radius. |
+| 00:39–00:41.5 | Red flags and palm beside the blue sea, then sandy start/finish and the overhead flying prop again. | Coastal return into the line; no branch or shortcut is confirmed. |
 
-The available indexed material does **not** establish a reliable overhead map, exact turn sequence, shortcut, lane width, pickup placement, or lap time. Do not describe the current Unity route as faithful until it is compared with gameplay frames or a direct PS1 capture.
+The track is an open, broad racing area in several places, especially by the tower and rides. The video does **not** establish a precise overhead spline, lane width, legal path boundary, exact pickup coordinates, or a shortcut. Do not claim the present route geometry is a PS1 copy until a top-down trace or side-by-side lap comparison supports it.
 
-The local files now allow frame extraction. Further work should trace turns from dense frame samples and compare an iPhone lap side by side with the recording.
+### HD implementation guidance from the trace
+
+1. Preserve the visible order: coastal start → cliff/tower → green tunnel → fenced grass and giant feet → purple ride → red pirate-ship swing → coastal flags/finish. This order is more reliable than inferred turn direction.
+2. Show saturated blue water immediately beyond the coastal chevron barrier in the chase camera, with a narrow sand shore and layered green island silhouettes on the horizon. The 2026-11-28 iPhone screenshot shows a broad pale or white void instead. The current ground plane covers the sea surface near the track; use a route-following coastline or a separate sea-side terrain/ocean mesh that is visibly above the ground outside the barrier without covering the road.
+3. Give the tunnel visible posts, layered green rock, hanging lamps, and a dark but readable floor. The recording shows a distinct enclosed interval; avoid one flat rectangular roof with an even material.
+4. Place a large green dinosaur's **two feet around the road** in the grassy corridor. A separate flying orange dinosaur/ride prop belongs over the coastal start. The existing single figure at the fairground should not serve as both landmarks.
+5. Build the tall purple tower and red swinging ship as separate readable silhouettes, with the latter near the turn back toward the ocean. Use the PS1 framing and colors as reference, but model them with crisp geometry and lighting for iPhone resolution.
 
 ## Next reference capture for the faithful course
 

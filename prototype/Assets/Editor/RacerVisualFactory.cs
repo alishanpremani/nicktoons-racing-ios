@@ -26,16 +26,21 @@ public static class RacerVisualFactory
         Material green = Mat("Racer Green", new Color(0.31f, 0.75f, 0.29f));
         Material skin = Mat("Racer Skin", new Color(1f, 0.77f, 0.59f));
 
-        BuildKart(visual.transform, racerId, paint, rubber, seat, white, yellow, blue, orange);
+        GameObject kartBody = new GameObject("Kart Visual");
+        kartBody.transform.SetParent(visual.transform, false);
+        GameObject driverBody = new GameObject("Driver Visual");
+        driverBody.transform.SetParent(visual.transform, false);
+        BuildKart(kartBody.transform, racerId, paint, rubber, seat, white, yellow, blue, orange);
         switch (racerId)
         {
-            case 0: BuildSpongeBob(visual.transform, yellow, white, brown, black, blue); break;
-            case 1: BuildPatrick(visual.transform, pink, green, purple, white, black); break;
-            case 2: BuildTommy(visual.transform, skin, blue, white, black); break;
-            case 3: BuildAngelica(visual.transform, skin, yellow, purple, pink, white, black); break;
-            case 4: BuildDarwin(visual.transform, brown, skin, blue, white, black); break;
-            default: BuildCatDog(visual.transform, orange, yellow, purple, white, black); break;
+            case 0: BuildSpongeBob(driverBody.transform, yellow, white, brown, black, blue); break;
+            case 1: BuildPatrick(driverBody.transform, pink, green, purple, white, black); break;
+            case 2: BuildTommy(driverBody.transform, skin, blue, white, black); break;
+            case 3: BuildAngelica(driverBody.transform, skin, yellow, purple, pink, white, black); break;
+            case 4: BuildDarwin(driverBody.transform, brown, skin, blue, white, black); break;
+            default: BuildCatDog(driverBody.transform, orange, yellow, purple, white, black); break;
         }
+        kart.gameObject.AddComponent<KartVisualAnimator>();
         return identity;
     }
 
@@ -54,10 +59,17 @@ public static class RacerVisualFactory
         for (int side = -1; side <= 1; side += 2)
         {
             for (int axle = -1; axle <= 1; axle += 2)
-                Part(PrimitiveType.Cylinder, "Wheel", root,
+            {
+                GameObject wheel = Part(PrimitiveType.Cylinder, "Wheel", root,
                     new Vector3(side * 0.73f, -0.25f, axle * 0.67f),
                     new Vector3(0.45f, 0.19f, 0.45f),
                     Quaternion.Euler(0f, 0f, 90f), rubber);
+                // Offset spoke makes the spin readable from the chase camera.
+                Part(PrimitiveType.Cube, "Wheel Spoke", wheel.transform,
+                    new Vector3(0f, -side * 1.07f, 0.46f),
+                    new Vector3(0.16f, 0.08f, 0.32f),
+                    Quaternion.identity, seat);
+            }
         }
 
         // A few readable body features distinguish the six karts at chase distance.
@@ -239,7 +251,7 @@ public static class RacerVisualFactory
         }
     }
 
-    private static void Part(PrimitiveType primitive, string name, Transform parent,
+    private static GameObject Part(PrimitiveType primitive, string name, Transform parent,
         Vector3 position, Vector3 scale, Quaternion rotation, Material material)
     {
         GameObject part = GameObject.CreatePrimitive(primitive);
@@ -250,6 +262,7 @@ public static class RacerVisualFactory
         part.transform.localScale = scale;
         part.GetComponent<MeshRenderer>().sharedMaterial = material;
         Object.DestroyImmediate(part.GetComponent<Collider>());
+        return part;
     }
 
     private static Material Mat(string name, Color color)
