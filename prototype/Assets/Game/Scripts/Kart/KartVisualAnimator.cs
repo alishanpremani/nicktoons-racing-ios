@@ -117,20 +117,24 @@ public sealed class KartVisualAnimator : MonoBehaviour
         float firingPitch = lastItem == HeldItemKind.Coconut ? -31f :
             lastItem == HeldItemKind.Bubble ? 15f :
             lastItem == HeldItemKind.Jellyfish ? -10f :
-            lastItem == HeldItemKind.Powder ? 27f : -9f;
+            lastItem == HeldItemKind.Crouton ? -25f :
+            IsRearHazard(lastItem) ? 27f :
+            lastItem == HeldItemKind.CameraFlash || lastItem == HeldItemKind.Stumpy
+                ? -22f : -9f;
         float firingYaw = lastItem == HeldItemKind.Jellyfish ? -28f :
-            lastItem == HeldItemKind.Powder ? 34f :
+            IsRearHazard(lastItem) ? 34f :
             lastItem == HeldItemKind.Shield ? 0f : 10f;
         float firingRoll = lastItem == HeldItemKind.Coconut ? 10f :
             lastItem == HeldItemKind.Bubble ? -8f :
             lastItem == HeldItemKind.Jellyfish ? 19f :
-            lastItem == HeldItemKind.Powder ? -17f : 0f;
+            IsRearHazard(lastItem) ? -17f : 0f;
         if (firedBackward && (lastItem == HeldItemKind.Coconut ||
                               lastItem == HeldItemKind.Bubble))
             firingYaw = 105f;
-        float itemBob = lastItem == HeldItemKind.Jellyfish ? 0.14f :
+        float itemBob = lastItem == HeldItemKind.Jellyfish ||
+            lastItem == HeldItemKind.Stumpy ? 0.14f :
             lastItem == HeldItemKind.Shield ? 0.18f :
-            lastItem == HeldItemKind.Powder ? -0.05f : 0.07f;
+            IsRearHazard(lastItem) ? -0.05f : 0.07f;
         driver.localPosition = driverRestPosition + Vector3.up *
             (bounce * 0.7f + Mathf.Abs(celebration) * 0.10f +
             itemWeight * itemBob + vibrationVertical * vibration * 0.3f);
@@ -275,26 +279,42 @@ public sealed class KartVisualAnimator : MonoBehaviour
         float release = 1f - itemAge / 0.26f;
         bool backward = itemHolder != null && itemHolder.LastUsedItemBackward &&
             (item == HeldItemKind.Coconut || item == HeldItemKind.Bubble);
-        float z = item == HeldItemKind.Powder || backward ? -1.30f :
-            item == HeldItemKind.Shield ? 0f : 1.32f;
+        bool rearHazard = IsRearHazard(item);
+        bool selfEffect = item == HeldItemKind.Shield ||
+            item == HeldItemKind.TotemMagic ||
+            item == HeldItemKind.CameraFlash ||
+            item == HeldItemKind.Stumpy ||
+            item == HeldItemKind.TimeMachine;
+        float z = rearHazard || backward ? -1.30f :
+            selfEffect ? 0f : 1.32f;
         itemFlash.localPosition = new Vector3(0f,
-            item == HeldItemKind.Shield ? 0.72f : 0.35f, z);
+            selfEffect ? 0.72f : 0.35f, z);
         float size = item == HeldItemKind.Shield ? 1.2f :
+            item == HeldItemKind.Stumpy || item == HeldItemKind.CameraFlash ? 1.1f :
             item == HeldItemKind.Bubble ? 0.75f :
             item == HeldItemKind.Jellyfish ? 0.55f :
-            item == HeldItemKind.Powder ? 0.30f : 0.38f;
+            rearHazard ? 0.45f : 0.38f;
         itemFlash.localScale = Vector3.one * (size * release);
         Color color = item == HeldItemKind.Coconut ? new Color(1f, 0.55f, 0.13f) :
             item == HeldItemKind.Bubble ? new Color(0.28f, 0.95f, 1f) :
             item == HeldItemKind.Jellyfish ? new Color(0.8f, 0.38f, 1f) :
             item == HeldItemKind.Powder ? Color.white :
+            item == HeldItemKind.Crouton ? new Color(1f, 0.72f, 0.22f) :
+            item == HeldItemKind.Goooze ? new Color(0.22f, 0.92f, 0.28f) :
+            item == HeldItemKind.Trashcan ? new Color(0.7f, 0.8f, 0.87f) :
+            item == HeldItemKind.GrittyLitter ? new Color(0.74f, 0.58f, 0.31f) :
+            item == HeldItemKind.Stumpy ? new Color(1f, 0.3f, 0.2f) :
+            item == HeldItemKind.CameraFlash ? Color.white :
             new Color(0.2f, 1f, 0.90f);
         flashMaterial.color = color;
         flashMaterial.SetColor("_EmissionColor", color * 0.9f);
         bool useRays = item == HeldItemKind.Coconut ||
-            item == HeldItemKind.Jellyfish || item == HeldItemKind.Shield;
+            item == HeldItemKind.Jellyfish || item == HeldItemKind.Shield ||
+            item == HeldItemKind.Crouton || item == HeldItemKind.CameraFlash ||
+            item == HeldItemKind.Stumpy || item == HeldItemKind.TimeMachine;
         bool usePuffs = item == HeldItemKind.Bubble ||
-            item == HeldItemKind.Powder || item == HeldItemKind.Shield;
+            rearHazard || item == HeldItemKind.Shield ||
+            item == HeldItemKind.TotemMagic;
         for (int i = 0; i < 4; i++)
         {
             float angle = i * Mathf.PI * 0.5f +
@@ -305,7 +325,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
             if (useRays)
             {
                 float reach = item == HeldItemKind.Jellyfish ? 0.75f :
-                    item == HeldItemKind.Shield ? 0.98f : 0.46f;
+                    selfEffect ? 0.98f : 0.46f;
                 ray.localPosition = itemFlash.localPosition + radial *
                     (reach * (1.35f - release));
                 ray.localRotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg - 90f);
@@ -316,15 +336,19 @@ public sealed class KartVisualAnimator : MonoBehaviour
             puff.gameObject.SetActive(usePuffs);
             if (usePuffs)
             {
-                float radius = item == HeldItemKind.Shield ? 0.95f :
-                    item == HeldItemKind.Powder ? 0.47f : 0.55f;
+                float radius = selfEffect ? 0.95f :
+                    rearHazard ? 0.47f : 0.55f;
                 puff.localPosition = itemFlash.localPosition + radial *
                     (radius * (1.3f - release));
                 puff.localScale = Vector3.one *
-                    ((item == HeldItemKind.Powder ? 0.30f : 0.20f) * release);
+                    ((rearHazard ? 0.30f : 0.20f) * release);
             }
         }
     }
+
+    private static bool IsRearHazard(HeldItemKind item) =>
+        item == HeldItemKind.Powder || item == HeldItemKind.Trashcan ||
+        item == HeldItemKind.GrittyLitter || item == HeldItemKind.Goooze;
 
     private void OnDisable()
     {

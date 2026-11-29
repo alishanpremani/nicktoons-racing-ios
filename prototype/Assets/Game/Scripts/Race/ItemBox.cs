@@ -48,14 +48,16 @@ public sealed class ItemBox : MonoBehaviour
         RacerProgress progress = holder.GetComponent<RacerProgress>();
         int place = progress == null || progress.Director == null ? 3 :
             progress.Director.GetPlace(progress);
-        // Front places receive more defense and traps. Trailing places have
-        // extra forward attacks; this is provisional until PS1 odds are known.
+        // Provisional rank weighting. Every item remains available to every
+        // racer; the manual does not supply box probabilities or character locks.
         int[] weights = place <= 2
-            ? new[] { 17, 28, 13, 14, 28 }
+            ? new[] { 8, 17, 6, 6, 13, 5, 9, 12, 8, 3, 5, 5, 3 }
             : place >= 5
-                ? new[] { 23, 13, 23, 28, 13 }
-                : new[] { 20, 20, 20, 20, 20 };
-        int roll = Random.Range(0, 100);
+                ? new[] { 12, 5, 12, 12, 5, 10, 5, 4, 5, 8, 7, 7, 8 }
+                : new[] { 10, 10, 9, 9, 9, 8, 7, 7, 7, 7, 6, 6, 5 };
+        int total = 0;
+        for (int i = 0; i < weights.Length; i++) total += weights[i];
+        int roll = Random.Range(0, total);
         for (int i = 0; i < weights.Length; i++)
         {
             roll -= weights[i];

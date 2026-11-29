@@ -114,11 +114,15 @@ public sealed class AIDriver : MonoBehaviour
         {
             if (rivalClose && heldSeconds > 0.3f)
                 Items.UseHeldItem();
+            else if (heldSeconds > 1.5f && HasRivalBehind(25f, -0.66f))
+                Items.UseHeldItem(true);
         }
         else if (Items.HeldItem == HeldItemKind.Bubble)
         {
             if (heldSeconds > 0.45f && HasRivalAhead(30f, 0.72f))
                 Items.UseHeldItem();
+            else if (heldSeconds > 1.5f && HasRivalBehind(24f, -0.72f))
+                Items.UseHeldItem(true);
         }
         else if (Items.HeldItem == HeldItemKind.Jellyfish)
         {
@@ -133,6 +137,35 @@ public sealed class AIDriver : MonoBehaviour
         else if (Items.HeldItem == HeldItemKind.Shield)
         {
             if (HasRivalNearby(14f) || heldSeconds > 5f)
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.Crouton)
+        {
+            if (heldSeconds > 0.5f && HasRivalAhead(28f, 0.4f))
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.Trashcan ||
+                 Items.HeldItem == HeldItemKind.GrittyLitter ||
+                 Items.HeldItem == HeldItemKind.Goooze)
+        {
+            if (heldSeconds > 0.5f && HasRivalBehind(18f, -0.3f))
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.TotemMagic)
+        {
+            if (heldSeconds > 0.5f && HasRivalWithItem(40f))
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.CameraFlash ||
+                 Items.HeldItem == HeldItemKind.Stumpy)
+        {
+            if (heldSeconds > 1f && HasRivalNearby(45f))
+                Items.UseHeldItem();
+        }
+        else if (Items.HeldItem == HeldItemKind.TimeMachine)
+        {
+            if (heldSeconds > 0.8f && Director != null &&
+                Director.GetPlace(GetComponent<RacerProgress>()) > 1)
                 Items.UseHeldItem();
         }
     }
@@ -178,6 +211,22 @@ public sealed class AIDriver : MonoBehaviour
             if (racer == null || racer.gameObject == gameObject ||
                 !racer.gameObject.activeInHierarchy) continue;
             Vector3 offset = racer.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude < range * range) return true;
+        }
+        return false;
+    }
+
+    private bool HasRivalWithItem(float range)
+    {
+        if (Director == null || Director.Racers == null) return false;
+        foreach (RacerProgress racer in Director.Racers)
+        {
+            if (racer == null || racer.gameObject == gameObject ||
+                !racer.gameObject.activeInHierarchy) continue;
+            ItemHolder target = racer.GetComponent<ItemHolder>();
+            if (target == null || !target.HasItem || target.ShieldRemaining > 0f) continue;
+            Vector3 offset = target.transform.position - transform.position;
             offset.y = 0f;
             if (offset.sqrMagnitude < range * range) return true;
         }

@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 public static class PlayableRaceBootstrap
 {
     private const string ScenePath = "Assets/Scenes/PlayableRace.unity";
+    private const string DamScenePath = "Assets/Scenes/DamPrix.unity";
     private const string GeneratedFolder = "Assets/Game/Generated";
     // The PS1 course has broad open sand and grass, not a narrow marked road.
     // Keep a generous driving corridor even where its collision edges are hidden.
@@ -21,7 +22,7 @@ public static class PlayableRaceBootstrap
     // A provisional, editable route study. The PS1 reference confirms the
     // course name and landmarks, but not a complete overhead layout yet.
     // Replace these points after frame-by-frame capture of the actual course.
-    private static readonly Vector3[] CoursePoints =
+    private static readonly Vector3[] ReptarCoursePoints =
     {
         new Vector3(0f, 0f, -38f),
         new Vector3(29f, 0f, -40f),
@@ -40,20 +41,56 @@ public static class PlayableRaceBootstrap
         new Vector3(-20f, 0f, -30f)
     };
 
-    [MenuItem("Nicktoons Prototype/Create Playable Race")]
-    public static void CreatePlayableRace()
+    // The longplay establishes Dam Prix's forest, road, cave and water order,
+    // not its overhead coordinates. This distinct spline is a playable study.
+    private static readonly Vector3[] DamCoursePoints =
     {
+        new Vector3(-9f, 0f, -48f), new Vector3(19f, 0f, -46f),
+        new Vector3(49f, 0f, -39f), new Vector3(66f, 0f, -23f),
+        new Vector3(69f, 0f, -1f), new Vector3(46f, 0f, 11f),
+        new Vector3(34f, 0f, 28f), new Vector3(51f, 0f, 44f),
+        new Vector3(26f, 0f, 58f), new Vector3(-1f, 0f, 52f),
+        new Vector3(-26f, 0f, 40f), new Vector3(-46f, 0f, 47f),
+        new Vector3(-66f, 0f, 28f), new Vector3(-66f, 0f, 2f),
+        new Vector3(-48f, 0f, -21f), new Vector3(-27f, 0f, -35f)
+    };
+    private static bool buildingDamPrix;
+    private static Vector3[] CoursePoints => buildingDamPrix ? DamCoursePoints : ReptarCoursePoints;
+
+    [MenuItem("Nicktoons Prototype/Create Playable Race")]
+    public static void CreatePlayableRace() => CreateTrack(false);
+
+    [MenuItem("Nicktoons Prototype/Create Dam Prix")]
+    public static void CreateDamPrix() => CreateTrack(true);
+
+    private static void CreateTrack(bool damPrix)
+    {
+        buildingDamPrix = damPrix;
         Directory.CreateDirectory("Assets/Scenes");
         Directory.CreateDirectory(GeneratedFolder);
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        Material road = MaterialAsset("Beach Road", new Color(0.56f, 0.45f, 0.29f));
-        Material tunnelRoad = MaterialAsset("Tunnel Road", new Color(0.10f, 0.19f, 0.14f));
-        Material grassRoad = MaterialAsset("Toy Park Road", new Color(0.31f, 0.59f, 0.23f));
-        Material grass = MaterialAsset("Sand", new Color(0.58f, 0.46f, 0.30f));
-        Material barrier = MaterialAsset("Barrier Yellow", new Color(0.98f, 0.77f, 0.18f));
-        Material barrierBlue = MaterialAsset("Barrier Blue", new Color(0.12f, 0.55f, 0.82f));
-        Material stripe = MaterialAsset("Track Stripe", new Color(0.96f, 0.95f, 0.82f));
+        Material road = damPrix
+            ? MaterialAsset("Dam Asphalt", new Color(0.25f, 0.27f, 0.30f))
+            : MaterialAsset("Beach Road", new Color(0.56f, 0.45f, 0.29f));
+        Material tunnelRoad = damPrix
+            ? MaterialAsset("Dam Water Passage", new Color(0.10f, 0.31f, 0.43f))
+            : MaterialAsset("Tunnel Road", new Color(0.10f, 0.19f, 0.14f));
+        Material grassRoad = damPrix
+            ? MaterialAsset("Dam Sandy Apron", new Color(0.72f, 0.55f, 0.24f))
+            : MaterialAsset("Toy Park Road", new Color(0.31f, 0.59f, 0.23f));
+        Material grass = damPrix
+            ? MaterialAsset("Dam Ochre Ground", new Color(0.74f, 0.55f, 0.24f))
+            : MaterialAsset("Sand", new Color(0.58f, 0.46f, 0.30f));
+        Material barrier = damPrix
+            ? MaterialAsset("Dam Barrier White", new Color(0.91f, 0.93f, 0.87f))
+            : MaterialAsset("Barrier Yellow", new Color(0.98f, 0.77f, 0.18f));
+        Material barrierBlue = damPrix
+            ? MaterialAsset("Dam Barrier Blue", new Color(0.10f, 0.46f, 0.88f))
+            : MaterialAsset("Barrier Blue", new Color(0.12f, 0.55f, 0.82f));
+        Material stripe = damPrix
+            ? MaterialAsset("Dam Yellow Stripe", new Color(0.94f, 0.76f, 0.08f))
+            : MaterialAsset("Track Stripe", new Color(0.96f, 0.95f, 0.82f));
         Material rubber = MaterialAsset("Kart Rubber", new Color(0.09f, 0.1f, 0.13f));
         Material seat = MaterialAsset("Kart Seat", new Color(0.2f, 0.23f, 0.29f));
         Material landmarkGreen = MaterialAsset("Landmark Green", new Color(0.17f, 0.68f, 0.28f));
@@ -74,7 +111,7 @@ public static class PlayableRaceBootstrap
         GameObject sun = new GameObject("Sun");
         Light light = sun.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 1.1f;
+        light.intensity = damPrix ? 1.25f : 1.1f;
         sun.transform.rotation = Quaternion.Euler(55f, -25f, 0f);
 
         GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -83,11 +120,20 @@ public static class PlayableRaceBootstrap
         ground.GetComponent<MeshRenderer>().sharedMaterial = grass;
 
         BuildRoad(road, tunnelRoad, grassRoad, barrier, barrierBlue);
-        BuildRoadMarkings(stripe);
-        BuildProvisionalLandmarks(landmarkGreen, landmarkDark, landmarkPink, stripe);
-        BuildTrackDressing(coral, cream, teal, landmarkGreen, bark);
-        BuildReferenceSections();
-        BuildBoostPads(teal, coral);
+        if (damPrix)
+        {
+            BuildDamRoadMarkings(stripe);
+            BuildDamPrixScenery();
+            BuildBoostPads(teal, coral);
+        }
+        else
+        {
+            BuildRoadMarkings(stripe);
+            BuildProvisionalLandmarks(landmarkGreen, landmarkDark, landmarkPink, stripe);
+            BuildTrackDressing(coral, cream, teal, landmarkGreen, bark);
+            BuildReferenceSections();
+            BuildBoostPads(teal, coral);
+        }
 
         GameObject routeRoot = new GameObject("Race Route");
         Transform[] waypoints = new Transform[WaypointCount];
@@ -105,7 +151,7 @@ public static class PlayableRaceBootstrap
         RaceDirector director = raceObject.AddComponent<RaceDirector>();
         director.TotalLaps = 3;
         director.CheckpointsPerLap = GateCount;
-        director.TrackId = "reptar_hd_study_v3";
+        director.TrackId = damPrix ? "dam_prix_hd_study_v1" : "reptar_hd_study_v3";
 
         GameObject gateRoot = new GameObject("Checkpoint Gates");
         Transform[] gates = new Transform[GateCount];
@@ -137,6 +183,8 @@ public static class PlayableRaceBootstrap
             new Color(0.15f, 0.78f, 0.48f), new Color(0.98f, 0.49f, 0.14f)
         };
         RacerProgress[] racers = new RacerProgress[kartColors.Length];
+        RacerVisualIdentity[] selectableVisuals =
+            new RacerVisualIdentity[RacerVisualIdentity.Names.Length];
         KartMotor playerKart = null;
         BoostReserve playerBoost = null;
         RacerProgress playerProgress = null;
@@ -157,7 +205,8 @@ public static class PlayableRaceBootstrap
             kart.transform.rotation = Quaternion.LookRotation(startForward);
             Material kartPaint = MaterialAsset("Kart " + i, kartColors[i]);
             kart.GetComponent<MeshRenderer>().enabled = false;
-            RacerVisualFactory.Build(kart.transform, i, kartPaint, rubber, seat);
+            selectableVisuals[i] = RacerVisualFactory.Build(
+                kart.transform, i, kartPaint, rubber, seat);
 
             Rigidbody body = kart.AddComponent<Rigidbody>();
             body.mass = 320f;
@@ -195,10 +244,24 @@ public static class PlayableRaceBootstrap
                 ai.PreferredSpeed = 15f + (i % 3) * 0.6f;
             }
         }
+        // The race still has six physical karts. Additional roster entries are
+        // inactive art donors that the selector can swap onto the player kart.
+        GameObject artLibrary = new GameObject("Selectable Racer Art Library");
+        for (int i = kartColors.Length; i < selectableVisuals.Length; i++)
+        {
+            GameObject donor = new GameObject("Art Donor " + RacerVisualIdentity.Names[i]);
+            donor.transform.SetParent(artLibrary.transform);
+            Material donorPaint = MaterialAsset("Kart " + i,
+                Color.HSVToRGB(Mathf.Repeat(i * 0.17f, 1f), 0.62f, 0.88f));
+            selectableVisuals[i] = RacerVisualFactory.Build(
+                donor.transform, i, donorPaint, rubber, seat);
+        }
+        artLibrary.SetActive(false);
         director.Racers = racers;
         RacerSelection selection = new GameObject("Racer Selection")
             .AddComponent<RacerSelection>();
         selection.Director = director;
+        selection.Karts = selectableVisuals;
 
         GameObject pickups = new GameObject("Pickups");
         for (int i = 0; i < 24; i++)
@@ -230,7 +293,9 @@ public static class PlayableRaceBootstrap
         cameraObject.tag = "MainCamera";
         Camera camera = cameraObject.AddComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
-        camera.backgroundColor = new Color(0.07f, 0.39f, 0.81f);
+        camera.backgroundColor = damPrix
+            ? new Color(0.55f, 0.40f, 0.70f)
+            : new Color(0.07f, 0.39f, 0.81f);
         camera.fieldOfView = 62f;
         cameraObject.AddComponent<AudioListener>();
         FollowKartCamera follow = cameraObject.AddComponent<FollowKartCamera>();
@@ -253,18 +318,25 @@ public static class PlayableRaceBootstrap
         modeMenu.Director = director;
         modeMenu.Selector = selection;
 
-        if (!EditorSceneManager.SaveScene(scene, ScenePath))
+        string trackScenePath = damPrix ? DamScenePath : ScenePath;
+        if (!EditorSceneManager.SaveScene(scene, trackScenePath))
             throw new IOException("Could not save playable race scene.");
-        AssetDatabase.ImportAsset(ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        AssetDatabase.ImportAsset(trackScenePath);
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene(ScenePath, true),
+            new EditorBuildSettingsScene(DamScenePath, true)
+        };
         AssetDatabase.SaveAssets();
-        Debug.Log("Playable race scene created: " + ScenePath);
+        Debug.Log("Playable race scene created: " + trackScenePath);
     }
 
     [MenuItem("Nicktoons Prototype/Create and Export Playable iOS")]
     public static void CreateAndExportPlayableIos()
     {
         CreatePlayableRace();
+        CreateDamPrix();
+        EditorSceneManager.OpenScene(ScenePath);
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, "com.alishanpremani.kartprototype2026");
         PlayerSettings.iOS.targetOSVersionString = "16.0";
         PlayerSettings.iOS.appleEnableAutomaticSigning = true;
@@ -272,7 +344,7 @@ public static class PlayableRaceBootstrap
         Directory.CreateDirectory("Builds");
         BuildPlayerOptions options = new BuildPlayerOptions
         {
-            scenes = new[] { ScenePath },
+            scenes = new[] { ScenePath, DamScenePath },
             locationPathName = "Builds/PlayableIOS",
             target = BuildTarget.iOS,
             options = BuildOptions.None
@@ -390,8 +462,11 @@ public static class PlayableRaceBootstrap
             if (i == RoadSegments) continue;
             int v = i * 2;
             float route = i / (float)RoadSegments;
-            int surface = route >= 0.35f && route < 0.52f ? 1 :
-                route >= 0.57f && route < 0.94f ? 2 : 0;
+            int surface = buildingDamPrix
+                ? (route >= 0.34f && route < 0.51f ? 1 :
+                   route >= 0.20f && route < 0.31f ? 2 : 0)
+                : (route >= 0.35f && route < 0.52f ? 1 :
+                   route >= 0.57f && route < 0.94f ? 2 : 0);
             triangles[surface].Add(v);
             triangles[surface].Add(v + 2);
             triangles[surface].Add(v + 1);
@@ -405,7 +480,8 @@ public static class PlayableRaceBootstrap
         for (int i = 0; i < triangles.Length; i++)
             mesh.SetTriangles(triangles[i], i);
         mesh.RecalculateNormals();
-        string meshPath = GeneratedFolder + "/RacewayRoad.asset";
+        string meshPath = GeneratedFolder + (buildingDamPrix
+            ? "/DamPrixRoad.asset" : "/RacewayRoad.asset");
         Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
         if (existing != null)
         {
@@ -428,8 +504,8 @@ public static class PlayableRaceBootstrap
             float nextRoute = (i + 1) / 96f;
             for (int side = -1; side <= 1; side += 2)
             {
-                bool visibleSeaEdge = side < 0 &&
-                    (route < 0.24f || route >= 0.83f);
+                bool visibleSeaEdge = buildingDamPrix ||
+                    (side < 0 && (route < 0.24f || route >= 0.83f));
                 Vector3 first = Center(angle) +
                     Normal(angle) * side * BoundaryDistance(route, side);
                 Vector3 second = Center(nextAngle) +
@@ -453,6 +529,9 @@ public static class PlayableRaceBootstrap
 
     private static float BoundaryDistance(float route, int side)
     {
+        if (buildingDamPrix)
+            return route >= 0.33f && route < 0.52f
+                ? RoadHalfWidth + 0.35f : RoadHalfWidth + 1.5f;
         float tunnel = Mathf.SmoothStep(0f, 1f,
             Mathf.InverseLerp(0.33f, 0.36f, route)) *
             (1f - Mathf.SmoothStep(0f, 1f,
@@ -589,6 +668,15 @@ public static class PlayableRaceBootstrap
         AddVisual(PrimitiveType.Cube, "Dark Door", carousel.transform,
             new Vector3(0f, 1.55f, 2.24f), new Vector3(1.6f, 3.1f, 0.1f),
             Quaternion.identity, dark);
+        AddVisual(PrimitiveType.Cube, "Yellow Wall Lamp", carousel.transform,
+            new Vector3(1.75f, 3.25f, 2.31f), new Vector3(0.7f, 0.75f, 0.25f),
+            Quaternion.identity, pale);
+        AddVisual(PrimitiveType.Cube, "Lamp Dark Frame", carousel.transform,
+            new Vector3(1.75f, 3.25f, 2.45f), new Vector3(0.83f, 0.87f, 0.05f),
+            Quaternion.identity, dark);
+        AddVisual(PrimitiveType.Cube, "Lamp Bright Face", carousel.transform,
+            new Vector3(1.75f, 3.25f, 2.49f), new Vector3(0.56f, 0.6f, 0.05f),
+            Quaternion.identity, pale);
     }
 
     private static void BuildTrackDressing(Material coral, Material cream,
@@ -667,6 +755,7 @@ public static class PlayableRaceBootstrap
         GameObject root = new GameObject("Reptar Raceway Reference Sections");
         Material sea = MaterialAsset("Coastal Sea", new Color(0.03f, 0.25f, 0.58f));
         Material island = MaterialAsset("Distant Island", new Color(0.21f, 0.55f, 0.32f));
+        Material cloud = MaterialAsset("Coastal Cloud", new Color(0.94f, 0.97f, 0.94f));
         Material cliff = MaterialAsset("Ochre Cliff", new Color(0.58f, 0.33f, 0.17f));
         Material cliffLight = MaterialAsset("Cliff Highlight", new Color(0.73f, 0.46f, 0.24f));
         Material stone = MaterialAsset("Tower Stone", new Color(0.49f, 0.47f, 0.42f));
@@ -696,6 +785,19 @@ public static class PlayableRaceBootstrap
                 new Vector3(-145f + i * 48f, 1.1f, 214f - (i % 2) * 11f),
                 new Vector3(27f + i % 3 * 8f, 5f + i % 3 * 2f, 16f),
                 Quaternion.identity, island);
+        }
+        // The PS1 coastal straight has layered white cloud shapes above the
+        // distant islands. Keep them far beyond the drivable shore.
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 basePosition = new Vector3(-155f + i * 45f,
+                16f + i % 3 * 2.5f, 226f + i % 2 * 12f);
+            for (int puff = 0; puff < 3; puff++)
+                AddVisual(PrimitiveType.Sphere, "Coastal Cloud Puff", root.transform,
+                    basePosition + new Vector3((puff - 1) * 7f,
+                        puff == 1 ? 1.8f : 0f, 0f),
+                    new Vector3(puff == 1 ? 12f : 9f, 3.3f, 2.5f),
+                    Quaternion.identity, cloud);
         }
         BuildCoastalWater(root.transform, sea);
         BuildFairgroundGround(root.transform, park);
@@ -835,6 +937,24 @@ public static class PlayableRaceBootstrap
                 new Vector3(4.4f, 23.7f, 0.12f),
                 Quaternion.Euler(0f, 0f, side * -4f), ridePink);
         }
+        // The yellow star sign is a useful read in the fairground approach.
+        GameObject starSign = new GameObject("Fairground Star Sign");
+        starSign.transform.SetParent(root.transform);
+        starSign.transform.position = Center(Angle(48, 64)) +
+            Normal(Angle(48, 64)) * (RoadHalfWidth + 18f);
+        starSign.transform.rotation = Quaternion.LookRotation(Tangent(Angle(48, 64)));
+        AddVisual(PrimitiveType.Cylinder, "Star Sign Post", starSign.transform,
+            new Vector3(0f, 3.8f, 0f), new Vector3(0.15f, 3.8f, 0.15f),
+            Quaternion.identity, stoneDark);
+        AddVisual(PrimitiveType.Cube, "Star Sign Center", starSign.transform,
+            new Vector3(0f, 7.2f, 0f), new Vector3(2.8f, 2.8f, 0.3f),
+            Quaternion.Euler(0f, 0f, 45f), yellow);
+        for (int point = 0; point < 4; point++)
+            AddVisual(PrimitiveType.Cube, "Star Sign Point", starSign.transform,
+                new Vector3(Mathf.Sin(point * Mathf.PI * 0.5f) * 1.95f,
+                    7.2f + Mathf.Cos(point * Mathf.PI * 0.5f) * 1.95f, 0f),
+                new Vector3(0.8f, 1.45f, 0.28f),
+                Quaternion.Euler(0f, 0f, point * 90f), yellow);
         AddVisual(PrimitiveType.Cylinder, "Ride Hub", ride.transform,
             new Vector3(0f, 25.6f, 0f), new Vector3(4f, 1.1f, 4f),
             Quaternion.Euler(90f, 0f, 0f), ridePurple);
@@ -950,16 +1070,20 @@ public static class PlayableRaceBootstrap
         for (int section = 0; section < 2; section++)
         {
             int first = section == 0 ? 0 : 56;
-            // The castle at 14/64 sits on sand; stop the near-shore water
-            // before its base while the distant sea remains on the horizon.
-            int last = section == 0 ? 12 : 64;
+            // Sea remains visible behind the castle, but the near shore
+            // recedes there so water never paints over the tower's sand base.
+            int last = section == 0 ? 21 : 64;
             int start = vertices.Count;
             for (int i = first; i <= last; i++)
             {
                 float angle = Angle(i, 64);
                 Vector3 center = Center(angle);
                 Vector3 normal = Normal(angle);
-                vertices.Add(center - normal * (RoadHalfWidth + 2.6f) +
+                float nearShore = RoadHalfWidth + 2.6f;
+                if (section == 0)
+                    nearShore += 75f * Mathf.SmoothStep(0f, 1f,
+                        Mathf.InverseLerp(10f, 21f, i));
+                vertices.Add(center - normal * nearShore +
                     Vector3.up * 0.045f);
                 vertices.Add(center - normal * 105f + Vector3.up * 0.045f);
                 if (i == last) continue;
@@ -1053,10 +1177,10 @@ public static class PlayableRaceBootstrap
             AddVisual(PrimitiveType.Sphere, "Giant Foot", giant.transform,
                 new Vector3(side * 10.7f, 1f, 2.9f),
                 new Vector3(5.4f, 1.9f, 6.2f), Quaternion.identity, green);
-            for (int claw = 0; claw < 3; claw++)
+            for (int claw = 0; claw < 4; claw++)
                 AddVisual(PrimitiveType.Cube, "Pale Toe Claw", giant.transform,
-                    new Vector3(side * 10.7f + (claw - 1) * 1.2f, 0.55f, 5.7f),
-                    new Vector3(0.7f, 0.45f, 1.6f),
+                    new Vector3(side * 10.7f + (claw - 1.5f) * 1.05f, 0.55f, 5.7f),
+                    new Vector3(0.65f, 0.45f, 1.6f),
                     Quaternion.Euler(-18f, 0f, 0f), claws);
         }
     }
@@ -1130,6 +1254,154 @@ public static class PlayableRaceBootstrap
                     Quaternion.Euler(0f, 45f, 0f), isStrong ? strong : light);
             }
         }
+    }
+
+    private static void BuildDamRoadMarkings(Material yellow)
+    {
+        Transform root = new GameObject("Dam Prix Road Markings").transform;
+        Material white = MaterialAsset("Dam Checker White", new Color(0.96f, 0.96f, 0.91f));
+        Material black = MaterialAsset("Dam Checker Black", new Color(0.07f, 0.08f, 0.09f));
+        for (int x = 0; x < 16; x++)
+        for (int z = 0; z < 2; z++)
+        {
+            float lane = (x - 7.5f) * (RoadHalfWidth * 2f / 16f);
+            Vector3 position = Center(Angle(0, GateCount)) +
+                Normal(Angle(0, GateCount)) * lane +
+                Tangent(Angle(0, GateCount)) * (z - 0.5f) * 0.95f +
+                Vector3.up * 0.09f;
+            AddVisual(PrimitiveType.Cube, "Checker", root, position,
+                new Vector3(RoadHalfWidth * 2f / 16f, 0.025f, 0.95f),
+                Quaternion.LookRotation(Tangent(Angle(0, GateCount))),
+                (x + z) % 2 == 0 ? white : black);
+        }
+        for (int i = 2; i < 105; i++)
+        {
+            float route = i / 106f;
+            if (route >= 0.34f && route < 0.52f) continue;
+            float angle = Angle(i, 106);
+            AddVisual(PrimitiveType.Cube, "Yellow Center Dash", root,
+                Center(angle) + Vector3.up * 0.09f,
+                new Vector3(0.28f, 0.025f, 2.2f),
+                Quaternion.LookRotation(Tangent(angle)), yellow);
+        }
+    }
+
+    private static void BuildDamPrixScenery()
+    {
+        Transform root = new GameObject("Dam Prix Landmarks").transform;
+        Material bank = MaterialAsset("Dam Golden Bank", new Color(0.91f, 0.68f, 0.23f));
+        Material bankShade = MaterialAsset("Dam Bank Shade", new Color(0.61f, 0.35f, 0.18f));
+        Material pine = MaterialAsset("Dam Pine Green", new Color(0.06f, 0.22f, 0.19f));
+        Material pineLight = MaterialAsset("Dam Pine Highlight", new Color(0.10f, 0.36f, 0.28f));
+        Material trunk = MaterialAsset("Dam Tree Trunk", new Color(0.35f, 0.21f, 0.13f));
+        Material orange = MaterialAsset("Dam Autumn Orange", new Color(0.95f, 0.43f, 0.11f));
+        Material plum = MaterialAsset("Dam Cave Plum", new Color(0.38f, 0.21f, 0.36f));
+        Material caveDark = MaterialAsset("Dam Cave Shadow", new Color(0.14f, 0.11f, 0.22f));
+        Material water = MaterialAsset("Dam Blue Water", new Color(0.10f, 0.51f, 0.77f));
+        Material timber = MaterialAsset("Dam Timber", new Color(0.56f, 0.27f, 0.18f));
+        Material white = MaterialAsset("Dam Sign White", new Color(0.91f, 0.90f, 0.80f));
+
+        // Continuous ochre banks and conifers give the long open-road segment
+        // the same broad color rhythm as the directly inspected PS1 frames.
+        for (int i = 0; i < 64; i++)
+        {
+            float route = (i + 0.5f) / 64f;
+            float angle = Angle(i, 64);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float bankHeight = 1.8f + (i % 5) * 0.42f;
+                Vector3 bankPosition = Center(angle) +
+                    Normal(angle) * side * 18.5f + Vector3.up * (bankHeight * 0.45f);
+                AddVisual(PrimitiveType.Cube, "Golden Road Bank", root,
+                    bankPosition, new Vector3(11f, bankHeight, 12f),
+                    Quaternion.LookRotation(Tangent(angle)),
+                    (i + side) % 3 == 0 ? bankShade : bank);
+                if (route >= 0.32f && route < 0.54f) continue;
+                if (i % 2 == 0)
+                    BuildDamPine(root, Center(angle) + Normal(angle) * side *
+                        (25f + i % 4 * 2f), 6f + (i % 4) * 1.1f,
+                        pine, pineLight, trunk);
+                if (i % 9 == 3)
+                    BuildDamAutumnTree(root, Center(angle) + Normal(angle) * side * 23f,
+                        trunk, orange);
+            }
+        }
+
+        // The water/timber passage occupies a dedicated section of the route.
+        // Roof beams and supports are visual only; the tested road collider and
+        // checkpoints remain unobstructed by scenery.
+        for (int i = 0; i < 13; i++)
+        {
+            float route = 0.35f + i * 0.013f;
+            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            Vector3 center = Center(angle);
+            Quaternion along = Quaternion.LookRotation(Tangent(angle));
+            AddVisual(PrimitiveType.Cube, "Purple Cave Roof", root,
+                center + Vector3.up * 7.3f,
+                new Vector3(29f, 2.2f, 8f), along,
+                i % 3 == 0 ? plum : caveDark);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                AddVisual(PrimitiveType.Cube, "Timber Passage Wall", root,
+                    center + Normal(angle) * side * 13f + Vector3.up * 3.1f,
+                    new Vector3(2.4f, 6.2f, 8.2f), along,
+                    i % 2 == 0 ? timber : plum);
+                AddVisual(PrimitiveType.Cube, "Blue Water Channel", root,
+                    center + Normal(angle) * side * 18.2f + Vector3.up * 0.10f,
+                    new Vector3(8.3f, 0.13f, 8f), along, water);
+            }
+        }
+        for (int i = 0; i < 5; i++)
+        {
+            float angle = Angle(Mathf.RoundToInt((0.35f + i * 0.039f) * 1000f), 1000);
+            Vector3 center = Center(angle);
+            Quaternion along = Quaternion.LookRotation(Tangent(angle));
+            AddVisual(PrimitiveType.Cube, "Cross Timber Beam", root,
+                center + Vector3.up * 5.7f,
+                new Vector3(28f, 0.9f, 1.1f), along, timber);
+        }
+
+        // A simple dam gate and white roadside huts provide silhouette cues
+        // visible in the open sandy stretches of the reference recording.
+        for (int i = 0; i < 3; i++)
+        {
+            float angle = Angle(205 + i * 26, 1000);
+            Vector3 place = Center(angle) + Normal(angle) * 22f;
+            AddVisual(PrimitiveType.Cube, "White Dam Hut", root,
+                place + Vector3.up * 1.6f,
+                new Vector3(4f, 3.2f, 4.5f),
+                Quaternion.LookRotation(Tangent(angle)), white);
+            AddVisual(PrimitiveType.Cube, "Ochre Hut Roof", root,
+                place + Vector3.up * 3.3f,
+                new Vector3(4.6f, 0.6f, 5f),
+                Quaternion.LookRotation(Tangent(angle)), bankShade);
+        }
+    }
+
+    private static void BuildDamPine(Transform parent, Vector3 point, float height,
+        Material dark, Material light, Material trunk)
+    {
+        AddVisual(PrimitiveType.Cylinder, "Pine Trunk", parent,
+            point + Vector3.up * 0.9f,
+            new Vector3(0.32f, 0.95f, 0.32f), Quaternion.identity, trunk);
+        for (int tier = 0; tier < 3; tier++)
+            AddVisual(PrimitiveType.Cylinder, "Pine Canopy", parent,
+                point + Vector3.up * (2.2f + tier * height * 0.23f),
+                new Vector3(2.2f - tier * 0.44f, 1.1f + tier * 0.18f,
+                    2.2f - tier * 0.44f),
+                Quaternion.identity, tier % 2 == 0 ? dark : light);
+    }
+
+    private static void BuildDamAutumnTree(Transform parent, Vector3 point,
+        Material trunk, Material orange)
+    {
+        AddVisual(PrimitiveType.Cylinder, "Autumn Tree Trunk", parent,
+            point + Vector3.up * 2.1f,
+            new Vector3(0.38f, 2.1f, 0.38f), Quaternion.identity, trunk);
+        for (int i = 0; i < 3; i++)
+            AddVisual(PrimitiveType.Sphere, "Autumn Crown", parent,
+                point + new Vector3((i - 1) * 1.2f, 4.5f + i % 2 * 0.5f, 0f),
+                new Vector3(2.3f, 2.6f, 2.3f), Quaternion.identity, orange);
     }
 
     private static void AddVisual(PrimitiveType primitive, string name, Transform parent,

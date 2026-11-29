@@ -7,7 +7,15 @@ public enum HeldItemKind
     Shield,
     Bubble,
     Jellyfish,
-    Powder
+    Powder,
+    Crouton,
+    Trashcan,
+    GrittyLitter,
+    Goooze,
+    TotemMagic,
+    CameraFlash,
+    Stumpy,
+    TimeMachine
 }
 
 public sealed class ItemHolder : MonoBehaviour
@@ -23,6 +31,9 @@ public sealed class ItemHolder : MonoBehaviour
     public float ShieldTopSpeedMultiplier = 1.18f;
     public float ShieldRemaining { get; private set; }
     public float SlowRemaining => Mathf.Max(0f, slowUntil - Time.time);
+    public float FlashRemaining => Mathf.Max(0f, flashUntil - Time.time);
+    public float StatusRemaining => Mathf.Max(0f, statusUntil - Time.time);
+    public HeldItemKind ActiveStatus { get; private set; }
     public int SuccessfulCoconutHits { get; private set; }
     public int BlockedCoconutHits { get; private set; }
     public int SuccessfulWeaponHits { get; private set; }
@@ -30,10 +41,14 @@ public sealed class ItemHolder : MonoBehaviour
 
     private float nextHitAllowed;
     private float slowUntil;
+    private float flashUntil;
+    private float statusUntil;
     private float slowMultiplier = 1f;
     private Renderer[] shieldRings;
     private Transform shieldRoot;
     private Material shieldMaterial;
+    private GameObject statusVisual;
+    private Material statusMaterial;
 
     private void Awake()
     {
@@ -45,9 +60,30 @@ public sealed class ItemHolder : MonoBehaviour
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
         if (Motor != null)
+        {
             Motor.ItemTopSpeedMultiplier = (ShieldRemaining > 0f
                 ? ShieldTopSpeedMultiplier : 1f) *
-                (SlowRemaining > 0f ? slowMultiplier : 1f);
+                (SlowRemaining > 0f ? slowMultiplier : 1f) *
+                (FlashRemaining > 0f ? 0.78f : 1f);
+            Motor.ItemSteeringMultiplier = StatusRemaining > 0f &&
+                ActiveStatus == HeldItemKind.Trashcan ? 0.48f : 1f;
+            Motor.ItemSpinDegreesPerSecond = StatusRemaining > 0f ?
+                (ActiveStatus == HeldItemKind.GrittyLitter ? 430f :
+                 ActiveStatus == HeldItemKind.Stumpy ? 510f :
+                 ActiveStatus == HeldItemKind.Goooze ?
+                    Mathf.Sin(Time.time * 11f) * 280f : 0f) : 0f;
+        }
+        if (StatusRemaining <= 0f && ActiveStatus != HeldItemKind.None)
+        {
+            ActiveStatus = HeldItemKind.None;
+            if (statusVisual != null) Destroy(statusVisual);
+            if (statusMaterial != null) Destroy(statusMaterial);
+            statusVisual = null;
+            statusMaterial = null;
+        }
+        if (statusVisual != null && ActiveStatus == HeldItemKind.Goooze)
+            statusVisual.transform.localPosition = new Vector3(0f,
+                0.55f + 0.1f * Mathf.Sin(Time.time * 9f), 0f);
         if (shieldRings != null)
         {
             bool visible = ShieldRemaining > 0f;
@@ -67,6 +103,11 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (!HasItem) return;
         HeldItemKind item = HeldItem;
+        // The warp keeps its pickup if no safe same-checkpoint target exists.
+        if (item == HeldItemKind.TimeMachine && !TryWarpAhead()) return;
+        // Totem likewise waits for a target carrying an item.
+        HeldItemKind stolen = HeldItemKind.None;
+        if (item == HeldItemKind.TotemMagic && !TrySteal(out stolen)) return;
         HeldItem = HeldItemKind.None;
         // Only the two straight projectiles can use the optional rear aim.
         bool aimBackward = fireBackward &&
@@ -94,6 +135,33 @@ public sealed class ItemHolder : MonoBehaviour
         if (item == HeldItemKind.Jellyfish)
         {
             JellyfishProjectile.Spawn(this);
+            return;
+        }
+        if (item == HeldItemKind.Crouton)
+        {
+            ArcCroutonProjectile.Spawn(this);
+            return;
+        }
+        if (item == HeldItemKind.Trashcan || item == HeldItemKind.GrittyLitter ||
+            item == HeldItemKind.Goooze)
+        {
+            RearStatusHazard.Spawn(this, item);
+            return;
+        }
+        if (item == HeldItemKind.TotemMagic)
+        {
+            HeldItem = stolen;
+            CoconutHitEffect.Spawn(transform, true);
+            return;
+        }
+        if (item == HeldItemKind.CameraFlash || item == HeldItemKind.Stumpy)
+        {
+            ApplyGlobalAttack(item);
+            return;
+        }
+        if (item == HeldItemKind.TimeMachine)
+        {
+            CoconutHitEffect.Spawn(transform, true);
             return;
         }
 
@@ -156,6 +224,147 @@ public sealed class ItemHolder : MonoBehaviour
         RecordWeaponImpact(successful);
     }
 
+    public bool TryApplyStatus(HeldItemKind kind, float duration)
+    {
+        if (ShieldRemaining > 0f || Time.time < nextHitAllowed || Motor == null)
+            return false;
+        ActiveStatus = kind;
+        statusUntil = Time.time + Mathf.Max(0f, duration);
+        nextHitAllowed = Time.time + Mathf.Max(0f, HitImmunitySeconds);
+        if (kind == HeldItemKind.Goooze)
+        {
+            slowUntil = Mathf.Max(slowUntil, statusUntil);
+            slowMultiplier = 0.55f;
+        }
+        else if (kind == HeldItemKind.Trashcan)
+        {
+            slowUntil = Mathf.Max(slowUntil, statusUntil);
+            slowMultiplier = 0.82f;
+        }
+        else Motor.ApplyHit(0.15f);
+        BuildStatusVisual(kind);
+        CoconutHitEffect.Spawn(transform, true);
+        return true;
+    }
+
+    private void BuildStatusVisual(HeldItemKind kind)
+    {
+        if (statusVisual != null) Destroy(statusVisual);
+        if (statusMaterial != null) Destroy(statusMaterial);
+        PrimitiveType shape = kind == HeldItemKind.Trashcan ? PrimitiveType.Cylinder :
+            kind == HeldItemKind.Goooze ? PrimitiveType.Sphere : PrimitiveType.Cube;
+        statusVisual = GameObject.CreatePrimitive(shape);
+        statusVisual.name = kind + " Impact Status";
+        statusVisual.transform.SetParent(transform, false);
+        statusVisual.transform.localPosition = kind == HeldItemKind.Goooze ?
+            new Vector3(0f, 0.55f, 0f) : new Vector3(0f, 1.45f, 0f);
+        statusVisual.transform.localScale = kind == HeldItemKind.Trashcan ?
+            new Vector3(0.54f, 0.28f, 0.54f) :
+            kind == HeldItemKind.Goooze ?
+                new Vector3(1.6f, 0.16f, 1.6f) :
+                new Vector3(0.5f, 0.4f, 0.5f);
+        Destroy(statusVisual.GetComponent<Collider>());
+        statusMaterial = new Material(Shader.Find("Standard"));
+        statusMaterial.color = kind == HeldItemKind.Trashcan ?
+            new Color(0.43f, 0.50f, 0.55f) :
+            kind == HeldItemKind.Goooze ? new Color(0.25f, 0.82f, 0.30f) :
+            kind == HeldItemKind.Stumpy ? new Color(0.48f, 0.30f, 0.15f) :
+            new Color(0.82f, 0.68f, 0.39f);
+        statusVisual.GetComponent<Renderer>().sharedMaterial = statusMaterial;
+    }
+
+    public bool TryApplyFlash(float seconds)
+    {
+        if (ShieldRemaining > 0f) return false;
+        flashUntil = Mathf.Max(flashUntil, Time.time + Mathf.Max(0f, seconds));
+        CoconutHitEffect.Spawn(transform, true);
+        return true;
+    }
+
+    private void ApplyGlobalAttack(HeldItemKind kind)
+    {
+        RacerProgress me = GetComponent<RacerProgress>();
+        RaceDirector race = me == null ? null : me.Director;
+        if (race == null || race.Racers == null) return;
+        foreach (RacerProgress racer in race.Racers)
+        {
+            if (racer == null || racer.gameObject == gameObject ||
+                !racer.gameObject.activeInHierarchy) continue;
+            ItemHolder victim = racer.GetComponent<ItemHolder>();
+            if (victim == null) continue;
+            bool hit = kind == HeldItemKind.CameraFlash ?
+                victim.TryApplyFlash(1.25f) :
+                victim.TryApplyStatus(HeldItemKind.Stumpy, 1.5f);
+            RecordWeaponImpact(hit);
+            if (!hit) CoconutHitEffect.Spawn(victim.transform, false);
+        }
+    }
+
+    private bool TrySteal(out HeldItemKind stolen)
+    {
+        stolen = HeldItemKind.None;
+        RacerProgress me = GetComponent<RacerProgress>();
+        RaceDirector race = me == null ? null : me.Director;
+        if (race == null || race.Racers == null) return false;
+        ItemHolder target = null;
+        float best = 40f * 40f;
+        foreach (RacerProgress racer in race.Racers)
+        {
+            if (racer == null || racer.gameObject == gameObject ||
+                !racer.gameObject.activeInHierarchy) continue;
+            ItemHolder candidate = racer.GetComponent<ItemHolder>();
+            if (candidate == null || !candidate.HasItem || candidate.ShieldRemaining > 0f) continue;
+            Vector3 offset = candidate.transform.position - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude >= best) continue;
+            target = candidate;
+            best = offset.sqrMagnitude;
+        }
+        if (target == null) return false;
+        stolen = target.HeldItem;
+        target.HeldItem = HeldItemKind.None;
+        RecordWeaponImpact(true);
+        CoconutHitEffect.Spawn(target.transform, true);
+        return true;
+    }
+
+    private bool TryWarpAhead()
+    {
+        RacerProgress me = GetComponent<RacerProgress>();
+        RaceDirector race = me == null ? null : me.Director;
+        if (race == null || race.Racers == null || race.Checkpoints == null) return false;
+        float myScore = me.GetProgressScore(race.Checkpoints, race.CheckpointsPerLap);
+        RacerProgress nearest = null;
+        float best = float.PositiveInfinity;
+        foreach (RacerProgress rival in race.Racers)
+        {
+            if (rival == null || rival == me || rival.Finished ||
+                !rival.gameObject.activeInHierarchy ||
+                rival.LapsCompleted != me.LapsCompleted ||
+                rival.NextCheckpoint != me.NextCheckpoint) continue;
+            float gap = rival.GetProgressScore(race.Checkpoints,
+                race.CheckpointsPerLap) - myScore;
+            if (gap <= 0f || gap >= best) continue;
+            nearest = rival;
+            best = gap;
+        }
+        if (nearest == null || me.NextCheckpoint >= race.Checkpoints.Length ||
+            race.Checkpoints[me.NextCheckpoint] == null) return false;
+        Vector3 destination = nearest.transform.position + nearest.transform.forward * 5f;
+        Vector3 toGate = race.Checkpoints[me.NextCheckpoint].position - nearest.transform.position;
+        toGate.y = 0f;
+        if (Vector3.Dot(toGate, nearest.transform.forward) < 10f) return false;
+        destination.y = transform.position.y;
+        Rigidbody body = GetComponent<Rigidbody>();
+        if (body == null) return false;
+        body.position = destination;
+        body.rotation = nearest.transform.rotation;
+        body.linearVelocity = nearest.GetComponent<Rigidbody>() == null ?
+            nearest.transform.forward * 10f :
+            nearest.GetComponent<Rigidbody>().linearVelocity;
+        return true;
+    }
+
     private void EnsureShieldVisual()
     {
         if (shieldRings != null) return;
@@ -195,6 +404,9 @@ public sealed class ItemHolder : MonoBehaviour
     private void OnDestroy()
     {
         if (Motor != null) Motor.ItemTopSpeedMultiplier = 1f;
+        if (Motor != null) Motor.ItemSteeringMultiplier = 1f;
+        if (Motor != null) Motor.ItemSpinDegreesPerSecond = 0f;
         if (shieldMaterial != null) Destroy(shieldMaterial);
+        if (statusMaterial != null) Destroy(statusMaterial);
     }
 }

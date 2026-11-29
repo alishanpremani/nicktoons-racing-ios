@@ -34,7 +34,7 @@ public static class RacerArtPreviewExport
         try
         {
             RacerVisualIdentity[] racers = Object.FindObjectsByType<RacerVisualIdentity>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (RacerVisualIdentity racer in racers)
             {
                 if (racer.VisualRoot == null || racer.RacerId < 0 ||

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>Landscape launch menu and live racer selection for the private slice.</summary>
 public sealed class RaceModeMenu : MonoBehaviour
@@ -57,10 +58,14 @@ public sealed class RaceModeMenu : MonoBehaviour
             float selectorY = preview.yMax + bodyHeight * 0.025f;
             float selectorHeight = bodyHeight * 0.13f;
             float arrowWidth = leftWidth * 0.17f;
+            float nameWidth = leftWidth - arrowWidth * 2f;
+            while (racerStyle.fontSize > 16 &&
+                racerStyle.CalcSize(new GUIContent(Selector.SelectedName)).x > nameWidth)
+                racerStyle.fontSize--;
             if (GUI.Button(new Rect(leftX, selectorY, arrowWidth, selectorHeight),
                 "◀", buttonStyle)) Selector.Cycle(-1);
             GUI.Label(new Rect(leftX + arrowWidth, selectorY,
-                leftWidth - arrowWidth * 2f, selectorHeight),
+                nameWidth, selectorHeight),
                 Selector.SelectedName, racerStyle);
             if (GUI.Button(new Rect(leftX + leftWidth - arrowWidth,
                 selectorY, arrowWidth, selectorHeight),
@@ -71,10 +76,28 @@ public sealed class RaceModeMenu : MonoBehaviour
                 detailStyle);
         }
 
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.05f,
-            rightWidth, bodyHeight * 0.08f), "REPTAR RACEWAY", racerStyle);
+        bool onDamPrix = Director.TrackId.StartsWith("dam_prix");
+        float trackY = bodyY + bodyHeight * 0.035f;
+        float trackArrowWidth = rightWidth * 0.14f;
+        if (GUI.Button(new Rect(rightX, trackY, trackArrowWidth,
+            bodyHeight * 0.12f), "◀", buttonStyle))
+        {
+            SceneManager.LoadScene(onDamPrix ? "PlayableRace" : "DamPrix");
+            return;
+        }
+        GUI.Label(new Rect(rightX + trackArrowWidth, trackY,
+            rightWidth - trackArrowWidth * 2f, bodyHeight * 0.12f),
+            onDamPrix ? "DAM PRIX" : "REPTAR RACEWAY", racerStyle);
+        if (GUI.Button(new Rect(rightX + rightWidth - trackArrowWidth,
+            trackY, trackArrowWidth, bodyHeight * 0.12f), "▶", buttonStyle))
+        {
+            SceneManager.LoadScene(onDamPrix ? "PlayableRace" : "DamPrix");
+            return;
+        }
         GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.17f,
-            rightWidth, bodyHeight * 0.07f), "SELECT A MODE", detailStyle);
+            rightWidth, bodyHeight * 0.07f),
+            onDamPrix ? "TRACK 2 / 2  •  SELECT A MODE" :
+                        "TRACK 1 / 2  •  SELECT A MODE", detailStyle);
         if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.28f,
             rightWidth, bodyHeight * 0.18f), "RACE FOR FUN", buttonStyle))
             Director.BeginRace(RaceMode.RaceForFun);

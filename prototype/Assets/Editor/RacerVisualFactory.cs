@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Hand-built HD studies of the six private-prototype racers.</summary>
+/// <summary>Hand-built HD studies of the thirteen private-prototype racers.</summary>
 public static class RacerVisualFactory
 {
     private const string GeneratedFolder = "Assets/Game/Generated";
@@ -38,7 +38,14 @@ public static class RacerVisualFactory
             case 2: BuildTommy(driverBody.transform, skin, blue, white, black); break;
             case 3: BuildAngelica(driverBody.transform, skin, yellow, purple, pink, white, black); break;
             case 4: BuildDarwin(driverBody.transform, brown, skin, blue, white, black); break;
-            default: BuildCatDog(driverBody.transform, orange, yellow, purple, white, black); break;
+            case 5: BuildCatDog(driverBody.transform, orange, yellow, purple, white, black); break;
+            case 6: BuildArnold(driverBody.transform, skin, yellow, blue, brown, white, black); break;
+            case 7: BuildHelga(driverBody.transform, skin, yellow, pink, Mat("Racer Helga Bow", new Color(0.85f, 0.20f, 0.23f)), white, black); break;
+            case 8: BuildEliza(driverBody.transform, skin, orange, yellow, white, black); break;
+            case 9: BuildBeavers(driverBody.transform, brown, orange, skin, white, black); break;
+            case 10: BuildIckis(driverBody.transform, purple, yellow, white, black); break;
+            case 11: BuildStimpy(driverBody.transform, orange, white, blue, black); break;
+            case 12: BuildMysteryRider(driverBody.transform, black, blue); break;
         }
         kart.gameObject.AddComponent<KartVisualAnimator>();
         return identity;
@@ -51,14 +58,20 @@ public static class RacerVisualFactory
         Material chrome = Mat("Racer Chrome", new Color(0.77f, 0.84f, 0.86f));
         Material red = Mat("Racer Tail Red", new Color(0.88f, 0.13f, 0.10f));
         Material darkBlue = Mat("Racer Deep Blue", new Color(0.05f, 0.21f, 0.46f));
+        Material black = Mat("Racer Black", new Color(0.08f, 0.08f, 0.1f));
         Material olive = Mat("Racer Safari Olive", new Color(0.27f, 0.33f, 0.14f));
         Material dustyPink = Mat("Racer Dusty Pink", new Color(0.91f, 0.48f, 0.58f));
         Material grayGreen = Mat("Racer Gray Green", new Color(0.43f, 0.52f, 0.44f));
         Material purple = Mat("Racer Plum", new Color(0.47f, 0.28f, 0.49f));
+        Material wood = Mat("Racer Wood", new Color(0.48f, 0.30f, 0.14f));
+        Material sand = Mat("Racer Warm Sand", new Color(0.83f, 0.60f, 0.26f));
+        Material forest = Mat("Racer Bug Green", new Color(0.35f, 0.49f, 0.14f));
         paint = id == 0 ? darkBlue : id == 1 ? red : id == 2 || id == 4 ? olive :
-            id == 3 ? dustyPink : grayGreen;
+            id == 3 || id == 7 ? dustyPink : id == 5 ? grayGreen :
+            id == 6 || id == 9 ? wood : id == 8 ? yellow :
+            id == 10 ? forest : id == 11 ? darkBlue : black;
         seat = id == 1 ? white : id == 3 ? purple :
-            id == 5 ? grayGreen : seat;
+            id == 5 ? grayGreen : id == 12 ? black : seat;
         Part(PrimitiveType.Cube, "Chassis", root, new Vector3(0f, -0.17f, 0f),
             new Vector3(1.32f, 0.34f, 2.05f), Quaternion.identity, paint);
         Part(PrimitiveType.Sphere, "Rounded Front Cowl", root,
@@ -110,7 +123,7 @@ public static class RacerVisualFactory
             }
         }
 
-        // A few readable body features distinguish the six karts at chase distance.
+        // Large body features keep each kart distinct in the chase camera.
         switch (id)
         {
             case 0:
@@ -201,6 +214,92 @@ public static class RacerVisualFactory
                     Part(PrimitiveType.Sphere, "Van Round Lamp", root,
                         new Vector3(side * 0.48f, 0f, 1.22f),
                         new Vector3(0.20f, 0.19f, 0.08f), Quaternion.identity, white);
+                break;
+            case 6:
+                Part(PrimitiveType.Cube, "Arnold Wooden Radiator", root,
+                    new Vector3(0f, 0.08f, 1.13f),
+                    new Vector3(0.82f, 0.58f, 0.16f), Quaternion.identity, sand);
+                for (int i = -2; i <= 2; i++)
+                    Part(PrimitiveType.Cube, "Wooden Grille Slat", root,
+                        new Vector3(i * 0.13f, 0.08f, 1.23f),
+                        new Vector3(0.05f, 0.45f, 0.04f), Quaternion.identity, wood);
+                for (int side = -1; side <= 1; side += 2)
+                    Part(PrimitiveType.Cube, "Tall Wood Side", root,
+                        new Vector3(side * 0.60f, 0.16f, -0.37f),
+                        new Vector3(0.15f, 0.58f, 1.18f), Quaternion.identity, sand);
+                break;
+            case 7:
+                Part(PrimitiveType.Cube, "Helga Gold Hood", root,
+                    new Vector3(0f, 0.07f, 0.90f),
+                    new Vector3(0.85f, 0.32f, 0.65f), Quaternion.identity, sand);
+                for (int side = -1; side <= 1; side += 2)
+                    Part(PrimitiveType.Cube, "Helga Tall Pink Side", root,
+                        new Vector3(side * 0.62f, 0.15f, -0.13f),
+                        new Vector3(0.19f, 0.60f, 1.58f), Quaternion.identity, dustyPink);
+                Part(PrimitiveType.Cube, "Helga Rear Arch", root,
+                    new Vector3(0f, 0.36f, -0.79f),
+                    new Vector3(1.05f, 0.42f, 0.19f), Quaternion.identity, dustyPink);
+                break;
+            case 8:
+                Part(PrimitiveType.Cube, "Eliza Square Safari Front", root,
+                    new Vector3(0f, 0.04f, 0.92f),
+                    new Vector3(1.14f, 0.41f, 0.54f), Quaternion.identity, yellow);
+                Part(PrimitiveType.Cube, "Eliza Black Grille", root,
+                    new Vector3(0f, -0.07f, 1.22f),
+                    new Vector3(0.70f, 0.23f, 0.06f), Quaternion.identity, rubber);
+                for (int side = -1; side <= 1; side += 2)
+                    Part(PrimitiveType.Cube, "Eliza Red Safari Stripe", root,
+                        new Vector3(side * 0.58f, 0.06f, -0.08f),
+                        new Vector3(0.045f, 0.20f, 1.58f), Quaternion.identity, red);
+                break;
+            case 9:
+                Part(PrimitiveType.Cube, "Beaver Log Deck", root,
+                    new Vector3(0f, 0.09f, -0.02f),
+                    new Vector3(1.31f, 0.33f, 2.08f), Quaternion.identity, wood);
+                Part(PrimitiveType.Cylinder, "Log End", root,
+                    new Vector3(0f, 0.09f, 1.18f),
+                    new Vector3(0.50f, 0.13f, 0.50f),
+                    Quaternion.Euler(90f, 0f, 0f), sand);
+                for (int side = -1; side <= 1; side += 2)
+                    Part(PrimitiveType.Cube, "Beaver Log Rail", root,
+                        new Vector3(side * 0.60f, 0.28f, -0.12f),
+                        new Vector3(0.16f, 0.27f, 1.58f), Quaternion.identity, sand);
+                break;
+            case 10:
+                Part(PrimitiveType.Sphere, "Ickis Green Bug Nose", root,
+                    new Vector3(0f, 0.04f, 1.08f),
+                    new Vector3(1.21f, 0.56f, 0.69f), Quaternion.identity, forest);
+                for (int side = -1; side <= 1; side += 2)
+                    Part(PrimitiveType.Sphere, "Bug Front Eye", root,
+                        new Vector3(side * 0.31f, 0.21f, 1.34f),
+                        new Vector3(0.28f, 0.24f, 0.14f), Quaternion.identity, yellow);
+                Part(PrimitiveType.Cube, "Bug Rear Shell", root,
+                    new Vector3(0f, 0.17f, -0.81f),
+                    new Vector3(1.03f, 0.48f, 0.43f), Quaternion.identity, forest);
+                break;
+            case 11:
+                Part(PrimitiveType.Cube, "Stimpy Broad Blue Nose", root,
+                    new Vector3(0f, 0.03f, 1.02f),
+                    new Vector3(1.15f, 0.36f, 0.62f), Quaternion.identity, darkBlue);
+                for (int side = -1; side <= 1; side += 2)
+                    Part(PrimitiveType.Sphere, "Stimpy Yellow Headlamp", root,
+                        new Vector3(side * 0.42f, 0.12f, 1.32f),
+                        new Vector3(0.27f, 0.26f, 0.09f), Quaternion.identity, yellow);
+                Part(PrimitiveType.Cube, "Stimpy Yellow Seat Back", root,
+                    new Vector3(0f, 0.23f, -0.83f),
+                    new Vector3(0.95f, 0.45f, 0.15f), Quaternion.identity, yellow);
+                break;
+            case 12:
+                Part(PrimitiveType.Sphere, "Mystery Sleek Nose", root,
+                    new Vector3(0f, -0.08f, 1.10f),
+                    new Vector3(1.05f, 0.25f, 0.73f), Quaternion.identity, black);
+                Part(PrimitiveType.Cube, "Mystery Low Windscreen", root,
+                    new Vector3(0f, 0.22f, 0.30f),
+                    new Vector3(0.73f, 0.32f, 0.10f),
+                    Quaternion.Euler(-18f, 0f, 0f), darkBlue);
+                Part(PrimitiveType.Cube, "Mystery Rear Spoiler", root,
+                    new Vector3(0f, 0.27f, -0.89f),
+                    new Vector3(1.21f, 0.10f, 0.20f), Quaternion.identity, black);
                 break;
         }
     }
@@ -419,6 +518,230 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Cube, "Joined Stripe", root,
             new Vector3(0f, 0.38f, -0.74f), new Vector3(0.54f, 0.11f, 0.02f),
             Quaternion.identity, purple);
+    }
+
+    private static void BuildArnold(Transform root, Material skin, Material yellow,
+        Material blue, Material brown, Material white, Material black)
+    {
+        Part(PrimitiveType.Cube, "Arnold Blue Shirt", root,
+            new Vector3(0f, 0.29f, -0.36f), new Vector3(0.66f, 0.43f, 0.43f),
+            Quaternion.identity, blue);
+        Part(PrimitiveType.Sphere, "Arnold Long Football Head", root,
+            new Vector3(0f, 0.76f, -0.37f), new Vector3(1.16f, 0.52f, 0.43f),
+            Quaternion.identity, skin);
+        Part(PrimitiveType.Cube, "Arnold Hair Crown", root,
+            new Vector3(0f, 1.02f, -0.41f), new Vector3(1.25f, 0.18f, 0.38f),
+            Quaternion.identity, yellow);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Part(PrimitiveType.Capsule, "Wide Yellow Hair Wing", root,
+                new Vector3(side * 0.62f, 1.04f, -0.42f),
+                new Vector3(0.24f, 0.39f, 0.26f),
+                Quaternion.Euler(0f, 0f, side * -68f), yellow);
+            Part(PrimitiveType.Sphere, "Arnold Ear", root,
+                new Vector3(side * 0.61f, 0.72f, -0.38f),
+                new Vector3(0.20f, 0.20f, 0.13f), Quaternion.identity, skin);
+            Part(PrimitiveType.Cube, "Arnold Shirt Tail", root,
+                new Vector3(side * 0.26f, 0.17f, -0.62f),
+                new Vector3(0.20f, 0.21f, 0.06f), Quaternion.identity, blue);
+        }
+        Eyes(root, 0.78f, -0.105f, 0.19f, white, black);
+        Part(PrimitiveType.Cube, "Arnold Green Sweater", root,
+            new Vector3(0f, 0.36f, -0.13f), new Vector3(0.42f, 0.17f, 0.05f),
+            Quaternion.identity, Mat("Racer Arnold Green", new Color(0.20f, 0.44f, 0.25f)));
+        Part(PrimitiveType.Sphere, "Arnold Nose", root,
+            new Vector3(0f, 0.67f, -0.08f), new Vector3(0.16f, 0.12f, 0.15f),
+            Quaternion.identity, skin);
+    }
+
+    private static void BuildHelga(Transform root, Material skin, Material yellow,
+        Material pink, Material red, Material white, Material black)
+    {
+        Part(PrimitiveType.Cube, "Helga Pink Dress", root,
+            new Vector3(0f, 0.28f, -0.38f), new Vector3(0.70f, 0.47f, 0.46f),
+            Quaternion.identity, pink);
+        Part(PrimitiveType.Sphere, "Helga Face", root,
+            new Vector3(0f, 0.75f, -0.36f), new Vector3(0.67f, 0.54f, 0.52f),
+            Quaternion.identity, skin);
+        Part(PrimitiveType.Sphere, "Helga Hair Crown", root,
+            new Vector3(0f, 1.06f, -0.42f), new Vector3(0.74f, 0.28f, 0.53f),
+            Quaternion.identity, yellow);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Part(PrimitiveType.Capsule, "Helga Long Pigtail", root,
+                new Vector3(side * 0.47f, 0.95f, -0.44f),
+                new Vector3(0.24f, 0.46f, 0.25f),
+                Quaternion.Euler(0f, 0f, side * -53f), yellow);
+            Part(PrimitiveType.Sphere, "Helga Red Hair Tie", root,
+                new Vector3(side * 0.48f, 1.12f, -0.43f),
+                new Vector3(0.17f, 0.11f, 0.17f), Quaternion.identity, red);
+            Part(PrimitiveType.Sphere, "Helga Dress Sleeve", root,
+                new Vector3(side * 0.39f, 0.41f, -0.34f),
+                new Vector3(0.25f, 0.23f, 0.22f), Quaternion.identity, pink);
+        }
+        Eyes(root, 0.77f, -0.06f, 0.15f, white, black);
+        Part(PrimitiveType.Cube, "Helga Joined Eyebrow", root,
+            new Vector3(0f, 0.93f, -0.04f), new Vector3(0.41f, 0.07f, 0.055f),
+            Quaternion.identity, black);
+    }
+
+    private static void BuildEliza(Transform root, Material skin, Material orange,
+        Material yellow, Material white, Material black)
+    {
+        Material red = Mat("Racer Eliza Red", new Color(0.74f, 0.17f, 0.09f));
+        Part(PrimitiveType.Cube, "Eliza Safari Top", root,
+            new Vector3(0f, 0.27f, -0.37f), new Vector3(0.65f, 0.43f, 0.43f),
+            Quaternion.identity, yellow);
+        Part(PrimitiveType.Sphere, "Eliza Face", root,
+            new Vector3(0f, 0.74f, -0.36f), new Vector3(0.62f, 0.61f, 0.49f),
+            Quaternion.identity, skin);
+        Part(PrimitiveType.Sphere, "Eliza Red Hair Crown", root,
+            new Vector3(0f, 1.02f, -0.42f), new Vector3(0.69f, 0.26f, 0.51f),
+            Quaternion.identity, red);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Part(PrimitiveType.Capsule, "Eliza Upright Red Pigtail", root,
+                new Vector3(side * 0.43f, 1.11f, -0.44f),
+                new Vector3(0.18f, 0.32f, 0.21f),
+                Quaternion.Euler(0f, 0f, side * -27f), red);
+            Part(PrimitiveType.Cylinder, "Eliza Round Glass Lens", root,
+                new Vector3(side * 0.16f, 0.77f, -0.035f),
+                new Vector3(0.20f, 0.025f, 0.20f),
+                Quaternion.Euler(90f, 0f, 0f), black);
+            Part(PrimitiveType.Sphere, "Eliza Glass Eye", root,
+                new Vector3(side * 0.16f, 0.77f, -0.015f),
+                new Vector3(0.15f, 0.18f, 0.05f), Quaternion.identity, white);
+            Part(PrimitiveType.Sphere, "Eliza Pupil", root,
+                new Vector3(side * 0.16f, 0.77f, 0.022f),
+                new Vector3(0.06f, 0.08f, 0.025f), Quaternion.identity, black);
+        }
+        Part(PrimitiveType.Cube, "Eliza Glass Bridge", root,
+            new Vector3(0f, 0.80f, 0.006f), new Vector3(0.14f, 0.035f, 0.035f),
+            Quaternion.identity, black);
+        Part(PrimitiveType.Sphere, "Eliza Long Nose", root,
+            new Vector3(0f, 0.62f, 0.02f), new Vector3(0.14f, 0.16f, 0.20f),
+            Quaternion.identity, skin);
+    }
+
+    private static void BuildBeavers(Transform root, Material brown,
+        Material orange, Material skin, Material white, Material black)
+    {
+        Material darkBrown = Mat("Racer Beaver Dark", new Color(0.31f, 0.17f, 0.09f));
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float x = side * 0.28f;
+            float y = side < 0 ? 0.75f : 0.68f;
+            Material fur = side < 0 ? orange : brown;
+            Part(PrimitiveType.Sphere, "Beaver Body", root,
+                new Vector3(x, 0.31f, -0.36f),
+                new Vector3(0.41f, 0.48f, 0.40f), Quaternion.identity, fur);
+            Part(PrimitiveType.Sphere, "Beaver Head", root,
+                new Vector3(x, y, -0.36f),
+                new Vector3(0.46f, 0.52f, 0.43f), Quaternion.identity, fur);
+            Part(PrimitiveType.Capsule, "Beaver Ear", root,
+                new Vector3(x + side * 0.15f, y + 0.27f, -0.41f),
+                new Vector3(0.13f, 0.20f, 0.12f),
+                Quaternion.Euler(0f, 0f, side * -28f), fur);
+            Part(PrimitiveType.Sphere, "Beaver Muzzle", root,
+                new Vector3(x, y - 0.11f, -0.09f),
+                new Vector3(0.32f, 0.21f, 0.20f), Quaternion.identity, skin);
+            Part(PrimitiveType.Cube, "Big Beaver Tooth", root,
+                new Vector3(x, y - 0.25f, 0.01f),
+                new Vector3(0.16f, 0.15f, 0.045f), Quaternion.identity, white);
+            Part(PrimitiveType.Sphere, "Beaver Nose", root,
+                new Vector3(x, y - 0.06f, 0.08f),
+                new Vector3(0.11f, 0.09f, 0.08f), Quaternion.identity, black);
+            Part(PrimitiveType.Cube, "Broad Beaver Tail", root,
+                new Vector3(x, 0.13f, -0.79f),
+                new Vector3(0.36f, 0.12f, 0.52f),
+                Quaternion.Euler(16f, 0f, side * -12f), darkBrown);
+        }
+    }
+
+    private static void BuildIckis(Transform root, Material purple,
+        Material yellow, Material white, Material black)
+    {
+        Material lime = Mat("Racer Ickis Lime", new Color(0.53f, 0.67f, 0.12f));
+        Part(PrimitiveType.Sphere, "Ickis Small Purple Torso", root,
+            new Vector3(0f, 0.34f, -0.36f),
+            new Vector3(0.54f, 0.49f, 0.44f), Quaternion.identity, purple);
+        Part(PrimitiveType.Sphere, "Ickis Head", root,
+            new Vector3(0f, 0.71f, -0.34f),
+            new Vector3(0.57f, 0.46f, 0.43f), Quaternion.identity, purple);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Part(PrimitiveType.Capsule, "Ickis Huge Pointed Ear", root,
+                new Vector3(side * 0.39f, 1.00f, -0.39f),
+                new Vector3(0.21f, 0.42f, 0.17f),
+                Quaternion.Euler(0f, 0f, side * -38f), purple);
+            Part(PrimitiveType.Sphere, "Ickis Yellow Eye", root,
+                new Vector3(side * 0.15f, 0.76f, -0.08f),
+                new Vector3(0.25f, 0.22f, 0.12f), Quaternion.identity, yellow);
+            Part(PrimitiveType.Sphere, "Ickis Black Pupil", root,
+                new Vector3(side * 0.15f, 0.76f, 0.00f),
+                new Vector3(0.09f, 0.11f, 0.05f), Quaternion.identity, black);
+            Part(PrimitiveType.Capsule, "Ickis Thin Arm", root,
+                new Vector3(side * 0.42f, 0.40f, -0.36f),
+                new Vector3(0.11f, 0.32f, 0.11f),
+                Quaternion.Euler(0f, 0f, side * -48f), purple);
+        }
+        Part(PrimitiveType.Sphere, "Ickis Green Mouth", root,
+            new Vector3(0f, 0.56f, -0.04f),
+            new Vector3(0.23f, 0.16f, 0.06f), Quaternion.identity, lime);
+    }
+
+    private static void BuildStimpy(Transform root, Material orange,
+        Material white, Material blue, Material black)
+    {
+        Material red = Mat("Racer Stimpy Red", new Color(0.80f, 0.16f, 0.12f));
+        Part(PrimitiveType.Sphere, "Stimpy Broad Red Body", root,
+            new Vector3(0f, 0.32f, -0.39f),
+            new Vector3(0.80f, 0.60f, 0.58f), Quaternion.identity, red);
+        Part(PrimitiveType.Sphere, "Stimpy White Belly", root,
+            new Vector3(0f, 0.31f, -0.06f),
+            new Vector3(0.56f, 0.45f, 0.12f), Quaternion.identity, white);
+        Part(PrimitiveType.Sphere, "Stimpy Wide Head", root,
+            new Vector3(0f, 0.78f, -0.37f),
+            new Vector3(0.87f, 0.73f, 0.62f), Quaternion.identity, red);
+        Part(PrimitiveType.Sphere, "Stimpy White Muzzle", root,
+            new Vector3(0f, 0.56f, -0.04f),
+            new Vector3(0.61f, 0.35f, 0.23f), Quaternion.identity, white);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Part(PrimitiveType.Capsule, "Stimpy Cat Ear", root,
+                new Vector3(side * 0.30f, 1.17f, -0.42f),
+                new Vector3(0.18f, 0.23f, 0.18f),
+                Quaternion.Euler(0f, 0f, side * -23f), red);
+            Part(PrimitiveType.Sphere, "Stimpy Eye", root,
+                new Vector3(side * 0.20f, 0.87f, -0.055f),
+                new Vector3(0.23f, 0.28f, 0.10f), Quaternion.identity, white);
+            Part(PrimitiveType.Sphere, "Stimpy Pupil", root,
+                new Vector3(side * 0.20f, 0.87f, 0.013f),
+                new Vector3(0.07f, 0.10f, 0.04f), Quaternion.identity, black);
+        }
+        Part(PrimitiveType.Sphere, "Stimpy Big Blue Nose", root,
+            new Vector3(0f, 0.66f, 0.15f),
+            new Vector3(0.34f, 0.23f, 0.20f), Quaternion.identity, blue);
+        Part(PrimitiveType.Cube, "Stimpy Smile", root,
+            new Vector3(0f, 0.44f, 0.13f),
+            new Vector3(0.39f, 0.04f, 0.03f), Quaternion.identity, black);
+    }
+
+    private static void BuildMysteryRider(Transform root, Material black, Material blue)
+    {
+        Material visor = Mat("Racer Mystery Visor", new Color(0.18f, 0.25f, 0.32f));
+        Part(PrimitiveType.Cube, "Mystery Dark Suit", root,
+            new Vector3(0f, 0.27f, -0.37f),
+            new Vector3(0.62f, 0.40f, 0.43f), Quaternion.identity, black);
+        Part(PrimitiveType.Sphere, "Mystery Helmet", root,
+            new Vector3(0f, 0.72f, -0.38f),
+            new Vector3(0.61f, 0.62f, 0.54f), Quaternion.identity, black);
+        Part(PrimitiveType.Cube, "Mystery Opaque Visor", root,
+            new Vector3(0f, 0.77f, -0.09f),
+            new Vector3(0.46f, 0.19f, 0.09f), Quaternion.identity, visor);
+        Part(PrimitiveType.Cube, "Mystery Blue Seat Stripe", root,
+            new Vector3(0f, 0.11f, -0.64f),
+            new Vector3(0.40f, 0.07f, 0.07f), Quaternion.identity, blue);
     }
 
     private static void Eyes(Transform root, float y, float z,

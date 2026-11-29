@@ -1,6 +1,6 @@
 # Reptar Raceway — reference and graybox track sheet
 
-Status: **recording-informed HD prototype; route geometry is still provisional**. Updated 2026-11-28.
+Status: **recording-informed HD prototype; route geometry is still provisional**. Updated 2026-11-29.
 
 ## Evidence
 
@@ -65,7 +65,9 @@ The most important mismatch in the 19:49 iPhone screenshot is the road treatment
 
 Control points are a **playability blockout**. They are not measurements from the PS1 game. The first corner, course branches, scenery, and item positions require comparison with reference footage.
 
-The v3 source removes the generic start arch and center dashes, widens the driving area, adds open grass beyond the road mesh, and confines visible chevrons to coast and ride hazards. Hidden boundaries sit by the cliff/tunnel or farther into the open fairground. Checkpoint triggers cover the full drivable corridor. The early water strip ends before the gray twin-spired castle so its base remains on sand.
+The v3 source removes the generic start arch and center dashes, widens the driving area, adds open grass beyond the road mesh, and confines visible chevrons to coast and ride hazards. Hidden boundaries sit by the cliff/tunnel or farther into the open fairground. Checkpoint triggers cover the full drivable corridor. The castle base remains on sand.
+
+The next visual pass extends distant water behind the castle while moving its near shoreline outward around the tower base. Separate pale cloud clusters sit over the green sea islands. The giant feet now have four pale claws each; the grassy fairground has a yellow star sign and a yellow lamp face on the tan hut. These additions follow visible first-lap cues from the local recording. The spline, checkpoint order, and boundary colliders stay at the tested v3 positions because the chase-camera recording does not support a measured replacement route.
 
 New landmarks follow the observed order: sea and islands beside the sandy start, ochre stratified cliff on the right, gray castle on the left of the approach, dark green portal tunnel with lamps and banks, fenced grass and giant feet, purple ride supports, then the red pirate-ship swing and coastal return. The materials and geometry are fresh HD prototype art. Exact shapes, route, and pickup positions remain unverified, and the five colored boost arrows are provisional because the manual gives no color-to-strength mapping.
 

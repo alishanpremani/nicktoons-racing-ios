@@ -11,6 +11,7 @@ public sealed class RaceHud : MonoBehaviour
 
     private GUIStyle labelStyle;
     private GUIStyle centerStyle;
+    private GUIStyle buttonStyle;
     private int observedCompletedLaps;
     private float lapNoticeUntil;
     private float goNoticeUntil;
@@ -22,10 +23,16 @@ public sealed class RaceHud : MonoBehaviour
     private int boostPickupAmount;
     private float boostPickupNoticeUntil;
     private RaceState previousState = RaceState.Menu;
+    private float resultsEnteredAt = -100f;
+    private float previousBestRace;
 
     private void Update()
     {
         if (Director == null || Player == null) return;
+        if (Director.State == RaceState.Countdown && previousState == RaceState.Menu)
+            previousBestRace = Director.BestRaceSeconds;
+        if (Director.State == RaceState.Results && previousState != RaceState.Results)
+            resultsEnteredAt = Time.unscaledTime;
         if (Director.State == RaceState.Racing && previousState == RaceState.Countdown)
             goNoticeUntil = Time.time + 0.8f;
         previousState = Director.State;
@@ -65,6 +72,12 @@ public sealed class RaceHud : MonoBehaviour
         Screen.orientation = ScreenOrientation.LandscapeLeft;
         Application.targetFrameRate = 60;
         QualitySettings.antiAliasing = 4;
+        RaceAudio audio = gameObject.AddComponent<RaceAudio>();
+        audio.Director = Director;
+        audio.Player = Player;
+        audio.Motor = Motor;
+        audio.Boost = Boost;
+        audio.Item = Item;
     }
 
     private void OnGUI()
@@ -73,6 +86,17 @@ public sealed class RaceHud : MonoBehaviour
         InitializeStyles();
         Rect safe = Screen.safeArea;
         float top = Screen.height - safe.yMax;
+        if (Director.State == RaceState.Racing && Item != null &&
+            Item.FlashRemaining > 0f)
+        {
+            // Reduced flash: briefly dim the road and keep controls visible.
+            Color beforeFlash = GUI.color;
+            GUI.color = new Color(0.12f, 0.14f, 0.28f,
+                Mathf.Min(0.34f, Item.FlashRemaining * 0.3f));
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height),
+                Texture2D.whiteTexture);
+            GUI.color = beforeFlash;
+        }
         float unit = Mathf.Max(16f, Screen.height * 0.045f);
         float hudUnit = Mathf.Max(18f, Screen.height * 0.027f);
         labelStyle.fontSize = Mathf.RoundToInt(hudUnit);
@@ -109,11 +133,8 @@ public sealed class RaceHud : MonoBehaviour
                 : "ITEM: EMPTY";
             if (Item != null && Director.Mode != RaceMode.TimeTrial)
             {
-                if (Item.HeldItem == HeldItemKind.Coconut) itemText = "ITEM: COCONUT";
-                else if (Item.HeldItem == HeldItemKind.Shield) itemText = "ITEM: SHIELD";
-                else if (Item.HeldItem == HeldItemKind.Bubble) itemText = "ITEM: BUBBLE";
-                else if (Item.HeldItem == HeldItemKind.Jellyfish) itemText = "ITEM: JELLYFISH";
-                else if (Item.HeldItem == HeldItemKind.Powder) itemText = "ITEM: POWDER";
+                if (Item.HasItem)
+                    itemText = "ITEM: " + Item.HeldItem.ToString().ToUpperInvariant();
                 else if (Item.ShieldRemaining > 0f)
                     itemText = "SHIELD " + Item.ShieldRemaining.ToString("0.0") + "s";
                 else if (Item.SlowRemaining > 0f)
@@ -122,6 +143,18 @@ public sealed class RaceHud : MonoBehaviour
             GUI.Box(new Rect(safe.xMin + safe.width * 0.02f,
                 top + hudUnit * 1.82f, safe.width * 0.34f,
                 hudUnit * 1.32f), itemText, labelStyle);
+            if (Item != null && Director.State == RaceState.Racing &&
+                (Item.StatusRemaining > 0f || Item.FlashRemaining > 0f))
+            {
+                string status = Item.FlashRemaining > 0f ? "CAMERA FLASH" :
+                    Item.ActiveStatus.ToString().ToUpperInvariant();
+                float remaining = Item.FlashRemaining > 0f ?
+                    Item.FlashRemaining : Item.StatusRemaining;
+                GUI.Box(new Rect(safe.xMin + safe.width * 0.02f,
+                    top + hudUnit * 3.3f, safe.width * 0.34f,
+                    hudUnit * 1.25f),
+                    status + " " + remaining.ToString("0.0") + "s", labelStyle);
+            }
             if (Director.State == RaceState.Racing)
             {
                 GUI.Box(new Rect(safe.xMin + safe.width * 0.39f,
@@ -148,6 +181,8 @@ public sealed class RaceHud : MonoBehaviour
         if (Director.State == RaceState.Countdown)
         {
             string count = Mathf.CeilToInt(Director.CountdownRemaining).ToString();
+            float pulse = 1f + 0.16f * (1f - Director.CountdownRemaining % 1f);
+            centerStyle.fontSize = Mathf.RoundToInt(unit * 1.65f * pulse);
             GUI.Box(new Rect(safe.xMin + safe.width * 0.38f, top + safe.height * 0.28f,
                 safe.width * 0.24f, unit * 2.4f), count, centerStyle);
         }
@@ -165,8 +200,16 @@ public sealed class RaceHud : MonoBehaviour
         }
         else if (Director.State == RaceState.Results)
         {
+            if (Time.unscaledTime - resultsEnteredAt < 1.25f)
+            {
+                centerStyle.fontSize = Mathf.RoundToInt(unit * 1.8f);
+                GUI.Box(new Rect(safe.xMin + safe.width * 0.26f,
+                    top + safe.height * 0.27f, safe.width * 0.48f,
+                    unit * 2.3f), "FINISH!", centerStyle);
+                return;
+            }
             Rect panel = new Rect(safe.xMin + safe.width * 0.16f, top + safe.height * 0.19f,
-                safe.width * 0.68f, unit * 5.4f);
+                safe.width * 0.68f, unit * 6.0f);
             GUI.Box(panel, "", labelStyle);
             centerStyle.fontSize = Mathf.RoundToInt(unit * 1.35f);
             GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 0.18f,
@@ -174,23 +217,28 @@ public sealed class RaceHud : MonoBehaviour
                 Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL FINISHED" : "RACE FINISHED", centerStyle);
 
             string result = Director.Mode == RaceMode.TimeTrial
-                ? "TIME " + Director.ElapsedRaceSeconds.ToString("0.0") + "s"
-                : "PLACE " + place + "/" + Director.ActiveRacerCount + "    TIME " +
-                  Director.ElapsedRaceSeconds.ToString("0.0") + "s";
-            if (Director.BestRaceSeconds > 0f)
-                result += "    BEST " + Director.BestRaceSeconds.ToString("0.0") + "s";
-            if (Director.Mode == RaceMode.TimeTrial && Director.BestLapSeconds > 0f)
-                result += "    LAP " + Director.BestLapSeconds.ToString("0.0") + "s";
+                ? "TIME  " + Player.FinishTime.ToString("0.0") + "s"
+                : "PLACE  " + place + "/" + Director.ActiveRacerCount +
+                  "       TIME  " + Player.FinishTime.ToString("0.0") + "s";
             labelStyle.fontSize = Mathf.RoundToInt(unit * 0.85f);
             GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 1.65f,
                 panel.width - 30f, unit * 1.25f), result, labelStyle);
+            string record = previousBestRace <= 0f ||
+                Player.FinishTime < previousBestRace - 0.005f
+                ? "NEW RACE BEST" : "RACE BEST";
+            record += "  " + Director.BestRaceSeconds.ToString("0.0") + "s";
+            if (Director.Mode == RaceMode.TimeTrial && Director.BestLapSeconds > 0f)
+                record += "       BEST LAP  " + Director.BestLapSeconds.ToString("0.0") + "s";
+            labelStyle.fontSize = Mathf.RoundToInt(unit * 0.65f);
+            GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 2.70f,
+                panel.width - 30f, unit * 0.8f), record, labelStyle);
 
             if (Player.LapTimes != null)
             {
                 labelStyle.fontSize = Mathf.RoundToInt(unit * 0.65f);
                 for (int i = 0; i < Player.LapsCompleted && i < Player.LapTimes.Length; i++)
                 {
-                    GUI.Label(new Rect(panel.x + 15f, panel.y + unit * (2.67f + i * 0.73f),
+                    GUI.Label(new Rect(panel.x + 15f, panel.y + unit * (3.55f + i * 0.62f),
                         panel.width - 30f, unit * 0.72f),
                         "LAP " + (i + 1) + "    " + Player.LapTimes[i].ToString("0.0") + "s", labelStyle);
                 }
@@ -199,11 +247,12 @@ public sealed class RaceHud : MonoBehaviour
             Rect retry = new Rect(safe.xMin + safe.width * 0.2f,
                 panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
             labelStyle.fontSize = Mathf.RoundToInt(unit * 0.85f);
-            if (GUI.Button(retry, "RACE AGAIN", labelStyle))
+            buttonStyle.fontSize = Mathf.RoundToInt(unit * 0.85f);
+            if (GUI.Button(retry, "RACE AGAIN", buttonStyle))
                 Director.RestartCurrentRace();
             Rect menu = new Rect(safe.xMin + safe.width * 0.52f,
                 panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
-            if (GUI.Button(menu, "MENU", labelStyle))
+            if (GUI.Button(menu, "MENU", buttonStyle))
                 Director.ReturnToMenu();
         }
     }
@@ -248,5 +297,11 @@ public sealed class RaceHud : MonoBehaviour
         };
         labelStyle.normal.textColor = Color.white;
         centerStyle = new GUIStyle(labelStyle);
+        buttonStyle = new GUIStyle(GUI.skin.button)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontStyle = FontStyle.Bold
+        };
+        buttonStyle.normal.textColor = Color.white;
     }
 }

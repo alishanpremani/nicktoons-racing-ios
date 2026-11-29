@@ -1,0 +1,24 @@
+# Dam Prix — second PS1 course reference
+
+Status: direct visual notes from the local 502×360 PS1 longplay, `Docs/youtube vids/videoplayback.mp4`, approximately 05:40–09:20. The [PS1 longplay chapter list](https://www.youtube.com/watch?v=xmkBaKa75ls) places Dam Prix at 05:47. Route dimensions and exact pickup coordinates remain unmeasured.
+
+| Recording time | Visible course cue |
+| --- | --- |
+| 05:40 | Loading card identifies **Dam Prix**. |
+| 05:45–06:17 | Checkered start on gray asphalt. Yellow ochre mounds, orange trees, dense dark conifer backdrop, blue-edged roadside, and a bend toward a dark rock opening. |
+| 06:25–06:57 | Dark passage and curved asphalt beside yellow banks. A wide sandy open area appears after the tunnel. |
+| 07:05–07:33 | Blue water and large purple/brown timber or rock structure form an enclosed interior section; gift boxes sit above or near the water route. |
+| 07:41–08:09 | The route returns to yellow banks, roadside trees, gray asphalt, and the blue-edged barrier. |
+| 08:17–09:13 | Later laps repeat the open road, water passage, and conifer-lined return. |
+
+The recording shows repeated lap landmarks, but it does not provide a top-down map. The initial Unity course should use a clearly labeled provisional spline, preserve this landmark order, and be checked on iPhone before any claim of exact PS1 geometry.
+
+## Unity course study
+
+`PlayableRaceBootstrap.cs` generates a second scene, `Assets/Scenes/DamPrix.unity`, from a separate sixteen-point closed spline. The iOS export includes both tracks, and the launch menu switches between them. Dam Prix keeps the shared six-kart race, thirteen selectable visual identities, ordered checkpoints, boost tokens/arrows, item rows, AI, and three laps.
+
+Its gray asphalt start has a checkerboard and yellow center dashes. Ochre banks, dark pines, orange trees, roadside huts, and blue/white barriers lead to a timber and purple cavern section with blue water channels. These are newly made high-definition prototype approximations of the observed palette and landmark order. The exact spline, widths, barrier positions, hut placement, and pickup locations remain provisional because the chase-camera video cannot establish a measured overhead map.
+
+On-device QA should drive a complete three-lap race, verify all checkpoint crossings, inspect whether the road stays visible through the cave, and check that scenery and barriers do not trap AI racers. Capture start, road, cave, and finish screenshots for direct comparison with the local video.
+
+**App Store counterpart note:** replace the Dam Prix name, recognizable Angry Beavers setting, route, props, and visual identity with an original course for a public game. The shared track builder, checkpoints, pickups, and race rules can remain.

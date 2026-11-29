@@ -8,7 +8,9 @@ public sealed class RacerVisualIdentity : MonoBehaviour
 
     public static readonly string[] Names =
     {
-        "SPONGEBOB", "PATRICK", "TOMMY", "ANGELICA", "DARWIN", "CATDOG"
+        "SPONGEBOB", "PATRICK", "TOMMY", "ANGELICA", "DARWIN", "CATDOG",
+        "ARNOLD", "HELGA", "ELIZA", "DAGGETT & NORBERT", "ICKIS",
+        "STIMPY", "MYSTERY RIDER"
     };
 
     public string DisplayName => Names[Mathf.Clamp(RacerId, 0, Names.Length - 1)];

@@ -37,6 +37,8 @@ public sealed class KartMotor : MonoBehaviour
     public float LastHitTime { get; private set; } = -100f;
     public float LastItemUseTime { get; private set; } = -100f;
     public float ItemTopSpeedMultiplier { get; set; } = 1f;
+    public float ItemSteeringMultiplier { get; set; } = 1f;
+    public float ItemSpinDegreesPerSecond { get; set; }
 
     public void ApplyHit(float stunSeconds)
     {
@@ -85,13 +87,16 @@ public sealed class KartMotor : MonoBehaviour
         float forwardSpeed = Vector3.Dot(velocity, transform.forward);
         float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / Mathf.Max(TopSpeed, 0.01f));
         float turnRate = stunRemaining > 0f ? 0f :
-            Mathf.Lerp(TurnRateAtRest, TurnRateAtSpeed, speedFraction);
+            Mathf.Lerp(TurnRateAtRest, TurnRateAtSpeed, speedFraction) *
+            Mathf.Max(0f, ItemSteeringMultiplier);
         float reverseSteering = forwardSpeed < -0.3f ? -1f : 1f;
         // Wall and kart contacts must not leave a persistent yaw spin. Player
         // steering is the authority for rotation in this arcade controller.
         body.angularVelocity = Vector3.zero;
         Quaternion nextRotation = body.rotation *
-            Quaternion.Euler(0f, steerCommand * turnRate * reverseSteering * dt, 0f);
+            Quaternion.Euler(0f,
+                (steerCommand * turnRate * reverseSteering +
+                 ItemSpinDegreesPerSecond) * dt, 0f);
         body.MoveRotation(nextRotation);
 
         float targetSpeed;
