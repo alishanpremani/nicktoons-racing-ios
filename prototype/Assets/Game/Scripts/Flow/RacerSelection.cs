@@ -100,9 +100,10 @@ public sealed class RacerSelection : MonoBehaviour
 
     private void CreatePreviewStage()
     {
-        previewTexture = new RenderTexture(640, 640, 16, RenderTextureFormat.ARGB32)
+        previewTexture = new RenderTexture(1024, 1024, 16, RenderTextureFormat.ARGB32)
         {
-            name = "Racer Selection Preview"
+            name = "Racer Selection Preview",
+            antiAliasing = 2
         };
         previewTexture.Create();
         previewStage = new GameObject("Racer Preview Stage").transform;
@@ -112,11 +113,12 @@ public sealed class RacerSelection : MonoBehaviour
         previewCamera.clearFlags = CameraClearFlags.SolidColor;
         previewCamera.backgroundColor = new Color(0.11f, 0.22f, 0.34f, 1f);
         previewCamera.cullingMask = 1 << PreviewLayer;
-        previewCamera.fieldOfView = 42f;
+        previewCamera.orthographic = true;
+        previewCamera.orthographicSize = 1.5f;
         previewCamera.nearClipPlane = 0.1f;
         previewCamera.farClipPlane = 20f;
         previewCamera.targetTexture = previewTexture;
-        cameraObject.transform.position = previewStage.position + new Vector3(0f, 1.15f, 3.6f);
+        cameraObject.transform.position = previewStage.position + new Vector3(0f, 0.7f, 5f);
         cameraObject.transform.LookAt(previewStage.position + Vector3.up * 0.35f);
         // The preview uses the scene's directional light. No extra light or
         // physics is created for the display model.
@@ -136,6 +138,24 @@ public sealed class RacerSelection : MonoBehaviour
         previewKart.transform.localPosition = Vector3.zero;
         previewKart.transform.localRotation = Quaternion.identity;
         SetLayerRecursively(previewKart.transform, PreviewLayer);
+        FramePreview();
+    }
+
+    private void FramePreview()
+    {
+        if (previewKart == null || previewCamera == null) return;
+        Renderer[] renderers = previewKart.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return;
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+
+        float radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
+        previewCamera.orthographicSize = Mathf.Max(1.35f,
+            Mathf.Max(bounds.extents.y * 1.55f, radius * 1.45f));
+        Vector3 target = bounds.center;
+        previewCamera.transform.position = target + new Vector3(0f, 0.6f, 5f);
+        previewCamera.transform.LookAt(target);
     }
 
     private static void SetLayerRecursively(Transform root, int layer)

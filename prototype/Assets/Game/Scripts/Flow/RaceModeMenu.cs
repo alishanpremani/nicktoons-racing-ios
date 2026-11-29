@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Small launch menu for the private playable slice.</summary>
+/// <summary>Landscape launch menu and live racer selection for the private slice.</summary>
 public sealed class RaceModeMenu : MonoBehaviour
 {
     public RaceDirector Director;
@@ -9,6 +9,7 @@ public sealed class RaceModeMenu : MonoBehaviour
     private GUIStyle titleStyle;
     private GUIStyle buttonStyle;
     private GUIStyle detailStyle;
+    private GUIStyle racerStyle;
 
     private void OnGUI()
     {
@@ -17,56 +18,72 @@ public sealed class RaceModeMenu : MonoBehaviour
         GUI.depth = -110;
         Rect safe = Screen.safeArea;
         float top = Screen.height - safe.yMax;
-        float unit = Mathf.Max(20f, Screen.height * 0.05f);
-        titleStyle.fontSize = Mathf.RoundToInt(unit * 1.3f);
-        buttonStyle.fontSize = Mathf.RoundToInt(unit * 0.8f);
-        detailStyle.fontSize = Mathf.RoundToInt(unit * 0.48f);
+        float scale = safe.height / 1000f;
+        titleStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(48f * scale, 26f, 68f));
+        buttonStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(38f * scale, 22f, 56f));
+        detailStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(25f * scale, 16f, 36f));
+        racerStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(43f * scale, 24f, 64f));
 
-        float panelWidth = safe.width * 0.54f;
-        float x = safe.center.x - panelWidth * 0.5f;
-        Rect panel = new Rect(x, top + safe.height * 0.12f,
-            panelWidth, safe.height * 0.76f);
+        Rect panel = new Rect(safe.x + safe.width * 0.08f,
+            top + safe.height * 0.07f, safe.width * 0.84f, safe.height * 0.86f);
         GUI.Box(panel, GUIContent.none);
-        GUI.Label(new Rect(x + 12f, panel.y + unit * 0.2f,
-            panelWidth - 24f, unit * 1.4f), "NICKTOONS RACING", titleStyle);
-        GUI.Label(new Rect(x + 12f, panel.y + unit * 1.32f,
-            panelWidth - 24f, unit * 0.8f), "REPTAR RACEWAY", detailStyle);
 
-        float buttonWidth = panelWidth * 0.72f;
-        float bx = safe.center.x - buttonWidth * 0.5f;
-        if (GUI.Button(new Rect(bx, panel.y + unit * 2.35f,
-            buttonWidth, unit * 1.25f), "RACE FOR FUN", buttonStyle))
-            Director.BeginRace(RaceMode.RaceForFun);
-        if (GUI.Button(new Rect(bx, panel.y + unit * 3.95f,
-            buttonWidth, unit * 1.25f), "TIME TRIAL", buttonStyle))
-            Director.BeginRace(RaceMode.TimeTrial);
+        Rect title = new Rect(panel.x + panel.width * 0.04f,
+            panel.y + panel.height * 0.035f, panel.width * 0.92f,
+            panel.height * 0.095f);
+        GUI.Label(title, "NICKTOONS RACING", titleStyle);
+
+        float leftX = panel.x + panel.width * 0.055f;
+        float leftWidth = panel.width * 0.46f;
+        float rightX = panel.x + panel.width * 0.55f;
+        float rightWidth = panel.width * 0.395f;
+        float bodyY = panel.y + panel.height * 0.15f;
+        float bodyHeight = panel.height * 0.69f;
 
         if (Selector != null)
         {
-            GUI.Label(new Rect(bx, panel.y + unit * 5.55f,
-                buttonWidth, unit * 0.68f), "CHOOSE RACER", detailStyle);
-            float arrowWidth = buttonWidth * 0.16f;
-            float rowY = panel.y + unit * 6.35f;
-            if (GUI.Button(new Rect(bx, rowY, arrowWidth, unit * 1.05f),
-                "◀", buttonStyle)) Selector.Cycle(-1);
-            GUI.Box(new Rect(bx + arrowWidth + 5f, rowY,
-                buttonWidth - arrowWidth * 2f - 10f, unit * 1.05f),
-                Selector.SelectedName, buttonStyle);
-            if (GUI.Button(new Rect(bx + buttonWidth - arrowWidth, rowY,
-                arrowWidth, unit * 1.05f), "▶", buttonStyle)) Selector.Cycle(1);
-            GUI.Label(new Rect(bx, rowY + unit * 1.18f,
-                buttonWidth, unit * 0.55f), "PROTOTYPE RACER ART", detailStyle);
+            GUI.Label(new Rect(leftX, bodyY, leftWidth, bodyHeight * 0.075f),
+                "CHOOSE RACER", detailStyle);
+
+            float previewSize = Mathf.Min(leftWidth * 0.81f, bodyHeight * 0.70f);
+            Rect preview = new Rect(leftX + (leftWidth - previewSize) * 0.5f,
+                bodyY + bodyHeight * 0.08f, previewSize, previewSize);
+            GUI.Box(preview, GUIContent.none);
             if (Selector.PreviewTexture != null)
-            {
-                float previewSize = Mathf.Min(unit * 4.1f, safe.height * 0.24f);
-                Rect preview = new Rect(safe.center.x - previewSize * 0.5f,
-                    rowY + unit * 1.8f, previewSize, previewSize);
-                GUI.Box(preview, GUIContent.none);
                 GUI.DrawTexture(new Rect(preview.x + 4f, preview.y + 4f,
-                    preview.width - 8f, preview.height - 8f), Selector.PreviewTexture,
-                    ScaleMode.ScaleToFit);
-            }
+                    preview.width - 8f, preview.height - 8f),
+                    Selector.PreviewTexture, ScaleMode.ScaleToFit);
+
+            float selectorY = preview.yMax + bodyHeight * 0.025f;
+            float selectorHeight = bodyHeight * 0.13f;
+            float arrowWidth = leftWidth * 0.17f;
+            if (GUI.Button(new Rect(leftX, selectorY, arrowWidth, selectorHeight),
+                "◀", buttonStyle)) Selector.Cycle(-1);
+            GUI.Label(new Rect(leftX + arrowWidth, selectorY,
+                leftWidth - arrowWidth * 2f, selectorHeight),
+                Selector.SelectedName, racerStyle);
+            if (GUI.Button(new Rect(leftX + leftWidth - arrowWidth,
+                selectorY, arrowWidth, selectorHeight),
+                "▶", buttonStyle)) Selector.Cycle(1);
+            GUI.Label(new Rect(leftX, selectorY + selectorHeight,
+                leftWidth, bodyHeight * 0.08f),
+                (Selector.SelectedId + 1) + " / " + RacerVisualIdentity.Names.Length,
+                detailStyle);
         }
+
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.05f,
+            rightWidth, bodyHeight * 0.08f), "REPTAR RACEWAY", racerStyle);
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.17f,
+            rightWidth, bodyHeight * 0.07f), "SELECT A MODE", detailStyle);
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.28f,
+            rightWidth, bodyHeight * 0.18f), "RACE FOR FUN", buttonStyle))
+            Director.BeginRace(RaceMode.RaceForFun);
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.52f,
+            rightWidth, bodyHeight * 0.18f), "TIME TRIAL", buttonStyle))
+            Director.BeginRace(RaceMode.TimeTrial);
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.76f,
+            rightWidth, bodyHeight * 0.08f),
+            "ALL RACERS SHARE THE SAME HANDLING", detailStyle);
 
         float bestRace = PlayerPrefs.GetFloat(
             "nicktoons_private.best_race." + Director.TrackId, 0f);
@@ -74,8 +91,9 @@ public sealed class RaceModeMenu : MonoBehaviour
             "nicktoons_private.best_time_trial_lap." + Director.TrackId, 0f);
         string records = "RACE BEST: " + (bestRace > 0f ? bestRace.ToString("0.0") + "s" : "—") +
             "     TIME TRIAL LAP: " + (bestLap > 0f ? bestLap.ToString("0.0") + "s" : "—");
-        GUI.Label(new Rect(x + 12f, panel.yMax - unit * 1.03f,
-            panelWidth - 24f, unit * 0.8f), records, detailStyle);
+        GUI.Label(new Rect(panel.x + panel.width * 0.04f,
+            panel.yMax - panel.height * 0.11f,
+            panel.width * 0.92f, panel.height * 0.07f), records, detailStyle);
     }
 
     private void InitializeStyles()
@@ -99,5 +117,6 @@ public sealed class RaceModeMenu : MonoBehaviour
             fontStyle = FontStyle.Bold
         };
         detailStyle.normal.textColor = Color.white;
+        racerStyle = new GUIStyle(detailStyle);
     }
 }

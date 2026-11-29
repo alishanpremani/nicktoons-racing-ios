@@ -1,6 +1,6 @@
 # PS1 racer and kart reference
 
-Status: **candidate roster cross-checked against manual and uploaded gameplay descriptions; individual kart art still needs frame capture**. This sheet concerns the PlayStation version of *Nicktoons Racing*. Do not substitute PC, GBA, GBC, or arcade roster details for PS1 evidence.
+Status: **candidate roster cross-checked against the manual; six current prototype racers now have directly inspected PS1 selection frames**. This sheet concerns the PlayStation version of *Nicktoons Racing*. Do not substitute PC, GBA, GBC, or arcade roster details for PS1 evidence.
 
 ## Sources and evidence rules
 
@@ -15,21 +15,36 @@ The chapter times below come from the retrieved Dailymotion uploader description
 
 | Selectable entry | Uploaded video chapter | Manual item association | Kart identity established so far |
 | --- | --- | --- | --- |
-| Tommy Pickles | 02:49 | Tommy's Talcum Powder | Vehicle model sheet pending frame inspection. |
-| Angelica Pickles | 03:54 | None named for her | Vehicle model sheet pending frame inspection. |
+| Tommy Pickles | 02:49 | Tommy's Talcum Powder | Olive buggy and purple bumper visible in local selection frame at 02:12. |
+| Angelica Pickles | 03:54 | None named for her | Pink rail car visible in local selection frame at 02:14. |
 | Arnold Shortman | 04:46 | None named for him | Vehicle model sheet pending frame inspection. |
 | Helga Pataki | 06:00 | None named for her | Vehicle model sheet pending frame inspection. |
 | Eliza Thornberry | 07:06 | Wild Thornberrys Totem Magic and Camera Flash are franchise themed | Vehicle model sheet pending frame inspection. |
-| Darwin Thornberry | 08:16 | Darwin Coconut Launcher; Wild Thornberrys items also franchise themed | Vehicle model sheet pending frame inspection. |
-| CatDog | 09:33 | None named for CatDog | Combined entry in uploader chapter list; model sheet pending. |
+| Darwin Thornberry | 08:16 | Darwin Coconut Launcher; Wild Thornberrys items also franchise themed | Olive safari jeep visible in local selection frame at 02:21. |
+| CatDog | 09:33 | None named for CatDog | Tall gray-green vehicle and paired heads visible in local selection frame at 02:22. |
 | Daggett & Norbert Beaver | 10:53 | Fish Egg, Stumpy, and Time Machine are Angry Beavers themed | Paired entry in uploader chapter list; model sheet pending. |
-| SpongeBob SquarePants | 00:00 | SpongeBob Bubble | Vehicle model sheet pending frame inspection. |
-| Patrick Star | 01:25 | None named for him | Vehicle model sheet pending frame inspection. |
+| SpongeBob SquarePants | 00:00 | SpongeBob Bubble | Deep-blue open kart visible in local selection frame at 02:26. |
+| Patrick Star | 01:25 | None named for him | Red-and-white kart visible in local selection frame at 02:28. |
 | Ickis | 12:19 | Ickis' Trashcan | Vehicle model sheet pending frame inspection. |
 | Stimpy J. Cat | 13:35 | Gritty Litter | Vehicle model sheet pending frame inspection. |
 | Mystery Rider (uploader labels this Plankton; identity not confirmed by manual) | 14:45 | None named for the rider | Manual confirms a sleek black car. Shape details pending frame capture. |
 
 The [manual's power-up pages 16–19](https://www.videogamemanual.com/ps1/Nicktoons%20Racing%20%28USA%29.pdf) also name Jellyfish, Powdered Toast Man Crouton Launcher, and Goooze without assigning them to a selectable racer in the item descriptions.
+
+## Six-racer visual reference from the local PS1 recording
+
+The local `Docs/youtube vids/videoplayback.mp4` is 502×360. I captured the selection preview for the six current Unity racers at the timestamps below. The linked crops are **reference frames only**, not runtime textures or HD art. The vehicles show perspective and volume, but the recording cannot prove whether every character part is a mesh or a directional sprite plane. Code-built three-dimensional figures are a workable prototype approach; their front and rear views still need comparison. The available selection frames show mainly the **front**; clean rear, side, and chase-camera views for all six remain unverified.
+
+| Racer | Direct PS1 frame | Front silhouette and colors | Kart details visible in selection | Rear/side/chase evidence and model priority |
+| --- | --- | --- | --- | --- |
+| Tommy | [02:12](../References/Racers/Tommy_PS1_selection_02m12s.png) | Very large pale round bald head, tiny hair marks, turquoise shirt, red/orange shoes. | Olive-green squat buggy, purple curved front bumper, oversized black tires, upright sides. | Rear/side unknown. Current generic kart needs green/purple body and larger wheel mass; head should dominate the driver silhouette. |
+| Angelica | [02:14](../References/Racers/Angelica_PS1_selection_02m14s.png) | Bright yellow hair with wide two-sided pigtails and purple ties; small pink/purple torso. | Dusty-pink ornate body with high curved side rails, light blue front band, dark wheels. | Rear/side unknown. Wide pigtails and tall pink rails are the recognition cues from chase distance. |
+| Darwin | [02:21](../References/Racers/Darwin_PS1_selection_02m21s.png) | Dark brown head, long tan muzzle, small dark hair/cap, ears extending sideways. | Olive safari jeep front with upright grille, two round headlamps, dark blue oversized tires. | Rear/side unknown. The tall jeep grille and tan muzzle matter more than small facial detail. |
+| CatDog | [02:22](../References/Racers/CatDog_PS1_selection_02m22s.png) | Two visibly separate upright heads: taller golden Dog on one side and shorter orange Cat on the other. | Tall gray-green boxy vehicle with rectangular windshield/front, dark tires. | Rear/side unknown. Both heads must stay separately visible above the vehicle from the chase camera; a split nose alone does not capture the PS1 silhouette. |
+| SpongeBob | [02:26](../References/Racers/SpongeBob_PS1_selection_02m26s.png) | Broad yellow square body with dark pores and very large white/blue eyes. | Deep-blue open frame and oversized blue tires; rounded orange/yellow front pod. | Rear/side unknown. Keep the square porous body taller than the chassis and make the blue frame readable from behind. |
+| Patrick | [02:28](../References/Racers/Patrick_PS1_selection_02m28s.png) | Tall pink star point, wide pink arms, green waistband/shorts. | White/silver pointed front with red side panels and oversized dark wheels. | Rear/side unknown. The pointed star silhouette and red/white kart should replace a generic pink sphere on a standard chassis. |
+
+These details are visible in the cited front-facing selection crops. They are not sufficient to claim exact vehicle dimensions, rear artwork, animation frames, or true sprite/mesh topology. The source is too small for reliable eye, badge, or printed texture reconstruction; those should be newly drawn at HD resolution and checked on-device.
 
 ## Per-racer implementation briefs
 
@@ -108,4 +123,4 @@ The current Unity scene now has six **code-built visual blockouts**: SpongeBob, 
 5. Add a racer data entry (`id`, display name, prefab, portrait, kart visual, voice placeholder, unlock state, and provisional stats). Keep handling/item code independent of racer identity.
 6. Compare on-device chase view and selection portrait against the recorded PS1 frames; revise silhouettes before multiplying the asset work across all 13 entries.
 
-**App Store counterpart note:** every Nickelodeon name, likeness, kart silhouette, emblem, portrait, voice, and associated fictional item identity needs an original counterpart for a public game. The selection data structure, race rules, animation states, and asset pipeline can remain.
+**App Store counterpart note:** the six recognizable character silhouettes, names, colors arranged as character identifiers, distinctive kart shapes, and any later portraits, emblems, or voices need newly designed original counterparts for a public game. The rotating preview, selection controls, visual-swap architecture, physics, race rules, and animation state system can be reused with those replacements. Keep the PS1 frame crops as private research references; do not ship them as textures.
