@@ -59,17 +59,15 @@ The most important mismatch in the 19:49 iPhone screenshot is the road treatment
 
 ## Current implementation
 
-`PlayableRaceBootstrap.cs` holds a closed 15-point Catmull–Rom centerline. The editor samples it for road mesh, barriers, center marks, AI waypoints, checkpoints, and pickups. The underlying provisional route is about 341 m long; the HD study scales it 1.65× to roughly 563 m so a lap is closer to the 41.5-second reference. It has 12 ordered checkpoints and three laps. The save ID `reptar_hd_study_v2` keeps its records separate from the previous route.
+`PlayableRaceBootstrap.cs` holds a closed 15-point Catmull–Rom centerline. The editor samples it for the road mesh, boundary colliders, AI waypoints, checkpoints, and pickups. The HD study scales the provisional route 1.65× toward the recording's 41.5-second first lap. It has 12 ordered checkpoints and three laps. The new export uses save ID `reptar_hd_study_v3` to keep results separate from the previous route; it has not yet been tested on iPhone.
 
-[View the underlying provisional overhead route](ReptarRacewayProvisional.svg). The current build scales this layout 1.65×; the diagram has not been regenerated. The numbered dots correspond to the editable control points in the Unity editor script.
+[View the earlier provisional overhead route](ReptarRacewayProvisional.svg). The new source adjusts some coast points and retains the 1.65× scale; this diagram has not been regenerated and should not be used as a precise v3 map.
 
 Control points are a **playability blockout**. They are not measurements from the PS1 game. The first corner, course branches, scenery, and item positions require comparison with reference footage.
 
-Two low-poly landmarks are placed beside the fairground route: a large green robot figure and a carousel shape. The recording supports large Reptar and amusement structures, but these precise shapes and positions are interpretations. They have no colliders and do not change race rules.
+The v3 source removes the generic start arch and center dashes, widens the driving area, adds open grass beyond the road mesh, and confines visible chevrons to coast and ride hazards. Hidden boundaries sit by the cliff/tunnel or farther into the open fairground. Checkpoint triggers cover the full drivable corridor. The early water strip ends before the gray twin-spired castle so its base remains on sand.
 
-The next presentation pass adds a start arch and checkerboard, roadside trees, and corner flags. These are generic provisional dressing for route readability, not evidence of PS1 scenery. They have no colliders.
-
-The current art pass uses a sandy coast, sea and islands, ochre cliff and tower, green tunnel, grassy fairground with tall ride supports, blue/yellow chevrons, palms, and a more detailed giant green figure. These landmarks follow the recording's visual sequence, with clean modern resolution and 4× antialiasing. The source video is low resolution; models and materials are fresh HD prototype art rather than scaled video frames. Exact shapes, route, and pickup placement remain unverified. Five colored boost arrows are provisional; the manual confirms automatic arrows but gives no color-to-strength mapping.
+New landmarks follow the observed order: sea and islands beside the sandy start, ochre stratified cliff on the right, gray castle on the left of the approach, dark green portal tunnel with lamps and banks, fenced grass and giant feet, purple ride supports, then the red pirate-ship swing and coastal return. The materials and geometry are fresh HD prototype art. Exact shapes, route, and pickup positions remain unverified, and the five colored boost arrows are provisional because the manual gives no color-to-strength mapping.
 
 ## Calibration checklist
 
