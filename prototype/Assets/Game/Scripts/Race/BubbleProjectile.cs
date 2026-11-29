@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>Forward bubble that briefly traps one racer. The kart stays on the flat physics plane.</summary>
+/// <summary>Straight bubble that briefly traps one racer. The kart stays on the flat physics plane.</summary>
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public sealed class BubbleProjectile : MonoBehaviour
 {
@@ -13,14 +13,17 @@ public sealed class BubbleProjectile : MonoBehaviour
     private Rigidbody body;
     private Vector3 direction;
 
-    public static void Spawn(ItemHolder owner)
+    public static void Spawn(ItemHolder owner, bool fireBackward = false)
     {
+        Vector3 direction = fireBackward ? -owner.transform.forward : owner.transform.forward;
+        direction.y = 0f;
+        direction.Normalize();
         GameObject bubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         bubble.name = "SpongeBob Bubble";
-        bubble.transform.position = owner.transform.position + owner.transform.forward * 2f +
+        bubble.transform.position = owner.transform.position + direction * 2f +
             Vector3.up * 0.55f;
         bubble.transform.localScale = Vector3.one * 0.95f;
-        bubble.transform.rotation = owner.transform.rotation;
+        bubble.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
         Material material = CreateBubbleMaterial(0.34f);
         bubble.GetComponent<Renderer>().sharedMaterial = material;
         Rigidbody body = bubble.AddComponent<Rigidbody>();
@@ -31,7 +34,7 @@ public sealed class BubbleProjectile : MonoBehaviour
             RigidbodyConstraints.FreezeRotation;
         BubbleProjectile projectile = bubble.AddComponent<BubbleProjectile>();
         projectile.Owner = owner;
-        body.linearVelocity = owner.transform.forward * projectile.Speed;
+        body.linearVelocity = direction * projectile.Speed;
         Collider collider = bubble.GetComponent<Collider>();
         foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())
             Physics.IgnoreCollision(collider, ownCollider);

@@ -40,7 +40,7 @@ if git -C "$SCRIPT_DIR" diff --cached --quiet; then
     prototype/Assets/Editor prototype/Assets/Scenes prototype/Assets/Game \
     prototype/Assets/Game.meta prototype/Packages prototype/ProjectSettings
   if ! git -C "$SCRIPT_DIR" diff --cached --quiet; then
-    git -C "$SCRIPT_DIR" commit -m "Add animated racers, weapon set, pickup rows, and course landmarks"
+    git -C "$SCRIPT_DIR" commit -m "Refine Reptar Raceway and add rear-fire controls"
     if ! git -C "$SCRIPT_DIR" push origin main; then
       print -u2 "The local commit succeeded, but GitHub push did not. The race build is unaffected."
     fi

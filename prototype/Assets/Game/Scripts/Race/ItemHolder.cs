@@ -15,6 +15,9 @@ public sealed class ItemHolder : MonoBehaviour
     public KartMotor Motor;
     public HeldItemKind HeldItem { get; private set; }
     public bool HasItem => HeldItem != HeldItemKind.None;
+    public HeldItemKind LastUsedItemKind { get; private set; }
+    public float LastUsedItemTime { get; private set; } = float.NegativeInfinity;
+    public bool LastUsedItemBackward { get; private set; }
     public float HitImmunitySeconds = 1f;
     public float ShieldDurationSeconds = 4f;
     public float ShieldTopSpeedMultiplier = 1.18f;
@@ -60,11 +63,17 @@ public sealed class ItemHolder : MonoBehaviour
         return true;
     }
 
-    public void UseHeldItem()
+    public void UseHeldItem(bool fireBackward = false)
     {
         if (!HasItem) return;
         HeldItemKind item = HeldItem;
         HeldItem = HeldItemKind.None;
+        // Only the two straight projectiles can use the optional rear aim.
+        bool aimBackward = fireBackward &&
+            (item == HeldItemKind.Coconut || item == HeldItemKind.Bubble);
+        LastUsedItemKind = item;
+        LastUsedItemTime = Time.time;
+        LastUsedItemBackward = aimBackward;
         if (Motor != null) Motor.NotifyItemUsed();
         if (item == HeldItemKind.Shield)
         {
@@ -79,7 +88,7 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (item == HeldItemKind.Bubble)
         {
-            BubbleProjectile.Spawn(this);
+            BubbleProjectile.Spawn(this, aimBackward);
             return;
         }
         if (item == HeldItemKind.Jellyfish)
@@ -93,14 +102,19 @@ public sealed class ItemHolder : MonoBehaviour
         GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         projectile.name = "Coconut Projectile";
         projectile.transform.localScale = Vector3.one * 0.7f;
-        projectile.transform.position = transform.position + transform.forward * 2f;
+        Vector3 direction = aimBackward ? -transform.forward : transform.forward;
+        direction.y = 0f;
+        direction.Normalize();
+        projectile.transform.position = transform.position + direction * 2f;
         Rigidbody body = projectile.AddComponent<Rigidbody>();
         body.mass = 0.7f;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.useGravity = false;
-        projectile.transform.rotation = transform.rotation;
-        body.linearVelocity = transform.forward * 25f +
-            (Motor != null ? GetComponent<Rigidbody>().linearVelocity : Vector3.zero);
+        projectile.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+        // Do not inherit forward kart velocity on a rear shot: at boost speed
+        // it could make the projectile appear to launch forward instead.
+        body.linearVelocity = direction * 25f +
+            (!aimBackward && Motor != null ? GetComponent<Rigidbody>().linearVelocity : Vector3.zero);
         CoconutProjectile coconut = projectile.AddComponent<CoconutProjectile>();
         coconut.Owner = this;
         Collider projectileCollider = projectile.GetComponent<Collider>();

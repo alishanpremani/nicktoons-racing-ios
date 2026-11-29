@@ -11,7 +11,9 @@ public static class PlayableRaceBootstrap
 {
     private const string ScenePath = "Assets/Scenes/PlayableRace.unity";
     private const string GeneratedFolder = "Assets/Game/Generated";
-    private const float RoadHalfWidth = 7f;
+    // The PS1 course has broad open sand and grass, not a narrow marked road.
+    // Keep a generous driving corridor even where its collision edges are hidden.
+    private const float RoadHalfWidth = 10f;
     private const int RoadSegments = 256;
     private const int WaypointCount = 64;
     private const int GateCount = 12;
@@ -22,11 +24,11 @@ public static class PlayableRaceBootstrap
     private static readonly Vector3[] CoursePoints =
     {
         new Vector3(0f, 0f, -38f),
-        new Vector3(24f, 0f, -40f),
-        new Vector3(48f, 0f, -31f),
-        new Vector3(62f, 0f, -13f),
-        new Vector3(61f, 0f, 10f),
-        new Vector3(41f, 0f, 20f),
+        new Vector3(29f, 0f, -40f),
+        new Vector3(53f, 0f, -34f),
+        new Vector3(68f, 0f, -16f),
+        new Vector3(68f, 0f, 7f),
+        new Vector3(47f, 0f, 20f),
         new Vector3(24f, 0f, 28f),
         new Vector3(13f, 0f, 34f),
         new Vector3(0f, 0f, 50f),
@@ -45,10 +47,10 @@ public static class PlayableRaceBootstrap
         Directory.CreateDirectory(GeneratedFolder);
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-        Material road = MaterialAsset("Beach Road", new Color(0.58f, 0.43f, 0.27f));
-        Material tunnelRoad = MaterialAsset("Tunnel Road", new Color(0.12f, 0.23f, 0.2f));
-        Material grassRoad = MaterialAsset("Toy Park Road", new Color(0.25f, 0.47f, 0.25f));
-        Material grass = MaterialAsset("Sand", new Color(0.91f, 0.75f, 0.48f));
+        Material road = MaterialAsset("Beach Road", new Color(0.56f, 0.45f, 0.29f));
+        Material tunnelRoad = MaterialAsset("Tunnel Road", new Color(0.10f, 0.19f, 0.14f));
+        Material grassRoad = MaterialAsset("Toy Park Road", new Color(0.31f, 0.59f, 0.23f));
+        Material grass = MaterialAsset("Sand", new Color(0.58f, 0.46f, 0.30f));
         Material barrier = MaterialAsset("Barrier Yellow", new Color(0.98f, 0.77f, 0.18f));
         Material barrierBlue = MaterialAsset("Barrier Blue", new Color(0.12f, 0.55f, 0.82f));
         Material stripe = MaterialAsset("Track Stripe", new Color(0.96f, 0.95f, 0.82f));
@@ -103,20 +105,26 @@ public static class PlayableRaceBootstrap
         RaceDirector director = raceObject.AddComponent<RaceDirector>();
         director.TotalLaps = 3;
         director.CheckpointsPerLap = GateCount;
-        director.TrackId = "reptar_hd_study_v2";
+        director.TrackId = "reptar_hd_study_v3";
 
         GameObject gateRoot = new GameObject("Checkpoint Gates");
         Transform[] gates = new Transform[GateCount];
         for (int i = 0; i < GateCount; i++)
         {
             float angle = Angle(i, GateCount);
+            float route = i / (float)GateCount;
+            float leftEdge = BoundaryDistance(route, -1);
+            float rightEdge = BoundaryDistance(route, 1);
             GameObject gate = new GameObject(i == 0 ? "Start and Finish" : "Checkpoint " + i);
             gate.transform.SetParent(gateRoot.transform);
-            gate.transform.position = Center(angle) + Vector3.up * 1.5f;
+            gate.transform.position = Center(angle) +
+                Normal(angle) * ((rightEdge - leftEdge) * 0.5f) +
+                Vector3.up * 1.5f;
             gate.transform.rotation = Quaternion.LookRotation(Tangent(angle));
             BoxCollider trigger = gate.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
-            trigger.size = new Vector3(RoadHalfWidth * 2.2f, 3f, 2f);
+            float gateWidth = leftEdge + rightEdge + 1f;
+            trigger.size = new Vector3(gateWidth, 3f, 2f);
             gate.AddComponent<CheckpointGate>().Index = i;
             gates[i] = gate.transform;
         }
@@ -222,7 +230,7 @@ public static class PlayableRaceBootstrap
         cameraObject.tag = "MainCamera";
         Camera camera = cameraObject.AddComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
-        camera.backgroundColor = new Color(0.45f, 0.69f, 0.91f);
+        camera.backgroundColor = new Color(0.07f, 0.39f, 0.81f);
         camera.fieldOfView = 62f;
         cameraObject.AddComponent<AudioListener>();
         FollowKartCamera follow = cameraObject.AddComponent<FollowKartCamera>();
@@ -383,7 +391,7 @@ public static class PlayableRaceBootstrap
             int v = i * 2;
             float route = i / (float)RoadSegments;
             int surface = route >= 0.35f && route < 0.52f ? 1 :
-                route >= 0.52f && route < 0.88f ? 2 : 0;
+                route >= 0.57f && route < 0.94f ? 2 : 0;
             triangles[surface].Add(v);
             triangles[surface].Add(v + 2);
             triangles[surface].Add(v + 1);
@@ -416,39 +424,68 @@ public static class PlayableRaceBootstrap
         {
             float angle = Angle(i, 96);
             float nextAngle = Angle(i + 1, 96);
+            float route = i / 96f;
+            float nextRoute = (i + 1) / 96f;
             for (int side = -1; side <= 1; side += 2)
             {
+                bool visibleSeaEdge = side < 0 &&
+                    (route < 0.24f || route >= 0.83f);
                 Vector3 first = Center(angle) +
-                    Normal(angle) * side * (RoadHalfWidth + 0.35f);
+                    Normal(angle) * side * BoundaryDistance(route, side);
                 Vector3 second = Center(nextAngle) +
-                    Normal(nextAngle) * side * (RoadHalfWidth + 0.35f);
+                    Normal(nextAngle) * side * BoundaryDistance(nextRoute, side);
                 GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                wall.name = side < 0 ? "Inner Barrier" : "Outer Barrier";
+                wall.name = side < 0 ? "Sea Side Boundary" : "Land Side Boundary";
                 wall.transform.SetParent(walls.transform);
                 wall.transform.position = (first + second) * 0.5f + Vector3.up * 0.65f;
                 wall.transform.rotation = Quaternion.LookRotation(second - first);
                 wall.transform.localScale = new Vector3(0.6f, 1.3f,
                     Vector3.Distance(first, second) + 0.25f);
-                wall.GetComponent<MeshRenderer>().sharedMaterial = (i / 4) % 2 == 0
-                    ? barrier : barrierBlue;
+                MeshRenderer renderer = wall.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = (i / 2) % 2 == 0 ? barrier : barrierBlue;
+                // The original has open sandy and grassy aprons. Keep the
+                // physical edge at visible hazards and move hidden boundaries
+                // out into the cliff or far across the open fairground.
+                renderer.enabled = visibleSeaEdge;
             }
         }
+    }
+
+    private static float BoundaryDistance(float route, int side)
+    {
+        float tunnel = Mathf.SmoothStep(0f, 1f,
+            Mathf.InverseLerp(0.33f, 0.36f, route)) *
+            (1f - Mathf.SmoothStep(0f, 1f,
+                Mathf.InverseLerp(0.52f, 0.55f, route)));
+        float sea = side < 0 ? Mathf.Max(
+            1f - Mathf.SmoothStep(0f, 1f,
+                Mathf.InverseLerp(0.22f, 0.26f, route)),
+            Mathf.SmoothStep(0f, 1f,
+                Mathf.InverseLerp(0.81f, 0.85f, route))) : 0f;
+        float cliff = side > 0 ? 1f - Mathf.SmoothStep(0f, 1f,
+            Mathf.InverseLerp(0.33f, 0.37f, route)) : 0f;
+        float openDistance = Mathf.Lerp(RoadHalfWidth + 24f,
+            RoadHalfWidth + 5f, cliff);
+        return Mathf.Lerp(openDistance, RoadHalfWidth + 0.35f,
+            Mathf.Max(sea, tunnel));
     }
 
     private static void BuildRoadMarkings(Material stripe)
     {
         GameObject markings = new GameObject("Road Markings");
-        for (int i = 0; i < 96; i++)
+        Material pebbles = MaterialAsset("Sand Pebbles", new Color(0.24f, 0.23f, 0.18f));
+        for (int i = 0; i < 68; i++)
         {
-            float angle = Angle(i, 96);
-            GameObject dash = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            dash.name = "Center Dash";
-            dash.transform.SetParent(markings.transform);
-            dash.transform.position = Center(angle) + Vector3.up * 0.07f;
-            dash.transform.rotation = Quaternion.LookRotation(Tangent(angle));
-            dash.transform.localScale = new Vector3(0.16f, 0.025f, 2.2f);
-            dash.GetComponent<MeshRenderer>().sharedMaterial = stripe;
-            UnityEngine.Object.DestroyImmediate(dash.GetComponent<Collider>());
+            float section = (i * 0.6180339f) % 1f;
+            float route = i < 52 ? 0.015f + section * 0.32f :
+                0.94f + section * 0.055f;
+            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            float lane = ((i * 0.41421356f) % 1f - 0.5f) *
+                (RoadHalfWidth * 1.6f);
+            AddVisual(PrimitiveType.Cube, "Scattered Dark Pebble", markings.transform,
+                Center(angle) + Normal(angle) * lane + Vector3.up * 0.08f,
+                new Vector3(0.12f + i % 3 * 0.08f, 0.025f, 0.15f + i % 4 * 0.07f),
+                Quaternion.Euler(0f, i * 37f, 0f), pebbles);
         }
         GameObject line = GameObject.CreatePrimitive(PrimitiveType.Cube);
         line.name = "Start Finish Line";
@@ -489,10 +526,10 @@ public static class PlayableRaceBootstrap
     private static void BuildProvisionalLandmarks(Material green, Material dark,
         Material pink, Material pale)
     {
-        GameObject figure = new GameObject("Provisional Giant Robot Landmark");
+        GameObject figure = new GameObject("Distant Reptar Figure");
         float figureAngle = Angle(42, 64);
         figure.transform.position = Center(figureAngle) - Normal(figureAngle) *
-            (RoadHalfWidth + 17f);
+            (RoadHalfWidth + 43f);
         figure.transform.rotation = Quaternion.Euler(0f, 25f, 0f);
         AddVisual(PrimitiveType.Cube, "Body", figure.transform,
             new Vector3(0f, 6f, 0f), new Vector3(5f, 8f, 4f), Quaternion.identity, green);
@@ -540,7 +577,7 @@ public static class PlayableRaceBootstrap
 
         // The recording shows a small tan hut near the fairground ride.
         GameObject carousel = new GameObject("Fairground Hut");
-        float carouselAngle = Angle(52, 64);
+        float carouselAngle = Angle(45, 64);
         carousel.transform.position = Center(carouselAngle) - Normal(carouselAngle) *
             (RoadHalfWidth + 19f);
         AddVisual(PrimitiveType.Cube, "Tan Walls", carousel.transform,
@@ -559,49 +596,34 @@ public static class PlayableRaceBootstrap
     {
         GameObject scenery = new GameObject("Provisional Track Dressing");
 
-        // A readable start arch and checkerboard help locate the lap line from
-        // the chase camera. These are generic blockout props, not PS1 replicas.
+        // The PS1 start is an open sandy line beneath the flying ride. Keep
+        // the checkerboard, but leave the skyline clear of a generic arch.
         float start = Angle(0, GateCount);
-        GameObject arch = new GameObject("Start Arch");
+        GameObject arch = new GameObject("Start Finish Checkerboard");
         arch.transform.SetParent(scenery.transform);
         arch.transform.position = Center(start);
         arch.transform.rotation = Quaternion.LookRotation(Tangent(start));
-        for (int side = -1; side <= 1; side += 2)
-        {
-            AddVisual(PrimitiveType.Cube, "Arch Post", arch.transform,
-                new Vector3(side * (RoadHalfWidth + 0.7f), 3.5f, 0f),
-                new Vector3(0.8f, 7f, 0.9f), Quaternion.identity, coral);
-        }
-        AddVisual(PrimitiveType.Cube, "Arch Beam", arch.transform,
-            new Vector3(0f, 7.1f, 0f),
-            new Vector3(RoadHalfWidth * 2f + 2.2f, 1.1f, 1.3f),
-            Quaternion.identity, teal);
-        for (int i = 0; i < 11; i++)
-        {
-            AddVisual(PrimitiveType.Cube, "Arch Checker", arch.transform,
-                new Vector3((i - 5) * 1.25f, 6.5f, -0.69f),
-                new Vector3(1.25f, 0.32f, 0.04f), Quaternion.identity,
-                i % 2 == 0 ? cream : coral);
-        }
+        Material checkerDark = MaterialAsset("Finish Dark", new Color(0.08f, 0.08f, 0.07f));
         for (int row = 0; row < 2; row++)
         {
-            for (int column = 0; column < 14; column++)
+            for (int column = 0; column < 20; column++)
             {
                 AddVisual(PrimitiveType.Cube, "Finish Checker", arch.transform,
-                    new Vector3((column - 6.5f) * 1f, 0.09f,
+                    new Vector3((column - 9.5f) * 1f, 0.09f,
                         row == 0 ? -0.5f : 0.5f),
                     new Vector3(0.98f, 0.025f, 0.98f), Quaternion.identity,
-                    (row + column) % 2 == 0 ? cream : coral);
+                    (row + column) % 2 == 0 ? cream : checkerDark);
             }
         }
 
         // Distant palms and corner flags give the flat route distinct visual
         // sections. Place them beyond the walls; they have no collision.
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 12; i++)
         {
-            float angle = Angle(i, 20) + 0.1f;
-            float side = i % 3 == 0 ? -1f : 1f;
-            GameObject tree = new GameObject("Provisional Palm " + i.ToString("00"));
+            float angle = i < 8 ? Angle(i + 1, 64) :
+                Angle(57 + (i - 8) * 2, 64);
+            float side = -1f;
+            GameObject tree = new GameObject("Coastal Palm " + i.ToString("00"));
             tree.transform.SetParent(scenery.transform);
             tree.transform.position = Center(angle) +
                 Normal(angle) * side * (RoadHalfWidth + 7f + i % 3);
@@ -621,10 +643,10 @@ public static class PlayableRaceBootstrap
                     Quaternion.Euler(18f, 0f, 0f), frond % 2 == 0 ? foliage : teal);
             }
         }
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 7; i++)
         {
-            float angle = Angle(i, 8) + 0.18f;
-            GameObject flag = new GameObject("Corner Flag " + i.ToString("00"));
+            float angle = Angle(54 + i, 64);
+            GameObject flag = new GameObject("Ride Exit Flag " + i.ToString("00"));
             flag.transform.SetParent(scenery.transform);
             flag.transform.position = Center(angle) +
                 Normal(angle) * (RoadHalfWidth + 1.7f);
@@ -643,7 +665,7 @@ public static class PlayableRaceBootstrap
     private static void BuildReferenceSections()
     {
         GameObject root = new GameObject("Reptar Raceway Reference Sections");
-        Material sea = MaterialAsset("Coastal Sea", new Color(0.05f, 0.39f, 0.68f));
+        Material sea = MaterialAsset("Coastal Sea", new Color(0.03f, 0.25f, 0.58f));
         Material island = MaterialAsset("Distant Island", new Color(0.21f, 0.55f, 0.32f));
         Material cliff = MaterialAsset("Ochre Cliff", new Color(0.58f, 0.33f, 0.17f));
         Material cliffLight = MaterialAsset("Cliff Highlight", new Color(0.73f, 0.46f, 0.24f));
@@ -676,14 +698,15 @@ public static class PlayableRaceBootstrap
                 Quaternion.identity, island);
         }
         BuildCoastalWater(root.transform, sea);
+        BuildFairgroundGround(root.transform, park);
         BuildFlyingReptar(root.transform, warmOrange, cliff, cream: yellow,
             dark: stoneDark);
 
         // A cliff and tower occupy the landward edge of the coastal opening.
-        for (int i = 1; i <= 19; i++)
+        for (int i = 1; i <= 21; i++)
         {
             float angle = Angle(i, 64);
-            float height = 8f + (i * 7 % 5);
+            float height = 14f + (i * 7 % 5) * 1.5f;
             GameObject segment = new GameObject("Coastal Cliff " + i.ToString("00"));
             segment.transform.SetParent(root.transform);
             segment.transform.position = Center(angle) + Normal(angle) *
@@ -696,25 +719,41 @@ public static class PlayableRaceBootstrap
             AddVisual(PrimitiveType.Cube, "Grass Lip", segment.transform,
                 new Vector3(0f, height + 0.05f, 0f),
                 new Vector3(12.2f, 0.45f, 9.2f), Quaternion.identity, park);
+            for (int band = 1; band <= 2; band++)
+                AddVisual(PrimitiveType.Cube, "Layered Cliff Strata", segment.transform,
+                    new Vector3(-6.02f, height * band / 3f, 0f),
+                    new Vector3(0.13f, 0.16f, 8.7f),
+                    Quaternion.Euler(0f, 0f, i % 2 == 0 ? 4f : -4f),
+                    i % 2 == 0 ? cliffLight : cliff);
+            AddVisual(PrimitiveType.Cube, "Uneven Grass Crest", segment.transform,
+                new Vector3(-2f, height + 0.5f, i % 2 == 0 ? -2f : 2f),
+                new Vector3(8f, 0.8f, 4.8f), Quaternion.identity, park);
         }
         float towerAngle = Angle(14, 64);
-        GameObject tower = new GameObject("Coastal Stone Tower");
+        GameObject tower = new GameObject("Castle Gap Left Of Cliff");
         tower.transform.SetParent(root.transform);
-        tower.transform.position = Center(towerAngle) + Normal(towerAngle) *
-            (RoadHalfWidth + 14f);
-        AddVisual(PrimitiveType.Cylinder, "Tower Shaft", tower.transform,
-            new Vector3(0f, 10f, 0f), new Vector3(7f, 10f, 7f),
+        tower.transform.position = Center(towerAngle) - Normal(towerAngle) *
+            (RoadHalfWidth + 12f);
+        tower.transform.rotation = Quaternion.LookRotation(Tangent(towerAngle));
+        AddVisual(PrimitiveType.Cube, "Castle Main Wall", tower.transform,
+            new Vector3(0f, 7.2f, 0f), new Vector3(8.8f, 14.4f, 12f),
             Quaternion.identity, stone);
-        AddVisual(PrimitiveType.Cylinder, "Tower Roof", tower.transform,
-            new Vector3(0f, 20.2f, 0f), new Vector3(8f, 1f, 8f),
+        AddVisual(PrimitiveType.Cube, "Dark Doorway Facing Track", tower.transform,
+            new Vector3(4.46f, 3.6f, 0f), new Vector3(0.16f, 7.2f, 3.1f),
             Quaternion.identity, stoneDark);
-        for (int i = 0; i < 8; i++)
+        for (int side = -1; side <= 1; side += 2)
         {
-            float a = i * Mathf.PI * 2f / 8f;
-            AddVisual(PrimitiveType.Cube, "Battlement", tower.transform,
-                new Vector3(Mathf.Cos(a) * 3.8f, 21.8f, Mathf.Sin(a) * 3.8f),
-                new Vector3(1.3f, 2.1f, 1.3f),
-                Quaternion.Euler(0f, i * 45f, 0f), stone);
+            AddVisual(PrimitiveType.Cylinder, "Gray Castle Turret", tower.transform,
+                new Vector3(0f, 12.2f, side * 6.2f),
+                new Vector3(3.5f, 12.2f, 3.5f), Quaternion.identity, stone);
+            AddVisual(PrimitiveType.Cylinder, "Dark Castle Spire", tower.transform,
+                new Vector3(0f, 25.8f, side * 6.2f),
+                new Vector3(3.8f, 3.6f, 3.8f), Quaternion.identity, stoneDark);
+            for (int slit = 0; slit < 2; slit++)
+                AddVisual(PrimitiveType.Cube, "Turret Window", tower.transform,
+                    new Vector3(3.58f, 10f + slit * 5f, side * 6.2f),
+                    new Vector3(0.11f, 1.8f, 0.9f),
+                    Quaternion.identity, stoneDark);
         }
 
         // The PS1 lap passes through a low, dark green stone tunnel.
@@ -734,17 +773,38 @@ public static class PlayableRaceBootstrap
                 new Vector3(0f, 7.4f, 0f),
                 new Vector3(RoadHalfWidth * 2f + 8f, 2f, 8.5f),
                 Quaternion.identity, i % 4 == 0 ? tunnelLight : tunnel);
+            if (i % 3 == 0)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                    AddVisual(PrimitiveType.Cube, "Brown Green Portal Post", bay.transform,
+                        new Vector3(side * (RoadHalfWidth + 0.8f), 3.7f, -3.9f),
+                        new Vector3(1.6f, 7.4f, 1.5f),
+                        Quaternion.identity, i == 0 ? tunnelLight : cliff);
+                AddVisual(PrimitiveType.Cube, "Heavy Overhead Beam", bay.transform,
+                    new Vector3(0f, 7.1f, -3.9f),
+                    new Vector3(RoadHalfWidth * 2f + 3.2f, 1.1f, 1.7f),
+                    Quaternion.identity, cliff);
+            }
             for (int side = -1; side <= 1; side += 2)
             {
                 AddVisual(PrimitiveType.Sphere, "Mossy Tunnel Boulder", bay.transform,
                     new Vector3(side * (RoadHalfWidth + 1.55f), 0.78f,
                         i % 2 == 0 ? 2.3f : -2.3f),
-                    new Vector3(2.1f, 1.65f, 2.2f), Quaternion.identity,
+                    new Vector3(2.1f, 1.65f, 5.2f), Quaternion.identity,
                     i % 2 == 0 ? tunnelLight : tunnel);
                 AddVisual(PrimitiveType.Cube, "Layered Green Rock", bay.transform,
                     new Vector3(side * (RoadHalfWidth + 1.8f), 4.8f, 0f),
                     new Vector3(0.18f, 0.28f, 7.8f), Quaternion.identity,
                     tunnelLight);
+            }
+            if (i == 4 || i == 8)
+            {
+                AddVisual(PrimitiveType.Cube, "Ochre Inset Chest", bay.transform,
+                    new Vector3(RoadHalfWidth - 0.4f, 1.1f, 0f),
+                    new Vector3(1.2f, 1.8f, 2.4f), Quaternion.identity, cliff);
+                AddVisual(PrimitiveType.Cube, "Chest Lid", bay.transform,
+                    new Vector3(RoadHalfWidth - 0.4f, 2.05f, 0f),
+                    new Vector3(1.3f, 0.3f, 2.6f), Quaternion.identity, cliffLight);
             }
             if (i % 3 == 1)
             {
@@ -757,46 +817,41 @@ public static class PlayableRaceBootstrap
             }
         }
 
-        // Grassy fairground and tall ride supports occupy the late lap.
-        for (int i = 34; i <= 55; i++)
-        {
-            float angle = Angle(i, 64);
-            GameObject grass = new GameObject("Park Verge " + i.ToString("00"));
-            grass.transform.SetParent(root.transform);
-            grass.transform.position = Center(angle);
-            grass.transform.rotation = Quaternion.LookRotation(Tangent(angle));
-            for (int side = -1; side <= 1; side += 2)
-                AddVisual(PrimitiveType.Cube, "Grass Verge", grass.transform,
-                    new Vector3(side * (RoadHalfWidth + 12f), -0.02f, 0f),
-                    new Vector3(23f, 0.08f, 9f), Quaternion.identity, park);
-        }
+        // The broad green apron is one terrain mesh so the course no longer
+        // reads as a painted green road with strip-shaped verges.
         float rideAngle = Angle(49, 64);
-        GameObject ride = new GameObject("Tall Fairground Ride");
+        GameObject ride = new GameObject("Purple Ride Supports Over Grass");
         ride.transform.SetParent(root.transform);
-        ride.transform.position = Center(rideAngle) + Normal(rideAngle) *
-            (RoadHalfWidth + 17f);
+        ride.transform.position = Center(rideAngle);
         ride.transform.rotation = Quaternion.LookRotation(Tangent(rideAngle));
         for (int side = -1; side <= 1; side += 2)
-            AddVisual(PrimitiveType.Cube, "Ride Support", ride.transform,
-                new Vector3(side * 5f, 10f, 0f),
-                new Vector3(1.8f, 21f, 2f),
-                Quaternion.Euler(0f, 0f, side * 14f), ridePink);
+        {
+            AddVisual(PrimitiveType.Cube, "Tall Tapered Purple Tower", ride.transform,
+                new Vector3(side * (RoadHalfWidth + 4.8f), 12.5f, 0f),
+                new Vector3(5.2f, 25f, 5.5f),
+                Quaternion.Euler(0f, 0f, side * -4f), ridePurple);
+            AddVisual(PrimitiveType.Cube, "Magenta Tower Face", ride.transform,
+                new Vector3(side * (RoadHalfWidth + 4.8f), 12.5f, -2.82f),
+                new Vector3(4.4f, 23.7f, 0.12f),
+                Quaternion.Euler(0f, 0f, side * -4f), ridePink);
+        }
         AddVisual(PrimitiveType.Cylinder, "Ride Hub", ride.transform,
-            new Vector3(0f, 19.8f, 0f), new Vector3(5f, 1.6f, 5f),
+            new Vector3(0f, 25.6f, 0f), new Vector3(4f, 1.1f, 4f),
             Quaternion.Euler(90f, 0f, 0f), ridePurple);
         AddVisual(PrimitiveType.Cube, "Ride Crossbeam", ride.transform,
-            new Vector3(0f, 17.8f, 0f), new Vector3(13f, 0.9f, 1f),
+            new Vector3(0f, 24.3f, 0f),
+            new Vector3(RoadHalfWidth * 2f + 10f, 1.2f, 1.5f),
             Quaternion.identity, yellow);
         BuildGiantReptarLegs(root.transform, park, tunnelLight, yellow);
         BuildPirateShipSwing(root.transform, rideRed, rideGreen, yellow, stoneDark);
 
-        for (int i = 35; i < 49; i++)
+        for (int i = 35; i < 46; i++)
         {
             float angle = Angle(i, 64);
             GameObject fence = new GameObject("Fairground Fence " + i.ToString("00"));
             fence.transform.SetParent(root.transform);
-            fence.transform.position = Center(angle) - Normal(angle) *
-                (RoadHalfWidth + 12f);
+            fence.transform.position = Center(angle) + Normal(angle) *
+                (RoadHalfWidth + 18f);
             fence.transform.rotation = Quaternion.LookRotation(Tangent(angle));
             AddVisual(PrimitiveType.Cube, "Brown Fence", fence.transform,
                 new Vector3(0f, 2.1f, 0f), new Vector3(0.35f, 4.2f, 8f),
@@ -807,9 +862,10 @@ public static class PlayableRaceBootstrap
         }
 
         // The recording shows repeating blue/yellow chevrons along the coast.
-        for (int i = 0; i < 18; i++)
+        for (int i = 0; i < 19; i++)
         {
-            float angle = Angle(i + 1, 64);
+            float angle = i < 11 ? Angle(i + 1, 64) :
+                Angle(52 + i - 11, 64);
             GameObject sign = new GameObject("Coastal Chevron " + i.ToString("00"));
             sign.transform.SetParent(root.transform);
             sign.transform.position = Center(angle) - Normal(angle) *
@@ -841,6 +897,48 @@ public static class PlayableRaceBootstrap
         }
     }
 
+    private static void BuildFairgroundGround(Transform parent, Material grass)
+    {
+        // The source shows open grass between the Reptar legs and rides, with
+        // no painted lane or narrow strip of road. Fill the whole apron while
+        // retaining the broad road collider for driving and checkpoints.
+        GameObject terrain = new GameObject("Open Fairground Grass");
+        terrain.transform.SetParent(parent);
+        var vertices = new List<Vector3>();
+        var triangles = new List<int>();
+        for (int i = 36; i <= 60; i++)
+        {
+            float angle = Angle(i, 64);
+            Vector3 center = Center(angle) + Vector3.up * 0.018f;
+            Vector3 normal = Normal(angle);
+            vertices.Add(center - normal * 55f);
+            vertices.Add(center + normal * 55f);
+            if (i == 60) continue;
+            int v = (i - 36) * 2;
+            triangles.Add(v);
+            triangles.Add(v + 2);
+            triangles.Add(v + 1);
+            triangles.Add(v + 1);
+            triangles.Add(v + 2);
+            triangles.Add(v + 3);
+        }
+        Mesh mesh = new Mesh { name = "Fairground Ground Mesh" };
+        mesh.SetVertices(vertices);
+        mesh.SetTriangles(triangles, 0);
+        mesh.RecalculateNormals();
+        string path = GeneratedFolder + "/FairgroundGround.asset";
+        Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (existing != null)
+        {
+            EditorUtility.CopySerialized(mesh, existing);
+            UnityEngine.Object.DestroyImmediate(mesh);
+            mesh = existing;
+        }
+        else AssetDatabase.CreateAsset(mesh, path);
+        terrain.AddComponent<MeshFilter>().sharedMesh = mesh;
+        terrain.AddComponent<MeshRenderer>().sharedMaterial = grass;
+    }
+
     private static void BuildCoastalWater(Transform parent, Material sea)
     {
         // The broad sand plane hid the water in the phone screenshot. This
@@ -852,7 +950,9 @@ public static class PlayableRaceBootstrap
         for (int section = 0; section < 2; section++)
         {
             int first = section == 0 ? 0 : 56;
-            int last = section == 0 ? 15 : 64;
+            // The castle at 14/64 sits on sand; stop the near-shore water
+            // before its base while the distant sea remains on the horizon.
+            int last = section == 0 ? 12 : 64;
             int start = vertices.Count;
             for (int i = first; i <= last; i++)
             {
@@ -967,22 +1067,22 @@ public static class PlayableRaceBootstrap
         float angle = Angle(55, 64);
         GameObject ride = new GameObject("Red Pirate Ship Swing");
         ride.transform.SetParent(parent);
-        ride.transform.position = Center(angle) - Normal(angle) *
-            (RoadHalfWidth + 19f);
+        ride.transform.position = Center(angle);
         ride.transform.rotation = Quaternion.LookRotation(Tangent(angle));
         for (int side = -1; side <= 1; side += 2)
         {
             AddVisual(PrimitiveType.Cube, "Angled Red Support", ride.transform,
-                new Vector3(side * 5.5f, 9.5f, 0f),
+                new Vector3(side * (RoadHalfWidth + 3.8f), 10.5f, 0f),
                 new Vector3(1.3f, 20f, 1.6f),
                 Quaternion.Euler(0f, 0f, side * -18f), red);
             AddVisual(PrimitiveType.Cube, "Swing Cable", ride.transform,
-                new Vector3(side * 4.3f, 12.8f, 0f),
+                new Vector3(side * 4.3f, 14.2f, 0f),
                 new Vector3(0.22f, 9f, 0.22f),
                 Quaternion.Euler(0f, 0f, side * 5f), dark);
         }
         AddVisual(PrimitiveType.Cube, "Top Ride Beam", ride.transform,
-            new Vector3(0f, 19f, 0f), new Vector3(15f, 1.1f, 2f),
+            new Vector3(0f, 20f, 0f),
+            new Vector3(RoadHalfWidth * 2f + 10f, 1.1f, 2f),
             Quaternion.identity, red);
         AddVisual(PrimitiveType.Cube, "Suspended Green Hull", ride.transform,
             new Vector3(0f, 8.3f, 0f), new Vector3(12f, 2.1f, 4.4f),

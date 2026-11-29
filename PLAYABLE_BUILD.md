@@ -45,3 +45,16 @@ The next source milestone adds visual kart animation (wheel spin and turn, drive
 For the next device test, select at least two different racers, drive one complete three-lap race, hold and release **LOOK BACK**, collect boxes from separate rows, fire each available attack, and confirm that shielded targets show **BLOCKED** while unshielded hits show **HIT**. Check that the tunnel, green Reptar legs, amusement rides, and coastal water are visible in order. Report any traffic jams, camera clipping, or unreachable pickups with a screenshot or short recording.
 
 **App Store counterpart note:** the public build needs original racer animation, course landmarks, package artwork, item fiction, icon shapes, names, and audio. The animation controller, item state logic, rank-aware distribution, rows of pickups, camera control, and compact HUD are reusable after an original art and balance pass.
+
+## Source prepared after the first integrated phone test
+
+The 2026-11-28 iPhone test of commit `42a0480` reported no gameplay issues. The next source revision now includes:
+
+- A separate **▼ FIRE BACK** button beneath the paired left/right steering arrows. Hold it first, then tap **ITEM** to fire Coconut or Bubble backward. LOOK BACK remains a separate camera button; Powder already drops behind the kart, Jellyfish stays forward-targeted, and Shield stays self-targeted. The PS1 manual describes Coconut and Bubble as forward-fired, so rear fire is a requested prototype addition rather than verified original behavior.
+- Larger exhaust flares, side streaks, kart pitch/lift, and driver lean tied to actual reserve or track-pad boost. Subtle speed-sensitive kart/driver vibration adds running motion without moving physics or camera.
+- Different driver gestures and release effects for Coconut, Bubble, Jellyfish, Powder, and Shield, including a rear-facing gesture for backward Coconut/Bubble shots. The visual cue begins when the item spawns. Item-specific audio remains for a later pass.
+- A PS1-reference course revision: broader open sand and grass, no center dashes, a gray twin-spired castle by the ochre cliff, more enclosed dark green tunnel, giant legs, purple ride supports, red pirate ship, and revised coast boundaries. Checkpoints now cover the wider drivable apron. The precise overhead route remains unverified by the low-resolution chase-camera footage.
+
+The Unity runtime and editor C# assemblies compile with Unity 6000.3.7f1 Roslyn. This session's sandbox cannot start Unity's licensing client, so the scene/export and iPhone test are still pending. Run `./build_playable.command` from a normal Terminal to generate the scene, export Xcode, and commit/push the playable revision. Then test the new button with Coconut and Bubble, drive a full three-lap race using the open grass, and check boost/firing/running motion and the castle-to-tunnel-to-rides sequence.
+
+**App Store counterpart note:** rear-aim controls and animation systems can carry over. Replace every licensed item identity, racer likeness, course landmark, and associated art/audio for a public counterpart.

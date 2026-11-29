@@ -15,6 +15,7 @@ public sealed class MobileKartInput : MonoBehaviour
     private float brake;
     private bool boostHeld;
     private bool itemWasHeld;
+    private bool rearFireWasHeld;
     private GUIStyle buttonStyle;
 
     // Exposed to the development HUD so a device screenshot shows whether
@@ -25,6 +26,7 @@ public sealed class MobileKartInput : MonoBehaviour
     public int TouchCount { get; private set; }
     public bool RaceAllowsDrive => RaceDirector == null || RaceDirector.RaceActive;
     public bool LookBehindHeld { get; private set; }
+    public bool RearFireHeld { get; private set; }
 
     private void Awake()
     {
@@ -40,13 +42,16 @@ public sealed class MobileKartInput : MonoBehaviour
     {
         if (CameraRig == null && Camera.main != null)
             CameraRig = Camera.main.GetComponent<FollowKartCamera>();
-        Rect left = ControlRect(0.03f, 0.75f, 0.11f, 0.19f);
-        Rect right = ControlRect(0.16f, 0.75f, 0.11f, 0.19f);
+        Rect left = ControlRect(0.03f, 0.72f, 0.12f, 0.12f);
+        Rect right = ControlRect(0.16f, 0.72f, 0.12f, 0.12f);
+        // This is an item-direction modifier, not reverse throttle or camera.
+        // It sits directly beneath the paired steering arrows.
+        Rect rearFireButton = ControlRect(0.03f, 0.86f, 0.25f, 0.09f);
         Rect brakeButton = ControlRect(0.68f, 0.75f, 0.17f, 0.19f);
         Rect itemButton = ControlRect(0.55f, 0.75f, 0.11f, 0.19f);
         Rect boostButton = ControlRect(0.87f, 0.75f, 0.11f, 0.19f);
         // LOOK BACK sits above steering, clear of the road apex and top HUD.
-        Rect lookButton = ControlRect(0.03f, 0.63f, 0.17f, 0.09f);
+        Rect lookButton = ControlRect(0.03f, 0.60f, 0.17f, 0.09f);
 
         // Steering reads current touches directly. IMGUI's mouse-style repeat
         // control can remain held after fingers swap during multi-touch play.
@@ -56,6 +61,7 @@ public sealed class MobileKartInput : MonoBehaviour
         bool boostDown = Input.GetKey(KeyCode.Space);
         bool itemDown = Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.Q);
         bool lookDown = Input.GetKey(KeyCode.R);
+        bool rearFireDown = Input.GetKey(KeyCode.F);
 
         TouchCount = Input.touchCount;
         for (int i = 0; i < Input.touchCount; i++)
@@ -69,6 +75,7 @@ public sealed class MobileKartInput : MonoBehaviour
             boostDown |= boostButton.Contains(point);
             itemDown |= itemButton.Contains(point);
             lookDown |= lookButton.Contains(point);
+            rearFireDown |= rearFireButton.Contains(point);
         }
 
         // Unity can synthesize mouse state from iOS touches. Keep the mouse
@@ -83,6 +90,7 @@ public sealed class MobileKartInput : MonoBehaviour
             boostDown |= boostButton.Contains(point);
             itemDown |= itemButton.Contains(point);
             lookDown |= lookButton.Contains(point);
+            rearFireDown |= rearFireButton.Contains(point);
         }
 #endif
 
@@ -91,16 +99,22 @@ public sealed class MobileKartInput : MonoBehaviour
         throttle = RaceAllowsDrive && !brakeDown ? 1f : 0f;
         boostHeld = boostDown;
         LookBehindHeld = lookDown && RaceAllowsDrive && Time.timeScale > 0f;
+        RearFireHeld = rearFireDown && RaceAllowsDrive && Time.timeScale > 0f;
         if (CameraRig != null) CameraRig.LookBehind = LookBehindHeld;
         if (itemDown && !itemWasHeld && Time.timeScale > 0f && ItemHolder != null &&
             (RaceDirector == null || RaceDirector.RaceActive))
-            ItemHolder.UseHeldItem();
+            // Requiring the arrow to be held on the preceding frame means
+            // tapping ITEM first never retroactively changes its direction.
+            ItemHolder.UseHeldItem(RearFireHeld && rearFireWasHeld);
         itemWasHeld = itemDown;
+        rearFireWasHeld = RearFireHeld;
     }
 
     private void OnDisable()
     {
         LookBehindHeld = false;
+        RearFireHeld = false;
+        rearFireWasHeld = false;
         if (CameraRig != null) CameraRig.LookBehind = false;
     }
 
@@ -130,10 +144,21 @@ public sealed class MobileKartInput : MonoBehaviour
         }
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.037f));
         // Passive drawing keeps iOS touch polling authoritative during multi-touch.
-        GUI.Box(ControlRect(0.03f, 0.75f, 0.11f, 0.19f), "◀", buttonStyle);
-        GUI.Box(ControlRect(0.16f, 0.75f, 0.11f, 0.19f), "▶", buttonStyle);
+        GUI.Box(ControlRect(0.03f, 0.72f, 0.12f, 0.12f), "◀", buttonStyle);
+        GUI.Box(ControlRect(0.16f, 0.72f, 0.12f, 0.12f), "▶", buttonStyle);
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.025f));
-        GUI.Box(ControlRect(0.03f, 0.63f, 0.17f, 0.09f), "LOOK BACK", buttonStyle);
+        GUI.Box(ControlRect(0.03f, 0.60f, 0.17f, 0.09f), "LOOK BACK", buttonStyle);
+        if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
+        {
+            Color previousColor = GUI.color;
+            bool canAimBackward = ItemHolder != null &&
+                (ItemHolder.HeldItem == HeldItemKind.Coconut ||
+                 ItemHolder.HeldItem == HeldItemKind.Bubble);
+            GUI.color = !canAimBackward ? new Color(0.48f, 0.48f, 0.48f) :
+                RearFireHeld ? new Color(0.55f, 0.9f, 1f) : previousColor;
+            GUI.Box(ControlRect(0.03f, 0.86f, 0.25f, 0.09f), "▼  FIRE BACK", buttonStyle);
+            GUI.color = previousColor;
+        }
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.035f));
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
             GUI.Box(ControlRect(0.55f, 0.75f, 0.11f, 0.19f), "ITEM", buttonStyle);

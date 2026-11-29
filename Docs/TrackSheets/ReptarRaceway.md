@@ -28,6 +28,21 @@ The race begins at approximately 03:07 in `videoplayback.mp4`. The HUD reports a
 
 The track is an open, broad racing area in several places, especially by the tower and rides. The video does **not** establish a precise overhead spline, lane width, legal path boundary, exact pickup coordinates, or a shortcut. Do not claim the present route geometry is a PS1 copy until a top-down trace or side-by-side lap comparison supports it.
 
+### Frame-by-frame course correction, 2026-11-28
+
+I sampled the local 502×360 PS1 video once per second over the first lap (about 03:07–03:49 in the file). The in-game clock is easier to compare across footage, so the cues below use that clock. The chase camera and wide off-road racing areas prevent a measured overhead map; left/right calls are only made where successive frames show a clear landmark change.
+
+| Clock | High-confidence visual and route cue | Geometry implication for the HD build |
+|---|---|---|
+| 00:00–00:05 | The checker line crosses **open tan sand**. Saturated blue sea, green islands, white cloud shapes, a palm, and blue/yellow chevrons are on the left. Ochre cliff fills the right. A large orange flying dinosaur/ride crosses overhead. The gift-box row spans three lateral positions around 00:04. | Wide coastal sand with a sea-side rail only; no center dashes or continuous cliff-side rail. Sea edge sweeps away toward an opening. |
+| 00:05–00:14 | A gray twin-spired castle/tower with a tall dark door grows ahead. At about 00:11–00:12 the tower is close on the right of the view, while by 00:14 it is left of the kart. Ochre cliff remains on the right and the sea is still visible left. The kart passes through the gap between castle and cliff. | Broad sandy apron before a tighter castle/cliff gap; castle belongs on the **left of the tunnel approach**, cliff on the right. Give the tower a dark inset door and spires, not merely a flat pillar. |
+| 00:14–00:21 | The kart turns **right** into a green-framed tunnel beside the cliff, not through the gray castle door. Inside: dark mottled green floor, rounded green banks along the walls, brown/green trim beams, pale hanging lamps, and large orange-brown inset forms. Cyan faceted diamonds make a longitudinal line, mostly toward the center-left of the driver's view. Bright exit appears to the right by 00:20–00:21. | Make a clearly enclosed, multi-second interval with dark but readable material contrast; place the pickups along its length. Exit turns right onto sand. |
+| 00:21–00:27 | Short sandy incline leaves the tunnel with a tall dark wall on the left. A pointed-top brown fence follows the grassy outside edge. Three gold/red gift boxes span the route around 00:23. Huge green legs straddle the route near 00:25, with four pale lavender/white claws on each foot. | Transition from sand to broad grass. Put the feet above/around the route, not a small single figure beside it. Fence and legs are more legible than a painted road edge. |
+| 00:27–00:34 | Open green fairground, tan hut, square yellow wall lamp, star sign, and tall tapered purple/magenta ride supports. The kart passes between supports toward visible sea; grass has no obvious road paving or lane marks. | Widen the drivable grass and break any continuous wall/road-strip silhouette. Keep supports far enough apart for six racers and place the purple landmark before the pirate ship. |
+| 00:34–00:40 | Red pirate-ship swing sits ahead with two red A-frame supports and a suspended green/red hull. Blue/yellow chevrons curve around the left of its base. Sea is behind it. The kart threads the supports; then a red flag and palm appear on the left and a brown pillar on the right. | Large pirate-ship silhouette and a local chevron corner, followed by an open coastal return to the checker line. |
+
+The most important mismatch in the 19:49 iPhone screenshot is the road treatment: the prototype reads as a narrow, pale, continuously walled road with white dashed centerlines. PS1 footage reads as a broad open sandy/grass course. Continuous barriers should be replaced by **section-specific** chevrons at the sea drop and ride corners; cliff, castle, tunnel, fence, and ride structures define the other boundaries. The HD build should preserve the PS1 section palette (deep blue water, ochre cliff, gray castle, dark teal tunnel, green grass, purple supports, red pirate ship) while using cleaner geometry and lighting. These are visual corrections, not claims of exact PS1 measurements.
+
 ### HD implementation guidance from the trace
 
 1. Preserve the visible order: coastal start → cliff/tower → green tunnel → fenced grass and giant feet → purple ride → red pirate-ship swing → coastal flags/finish. This order is more reliable than inferred turn direction.
@@ -36,12 +51,11 @@ The track is an open, broad racing area in several places, especially by the tow
 4. Place a large green dinosaur's **two feet around the road** in the grassy corridor. A separate flying orange dinosaur/ride prop belongs over the coastal start. The existing single figure at the fairground should not serve as both landmarks.
 5. Build the tall purple tower and red swinging ship as separate readable silhouettes, with the latter near the turn back toward the ocean. Use the PS1 framing and colors as reference, but model them with crisp geometry and lighting for iPhone resolution.
 
-## Next reference capture for the faithful course
+## Remaining reference work for the faithful course
 
-1. Extract dense stills from one complete lap of the local video and record every corner, road transition, branch, and pickup with source timestamps.
-2. Cross-check the observations against the second PS1 walkthrough beginning at 01:52. Mark disagreement or obscured sections as unresolved.
-3. Build a measured route map from the observed turn order, replace the provisional spline, and verify one iPhone lap side by side with the footage.
-4. For a six-racer prototype selection, the PS1 manual confirms a larger roster: Tommy, Angelica, Eliza, Darwin, SpongeBob, Patrick, Stimpy, Ickis, Daggett and Norbert together, Arnold, Helga, and the Mystery Rider. The manual provides names, not sufficient front/side/back artwork or exact kart dimensions. [PS1 character footage](https://www.youtube.com/watch?v=QN6Vm0TR12Q) gives additional reference intervals (Tommy at 00:00, Angelica at 02:19, SpongeBob at 25:28), but frame capture is still needed before drawing faithful kart and driver views.
+1. Cross-check the second-by-second local trace against the second PS1 walkthrough beginning at 01:52. Mark disagreement or obscured sections as unresolved.
+2. Build a measured route map if overhead or repeatable steering footage becomes available; replace the provisional spline and verify one iPhone lap side by side with the PS1 footage.
+3. For a six-racer prototype selection, the PS1 manual confirms a larger roster: Tommy, Angelica, Eliza, Darwin, SpongeBob, Patrick, Stimpy, Ickis, Daggett and Norbert together, Arnold, Helga, and the Mystery Rider. The manual provides names, not sufficient front/side/back artwork or exact kart dimensions. [PS1 character footage](https://www.youtube.com/watch?v=QN6Vm0TR12Q) gives additional reference intervals (Tommy at 00:00, Angelica at 02:19, SpongeBob at 25:28), but frame capture is still needed before drawing faithful kart and driver views.
 
 ## Current implementation
 
