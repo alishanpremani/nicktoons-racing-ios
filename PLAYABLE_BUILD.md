@@ -98,3 +98,17 @@ For QA, the free-race track carousel currently exposes all four courses even bef
 **Next phone test:** Start Cup 1 on Easy, finish one race, verify that the six points rows sum to 26 and the player's row matches the race result. Tap **NEXT RACE**, confirm the new course loads, then use **HOME** mid-race and **RESUME CUP 1** to check saved progress. Inspect jump/slide, held rear hazards, and both new tracks during the same run.
 
 **App Store counterpart note:** the four Nicktoons course identities, route likenesses, racer likenesses, Cup name, and any themed awards need original replacements. The saved points table, difficulty thresholds, race transition code, and local progress system can be reused after balance and rights review.
+
+## Trashcan release and wrong-way warning
+
+The first four-track iPhone test found that a held Trashcan preview could vanish on finger-up while Trashcan remained in the item slot. Item release is now processed before race-state cancellation. Once a rear hazard preview has started, finger-up places it and consumes the item even if the finish gate changes race state on that frame. Pausing still cancels the preview and retains the item. The HUD briefly names a placed hazard, so a screenshot can confirm the release event. Verify Trashcan, Powder, and Goooze in the next phone run: hold ITEM to show the rear preview, release to leave a stationary hazard, and confirm ITEM becomes empty.
+
+The HUD now shows **WRONG WAY** after the player travels against the local checkpoint direction for more than 1.35 seconds above 3 m/s. It clears after the player resumes the course direction. A brief spin, low-speed turn, or collision recovery should not trigger the warning.
+
+**App Store counterpart note:** use original trap identities and art in the public game. The input release logic and direction warning can carry over, with public UI styling and course calibration.
+
+## Compact touch controls
+
+ITEM, BRAKE/REVERSE, and BOOST now use smaller right-side hit areas with newly generated diamond, brake-bar, and chevron icons. The game generates these icons locally rather than importing PS1 artwork. ITEM tracks the finger that pressed it: sliding off the control or using another finger does not end a held rear hazard; finger-up places it. A touch cancellation also places it while the race is live, so iOS gesture changes do not silently retain the item. Pausing cancels the preview. Every driving control glows yellow while held. Menu, pause, and result buttons use the same yellow pressed state.
+
+**App Store counterpart note:** the procedural control icon concepts and input feedback can be reused, with a fresh visual treatment matched to the original public game.

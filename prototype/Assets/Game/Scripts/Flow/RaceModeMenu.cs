@@ -174,6 +174,7 @@ public sealed class RaceModeMenu : MonoBehaviour
             fontStyle = FontStyle.Bold
         };
         buttonStyle.normal.textColor = Color.white;
+        PressedButtonTheme.Apply(buttonStyle);
         detailStyle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,

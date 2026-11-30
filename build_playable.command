@@ -40,7 +40,7 @@ if git -C "$SCRIPT_DIR" diff --cached --quiet; then
     prototype/Assets/Editor prototype/Assets/Scenes prototype/Assets/Game \
     prototype/Assets/Game.meta prototype/Packages prototype/ProjectSettings
   if ! git -C "$SCRIPT_DIR" diff --cached --quiet; then
-    git -C "$SCRIPT_DIR" commit -m "Add Cup 1 tracks, progression, jump, and held hazards"
+    git -C "$SCRIPT_DIR" commit -m "Fix rear hazard release and add wrong-way warning"
     if ! git -C "$SCRIPT_DIR" push origin main; then
       print -u2 "The local commit succeeded, but GitHub push did not. The race build is unaffected."
     fi

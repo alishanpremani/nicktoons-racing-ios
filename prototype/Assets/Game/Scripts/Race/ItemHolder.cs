@@ -63,7 +63,7 @@ public sealed class ItemHolder : MonoBehaviour
     private void Update()
     {
         if (pendingRearItem != HeldItemKind.None &&
-            (!CanUseItem() || HeldItem != pendingRearItem))
+            (Time.timeScale <= 0f || !isActiveAndEnabled || HeldItem != pendingRearItem))
             CancelItemUse();
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
@@ -135,12 +135,14 @@ public sealed class ItemHolder : MonoBehaviour
     public void EndItemUse()
     {
         if (pendingRearItem == HeldItemKind.None) return;
-        if (!CanUseItem() || HeldItem != pendingRearItem)
+        // A lap finish can change RaceActive on the same frame as finger-up.
+        // A trap already being dragged should still be placed on that release.
+        if (Time.timeScale <= 0f || !isActiveAndEnabled || HeldItem != pendingRearItem)
         {
             CancelItemUse();
             return;
         }
-        UseHeldItem();
+        UseHeldItem(false, true);
     }
 
     public void CancelItemUse()
@@ -154,7 +156,12 @@ public sealed class ItemHolder : MonoBehaviour
 
     public void UseHeldItem(bool fireBackward = false)
     {
-        if (!HasItem || !CanUseItem()) return;
+        UseHeldItem(fireBackward, false);
+    }
+
+    private void UseHeldItem(bool fireBackward, bool releasePendingTrap)
+    {
+        if (!HasItem || (!releasePendingTrap && !CanUseItem())) return;
         HeldItemKind item = HeldItem;
         RearPowderHazard heldPowder = pendingRearItem == item ? pendingPowder : null;
         RearStatusHazard heldStatus = pendingRearItem == item ? pendingStatus : null;
@@ -183,6 +190,8 @@ public sealed class ItemHolder : MonoBehaviour
         {
             if (heldPowder != null) heldPowder.Place();
             else RearPowderHazard.Spawn(this);
+            LastItemResult = "POWDER PLACED";
+            LastItemResultTime = Time.time;
             return;
         }
         if (item == HeldItemKind.Bubble)
@@ -205,6 +214,8 @@ public sealed class ItemHolder : MonoBehaviour
         {
             if (heldStatus != null) heldStatus.Place();
             else RearStatusHazard.Spawn(this, item);
+            LastItemResult = item.ToString().ToUpperInvariant() + " PLACED";
+            LastItemResultTime = Time.time;
             return;
         }
         if (item == HeldItemKind.TotemMagic)

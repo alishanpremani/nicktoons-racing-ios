@@ -108,6 +108,7 @@ public sealed class RacePauseMenu : MonoBehaviour
             fontStyle = FontStyle.Bold
         };
         buttonStyle.normal.textColor = Color.white;
+        PressedButtonTheme.Apply(buttonStyle);
         titleStyle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,

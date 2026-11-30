@@ -26,6 +26,7 @@ public sealed class RaceHud : MonoBehaviour
     private RaceState previousState = RaceState.Menu;
     private float resultsEnteredAt = -100f;
     private float previousBestRace;
+    private WrongWayDetector wrongWay;
 
     private void Update()
     {
@@ -85,6 +86,9 @@ public sealed class RaceHud : MonoBehaviour
         audio.Motor = Motor;
         audio.Boost = Boost;
         audio.Item = Item;
+        wrongWay = gameObject.AddComponent<WrongWayDetector>();
+        wrongWay.Director = Director;
+        wrongWay.Player = Player;
     }
 
     private void OnGUI()
@@ -192,6 +196,17 @@ public sealed class RaceHud : MonoBehaviour
             centerStyle.fontSize = Mathf.RoundToInt(unit * 1.65f * pulse);
             GUI.Box(new Rect(safe.xMin + safe.width * 0.38f, top + safe.height * 0.28f,
                 safe.width * 0.24f, unit * 2.4f), count, centerStyle);
+        }
+        else if (Director.State == RaceState.Racing && wrongWay != null &&
+                 wrongWay.IsWrongWay)
+        {
+            Color previousColor = GUI.contentColor;
+            GUI.contentColor = new Color(1f, 0.28f, 0.23f);
+            centerStyle.fontSize = Mathf.RoundToInt(unit * 1.45f);
+            GUI.Box(new Rect(safe.xMin + safe.width * 0.28f,
+                top + safe.height * 0.27f, safe.width * 0.44f,
+                unit * 1.8f), "WRONG WAY", centerStyle);
+            GUI.contentColor = previousColor;
         }
         else if (Director.State == RaceState.Racing &&
                  (Time.time < lapNoticeUntil || Time.time < goNoticeUntil ||
@@ -376,5 +391,6 @@ public sealed class RaceHud : MonoBehaviour
             fontStyle = FontStyle.Bold
         };
         buttonStyle.normal.textColor = Color.white;
+        PressedButtonTheme.Apply(buttonStyle);
     }
 }
