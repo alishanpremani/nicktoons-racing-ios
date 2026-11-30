@@ -80,3 +80,7 @@ The Unity runtime and editor C# assemblies compile with Unity 6000.3.7f1 Roslyn,
 ## Home navigation
 
 The pause overlay offers **RESUME**, **RESTART RACE**, and **HOME**. The results screen offers **RACE AGAIN** and **HOME**. HOME restores normal game time and loads the shared main menu on Reptar Raceway, even when the player leaves Dam Prix. The selected racer remains saved; local race records remain intact. This is a navigation change and uses the same menu in the public counterpart after its branding is replaced.
+
+## Dam Prix road and boost-arrow correction
+
+The Dam Prix cave approach now uses a smoother route through its four middle control points. The original provisional bend folded the generated road mesh into pass-through triangular shapes; the revised 256-segment mesh has no inverted or degenerate quads in a geometry check. The five track boost chevrons are turned 180 degrees so their visible tips point along the driving direction on both tracks. Their trigger volumes and speed effects are unchanged. Check the cave approach and one arrow from the chase camera in the next iPhone run.

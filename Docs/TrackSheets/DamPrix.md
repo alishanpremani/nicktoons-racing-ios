@@ -21,4 +21,6 @@ Its gray asphalt start has a checkerboard and yellow center dashes. Ochre banks,
 
 On-device QA should drive a complete three-lap race, verify all checkpoint crossings, inspect whether the road stays visible through the cave, and check that scenery and barriers do not trap AI racers. Capture start, road, cave, and finish screenshots for direct comparison with the local video.
 
+After the first phone test, a tight S-bend in the provisional cave approach was found to fold the generated road strip into visible pass-through triangles. Four spline points were smoothed without changing checkpoint order or the cave/water landmark sequence. A sampled 256-segment road-mesh check now finds no inverted or degenerate quads. The on-device appearance still needs confirmation.
+
 **App Store counterpart note:** replace the Dam Prix name, recognizable Angry Beavers setting, route, props, and visual identity with an original course for a public game. The shared track builder, checkpoints, pickups, and race rules can remain.

@@ -47,9 +47,9 @@ public static class PlayableRaceBootstrap
     {
         new Vector3(-9f, 0f, -48f), new Vector3(19f, 0f, -46f),
         new Vector3(49f, 0f, -39f), new Vector3(66f, 0f, -23f),
-        new Vector3(69f, 0f, -1f), new Vector3(46f, 0f, 11f),
-        new Vector3(34f, 0f, 28f), new Vector3(51f, 0f, 44f),
-        new Vector3(26f, 0f, 58f), new Vector3(-1f, 0f, 52f),
+        new Vector3(69f, 0f, -1f), new Vector3(60f, 0f, 16f),
+        new Vector3(52f, 0f, 32f), new Vector3(40f, 0f, 48f),
+        new Vector3(20f, 0f, 60f), new Vector3(-1f, 0f, 52f),
         new Vector3(-26f, 0f, 40f), new Vector3(-46f, 0f, 47f),
         new Vector3(-66f, 0f, 28f), new Vector3(-66f, 0f, 2f),
         new Vector3(-48f, 0f, -21f), new Vector3(-27f, 0f, -35f)
@@ -1233,7 +1233,9 @@ public static class PlayableRaceBootstrap
             GameObject pad = new GameObject(isStrong ? "Strong Boost Arrow" : "Boost Arrow");
             pad.transform.SetParent(pads.transform);
             pad.transform.position = Center(angle) + Vector3.up * 0.1f;
-            pad.transform.rotation = Quaternion.LookRotation(Tangent(angle));
+            // The two diagonal bars form a chevron toward local -Z. Turn the
+            // pad around so its visible point follows the driving direction.
+            pad.transform.rotation = Quaternion.LookRotation(-Tangent(angle));
             BoxCollider trigger = pad.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
             trigger.center = new Vector3(0f, 0.4f, 0f);
