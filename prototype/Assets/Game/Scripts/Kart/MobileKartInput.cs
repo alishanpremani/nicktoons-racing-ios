@@ -24,9 +24,10 @@ public sealed class MobileKartInput : MonoBehaviour
     private bool itemHeld;
     private GUIStyle buttonStyle;
     private GUIStyle captionStyle;
-    private Texture2D itemIcon;
-    private Texture2D brakeIcon;
-    private Texture2D boostIcon;
+    private GUIStyle faceSymbolStyle;
+    private GUIStyle faceCaptionStyle;
+    private Texture2D faceCircle;
+    private Texture2D faceCirclePressed;
 
     // Exposed to the development HUD so a device screenshot shows whether
     // touch input reached the kart, independently of physics movement.
@@ -54,12 +55,11 @@ public sealed class MobileKartInput : MonoBehaviour
             CameraRig = Camera.main.GetComponent<FollowKartCamera>();
         Rect left = LeftRect();
         Rect right = RightRect();
-        // This is an item-direction modifier, not reverse throttle or camera.
-        // It sits directly beneath the paired steering arrows.
+        // This direct rear attack sits beneath the paired steering arrows.
         Rect rearFireButton = RearFireRect();
         Rect brakeButton = BrakeRect();
         Rect jumpButton = JumpRect();
-        Rect itemButton = ItemRect();
+        Rect itemButton = FireRect();
         Rect boostButton = BoostRect();
         // LOOK BACK sits above steering, clear of the road apex and top HUD.
         Rect lookButton = LookRect();
@@ -133,9 +133,9 @@ public sealed class MobileKartInput : MonoBehaviour
         jumpHeld = jumpDown && RaceAllowsDrive && Time.timeScale > 0f;
         Motor.SetJumpHeld(jumpHeld);
         LookBehindHeld = lookDown && RaceAllowsDrive && Time.timeScale > 0f;
-        RearFireHeld = rearFireDown && RaceAllowsDrive && Time.timeScale > 0f;
-        if (CameraRig != null) CameraRig.LookBehind = LookBehindHeld;
         bool canUseItem = Time.timeScale > 0f && RaceAllowsDrive && ItemHolder != null;
+        RearFireHeld = rearFireDown && canUseItem && ItemHolder.CanFireBackward;
+        if (CameraRig != null) CameraRig.LookBehind = LookBehindHeld;
         // Handle finger-up before other race-state checks. The finish gate can
         // switch RaceActive off on the same frame the player releases a trap.
         if (itemTouchCanceled && itemPressAccepted && Time.timeScale <= 0f)
@@ -156,12 +156,21 @@ public sealed class MobileKartInput : MonoBehaviour
             ItemHolder.CancelItemUse();
             itemPressAccepted = false;
         }
+        // FIRE BACK is its own action. A held rear preview is deployed now;
+        // an eligible projectile or rear hazard fires directly on press.
+        bool rearFiredThisFrame = RearFireHeld && !rearFireWasHeld;
+        if (rearFiredThisFrame)
+        {
+            ItemHolder.FireBackward();
+            itemPressAccepted = false;
+        }
         if (itemDown && !itemWasHeld && canUseItem)
         {
-            // Requiring the arrow to be held on the preceding frame means
-            // tapping ITEM first never retroactively changes its direction.
-            ItemHolder.BeginItemUse(RearFireHeld && rearFireWasHeld);
-            itemPressAccepted = true;
+            if (!rearFiredThisFrame)
+            {
+                ItemHolder.BeginItemUse();
+                itemPressAccepted = true;
+            }
             for (int i = 0; i < Input.touchCount; i++)
             {
                 Touch touch = Input.GetTouch(i);
@@ -174,7 +183,7 @@ public sealed class MobileKartInput : MonoBehaviour
             }
         }
         itemWasHeld = itemDown;
-        rearFireWasHeld = RearFireHeld;
+        rearFireWasHeld = rearFireDown;
     }
 
     private void OnDisable()
@@ -196,9 +205,8 @@ public sealed class MobileKartInput : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (itemIcon != null) Destroy(itemIcon);
-        if (brakeIcon != null) Destroy(brakeIcon);
-        if (boostIcon != null) Destroy(boostIcon);
+        if (faceCircle != null) Destroy(faceCircle);
+        if (faceCirclePressed != null) Destroy(faceCirclePressed);
     }
 
     private void FixedUpdate()
@@ -228,41 +236,46 @@ public sealed class MobileKartInput : MonoBehaviour
         DrawTextControl(LookRect(), "LOOK BACK", LookBehindHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
         {
-            DrawTextControl(RearFireRect(), "▼  FIRE BACK", RearFireHeld);
+            DrawTextControl(RearFireRect(), "▼  FIRE BACK", rearFireWasHeld,
+                (ItemHolder != null && ItemHolder.CanFireBackward) || rearFireWasHeld);
         }
-        buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.030f));
-        DrawTextControl(JumpRect(), jumpHeld ? "SLIDE" : "JUMP\nSLIDE", jumpHeld);
+        DrawFaceControl(JumpRect(), "△", "JUMP / SLIDE", jumpHeld,
+            new Color(0.50f, 0.96f, 0.63f));
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
-            DrawIconControl(ItemRect(), itemIcon, "ITEM", itemHeld);
-        DrawIconControl(BrakeRect(), brakeIcon, "BRAKE / REV", brake > 0f);
-        DrawIconControl(BoostRect(), boostIcon, "BOOST", boostHeld);
+            DrawFaceControl(FireRect(), "×", "FIRE", itemHeld,
+                new Color(0.48f, 0.77f, 1f));
+        DrawFaceControl(BrakeRect(), "□", "BRAKE / REV", brake > 0f,
+            new Color(0.95f, 0.65f, 1f));
+        DrawFaceControl(BoostRect(), "○", "BOOST", boostHeld,
+            new Color(1f, 0.58f, 0.51f));
     }
 
-    private void DrawTextControl(Rect rect, string text, bool pressed)
+    private void DrawTextControl(Rect rect, string text, bool pressed, bool enabled = true)
     {
+        Color beforeColor = GUI.color;
+        if (!enabled) GUI.color = new Color(1f, 1f, 1f, 0.38f);
         DrawControlBackground(rect, pressed);
         captionStyle.fontSize = buttonStyle.fontSize;
         Color before = GUI.contentColor;
         GUI.contentColor = pressed ? new Color(0.12f, 0.15f, 0.17f) : Color.white;
         GUI.Label(rect, text, captionStyle);
         GUI.contentColor = before;
+        GUI.color = beforeColor;
     }
 
-    private void DrawIconControl(Rect rect, Texture2D icon, string caption, bool pressed)
+    private void DrawFaceControl(Rect rect, string symbol, string caption,
+        bool pressed, Color symbolColor)
     {
-        DrawControlBackground(rect, pressed);
-        float iconSize = Mathf.Min(rect.height * 0.54f, rect.width * 0.47f);
-        Rect iconRect = new Rect(rect.center.x - iconSize * 0.5f,
-            rect.y + rect.height * 0.08f, iconSize, iconSize);
-        Color before = GUI.color;
-        GUI.color = pressed ? new Color(0.14f, 0.18f, 0.19f) : Color.white;
-        GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
-        GUI.color = before;
-        captionStyle.fontSize = Mathf.Max(13, Mathf.RoundToInt(rect.height * 0.18f));
+        GUI.DrawTexture(rect, pressed ? faceCirclePressed : faceCircle);
+        faceSymbolStyle.fontSize = Mathf.RoundToInt(rect.height * 0.47f);
+        faceCaptionStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(rect.height * 0.13f));
         Color beforeContent = GUI.contentColor;
-        GUI.contentColor = pressed ? new Color(0.12f, 0.15f, 0.17f) : Color.white;
-        GUI.Label(new Rect(rect.x + 3f, rect.yMax - rect.height * 0.33f,
-            rect.width - 6f, rect.height * 0.28f), caption, captionStyle);
+        GUI.contentColor = pressed ? new Color(0.11f, 0.13f, 0.14f) : symbolColor;
+        GUI.Label(new Rect(rect.x, rect.y + rect.height * 0.06f,
+            rect.width, rect.height * 0.65f), symbol, faceSymbolStyle);
+        GUI.contentColor = pressed ? new Color(0.11f, 0.13f, 0.14f) : Color.white;
+        GUI.Label(new Rect(rect.x + 3f, rect.y + rect.height * 0.67f,
+            rect.width - 6f, rect.height * 0.20f), caption, faceCaptionStyle);
         GUI.contentColor = beforeContent;
     }
 
@@ -293,21 +306,21 @@ public sealed class MobileKartInput : MonoBehaviour
                 fontStyle = FontStyle.Bold
             };
             captionStyle.normal.textColor = Color.white;
+            faceSymbolStyle = new GUIStyle(captionStyle);
+            faceCaptionStyle = new GUIStyle(captionStyle);
         }
-        if (itemIcon == null) itemIcon = CreateControlIcon(0);
-        if (brakeIcon == null) brakeIcon = CreateControlIcon(1);
-        if (boostIcon == null) boostIcon = CreateControlIcon(2);
+        if (faceCircle == null) faceCircle = CreateFaceCircle(false);
+        if (faceCirclePressed == null) faceCirclePressed = CreateFaceCircle(true);
     }
 
-    private static Texture2D CreateControlIcon(int kind)
+    private static Texture2D CreateFaceCircle(bool pressed)
     {
-        const int size = 64;
+        const int size = 128;
         Texture2D icon = new Texture2D(size, size, TextureFormat.RGBA32, false)
         {
             filterMode = FilterMode.Bilinear,
             wrapMode = TextureWrapMode.Clamp,
-            name = kind == 0 ? "Item Diamond Icon" :
-                kind == 1 ? "Brake Bars Icon" : "Boost Chevrons Icon"
+            name = pressed ? "Face Button Yellow Circle" : "Face Button Dark Circle"
         };
         Color[] pixels = new Color[size * size];
         for (int y = 0; y < size; y++)
@@ -315,18 +328,16 @@ public sealed class MobileKartInput : MonoBehaviour
         {
             float px = (x + 0.5f) * 2f / size - 1f;
             float py = (y + 0.5f) * 2f / size - 1f;
-            bool opaque = kind == 0
-                ? (Mathf.Abs(px) + Mathf.Abs(py) > 0.54f &&
-                   Mathf.Abs(px) + Mathf.Abs(py) < 0.76f) ||
-                   (Mathf.Abs(px) < 0.11f && Mathf.Abs(py) < 0.11f)
-                : kind == 1
-                    ? Mathf.Abs(py) < 0.62f &&
-                      ((px > -0.42f && px < -0.14f) ||
-                       (px > 0.14f && px < 0.42f))
-                    : Mathf.Abs(py) < 0.62f &&
-                      (Mathf.Abs(px - (0.18f - Mathf.Abs(py) * 0.78f)) < 0.12f ||
-                       Mathf.Abs(px - (0.70f - Mathf.Abs(py) * 0.78f)) < 0.12f);
-            pixels[y * size + x] = opaque ? Color.white : Color.clear;
+            float radius = Mathf.Sqrt(px * px + py * py);
+            float alpha = Mathf.Clamp01((0.99f - radius) * 42f);
+            bool rim = radius > 0.84f;
+            Color fill = pressed
+                ? (rim ? new Color(1f, 0.96f, 0.53f) :
+                    new Color(1f, 0.79f, 0.22f))
+                : (rim ? new Color(0.57f, 0.78f, 0.86f) :
+                    new Color(0.08f, 0.14f, 0.20f, 0.84f));
+            fill.a *= alpha;
+            pixels[y * size + x] = fill;
         }
         icon.SetPixels(pixels);
         icon.Apply(false, true);
@@ -335,12 +346,21 @@ public sealed class MobileKartInput : MonoBehaviour
 
     private static Rect LeftRect() => ControlRect(0.03f, 0.72f, 0.12f, 0.12f);
     private static Rect RightRect() => ControlRect(0.16f, 0.72f, 0.12f, 0.12f);
-    private static Rect LookRect() => ControlRect(0.03f, 0.60f, 0.17f, 0.09f);
+    private static Rect LookRect() => ControlRect(0.03f, 0.60f, 0.25f, 0.09f);
     private static Rect RearFireRect() => ControlRect(0.03f, 0.86f, 0.25f, 0.09f);
-    private static Rect JumpRect() => ControlRect(0.32f, 0.79f, 0.16f, 0.14f);
-    private static Rect ItemRect() => ControlRect(0.52f, 0.79f, 0.10f, 0.14f);
-    private static Rect BrakeRect() => ControlRect(0.65f, 0.79f, 0.14f, 0.14f);
-    private static Rect BoostRect() => ControlRect(0.82f, 0.79f, 0.13f, 0.14f);
+    private static Rect JumpRect() => FaceRect(0.79f, 0.605f);
+    private static Rect FireRect() => FaceRect(0.79f, 0.915f);
+    private static Rect BrakeRect() => FaceRect(0.70f, 0.76f);
+    private static Rect BoostRect() => FaceRect(0.88f, 0.76f);
+
+    private static Rect FaceRect(float centerX, float centerY)
+    {
+        Rect safe = Screen.safeArea;
+        float top = Screen.height - safe.yMax;
+        float side = Mathf.Min(safe.width * 0.075f, safe.height * 0.15f);
+        return new Rect(safe.xMin + safe.width * centerX - side * 0.5f,
+            top + safe.height * centerY - side * 0.5f, side, side);
+    }
 
     private static Rect ControlRect(float x, float y, float width, float height)
     {

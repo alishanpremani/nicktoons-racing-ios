@@ -114,12 +114,12 @@ public static class PlayableRaceBootstrap
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
         Material road = rancid
-            ? MaterialAsset("Rancid Worn Asphalt", new Color(0.31f, 0.29f, 0.31f))
+            ? MaterialAsset("Rancid Worn Asphalt", new Color(0.92f, 0.90f, 0.93f))
             : bikini
             ? MaterialAsset("Bikini Seabed Road", new Color(0.36f, 0.44f, 0.49f))
             : damPrix
-            ? MaterialAsset("Dam Asphalt", new Color(0.25f, 0.27f, 0.30f))
-            : MaterialAsset("Beach Road", new Color(0.56f, 0.45f, 0.29f));
+            ? MaterialAsset("Dam Asphalt", new Color(0.89f, 0.90f, 0.93f))
+            : MaterialAsset("Beach Road", new Color(0.96f, 0.85f, 0.70f));
         Material tunnelRoad = rancid
             ? MaterialAsset("Rancid Warehouse Floor", new Color(0.21f, 0.22f, 0.26f))
             : bikini
@@ -137,10 +137,10 @@ public static class PlayableRaceBootstrap
         Material grass = rancid
             ? MaterialAsset("Rancid Forest Ground", new Color(0.19f, 0.37f, 0.17f))
             : bikini
-            ? MaterialAsset("Bikini Golden Sand", new Color(0.88f, 0.76f, 0.47f))
+            ? MaterialAsset("Bikini Golden Sand", new Color(0.95f, 0.91f, 0.82f))
             : damPrix
             ? MaterialAsset("Dam Ochre Ground", new Color(0.74f, 0.55f, 0.24f))
-            : MaterialAsset("Sand", new Color(0.58f, 0.46f, 0.30f));
+            : MaterialAsset("Sand", new Color(0.92f, 0.84f, 0.72f));
         Material barrier = rancid
             ? MaterialAsset("Rancid Concrete Edge", new Color(0.54f, 0.53f, 0.50f))
             : bikini
@@ -179,11 +179,34 @@ public static class PlayableRaceBootstrap
         Material teal = MaterialAsset("Track Teal", new Color(0.13f, 0.69f, 0.64f));
         Material bark = MaterialAsset("Scenery Bark", new Color(0.43f, 0.28f, 0.18f));
 
+        // Original HD albedo studies. The PS1 footage is used only as a color
+        // and surface reference; its pixels are never imported into runtime art.
+        if (damPrix || rancid)
+            ApplyAlbedo(road, "WornAsphaltAlbedo_v1.png", new Vector2(2f, 0.25f));
+        else if (!bikini)
+            ApplyAlbedo(road, "CoastalSandAlbedo_v1.png", new Vector2(2f, 0.25f));
+        if (bikini || (!damPrix && !rancid))
+            ApplyAlbedo(grass, "CoastalSandAlbedo_v1.png", new Vector2(18f, 16f));
+
         GameObject sun = new GameObject("Sun");
         Light light = sun.AddComponent<Light>();
         light.type = LightType.Directional;
         light.intensity = damPrix ? 1.25f : rancid ? 1.0f : bikini ? 1.35f : 1.1f;
+        light.shadows = LightShadows.Soft;
+        light.shadowStrength = 0.25f;
         sun.transform.rotation = Quaternion.Euler(55f, -25f, 0f);
+        RenderSettings.ambientLight = bikini ? new Color(0.42f, 0.67f, 0.67f) :
+            rancid ? new Color(0.51f, 0.57f, 0.56f) :
+            new Color(0.62f, 0.65f, 0.63f);
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.Linear;
+        RenderSettings.fogStartDistance = 85f;
+        RenderSettings.fogEndDistance = 275f;
+        RenderSettings.fogColor = bikini ? new Color(0.15f, 0.69f, 0.75f) :
+            rancid ? new Color(0.52f, 0.67f, 0.72f) :
+            damPrix ? new Color(0.62f, 0.52f, 0.64f) :
+            new Color(0.52f, 0.69f, 0.77f);
+        bool hasGradientSky = ConfigureTrackSky(kind);
 
         GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground";
@@ -217,6 +240,7 @@ public static class PlayableRaceBootstrap
             BuildReferenceSections();
             BuildBoostPads(teal, coral);
         }
+        BuildDistantClouds(kind);
 
         GameObject routeRoot = new GameObject("Race Route");
         Transform[] waypoints = new Transform[WaypointCount];
@@ -381,7 +405,8 @@ public static class PlayableRaceBootstrap
         GameObject cameraObject = new GameObject("Main Camera");
         cameraObject.tag = "MainCamera";
         Camera camera = cameraObject.AddComponent<Camera>();
-        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.clearFlags = hasGradientSky ? CameraClearFlags.Skybox :
+            CameraClearFlags.SolidColor;
         camera.backgroundColor = damPrix
             ? new Color(0.55f, 0.40f, 0.70f)
             : rancid ? new Color(0.49f, 0.67f, 0.78f)
@@ -930,6 +955,15 @@ public static class PlayableRaceBootstrap
                 new Vector3(0f, height * 0.5f - 0.15f, 0f),
                 new Vector3(12f, height, 9f), Quaternion.identity,
                 i % 3 == 0 ? cliffLight : cliff);
+            // Rock lobes stay beyond the driving edge and soften the repeated
+            // rectangular cliff modules visible in the chase camera.
+            for (int lobe = 0; lobe < 3; lobe++)
+                AddVisual(PrimitiveType.Sphere, "Cliff Rock Lobe", segment.transform,
+                    new Vector3(-5.7f, height * (0.22f + lobe * 0.24f),
+                        (lobe - 1) * 2.8f),
+                    new Vector3(2.5f + lobe * 0.4f, 3.7f + lobe * 0.5f, 4.2f),
+                    Quaternion.Euler(0f, i * 17f + lobe * 31f, 0f),
+                    lobe % 2 == 0 ? cliff : cliffLight);
             AddVisual(PrimitiveType.Cube, "Grass Lip", segment.transform,
                 new Vector3(0f, height + 0.05f, 0f),
                 new Vector3(12.2f, 0.45f, 9.2f), Quaternion.identity, park);
@@ -939,7 +973,7 @@ public static class PlayableRaceBootstrap
                     new Vector3(0.13f, 0.16f, 8.7f),
                     Quaternion.Euler(0f, 0f, i % 2 == 0 ? 4f : -4f),
                     i % 2 == 0 ? cliffLight : cliff);
-            AddVisual(PrimitiveType.Cube, "Uneven Grass Crest", segment.transform,
+            AddVisual(PrimitiveType.Sphere, "Uneven Grass Crest", segment.transform,
                 new Vector3(-2f, height + 0.5f, i % 2 == 0 ? -2f : 2f),
                 new Vector3(8f, 0.8f, 4.8f), Quaternion.identity, park);
         }
@@ -1429,7 +1463,7 @@ public static class PlayableRaceBootstrap
                 float bankHeight = 1.8f + (i % 5) * 0.42f;
                 Vector3 bankPosition = Center(angle) +
                     Normal(angle) * side * 24f + Vector3.up * (bankHeight * 0.45f);
-                AddVisual(PrimitiveType.Cube, "Golden Road Bank", root,
+                AddVisual(PrimitiveType.Sphere, "Rounded Golden Road Bank", root,
                     bankPosition, new Vector3(9f, bankHeight, 9f),
                     Quaternion.LookRotation(Tangent(angle)),
                     (i + side) % 3 == 0 ? bankShade : bank);
@@ -1717,6 +1751,76 @@ public static class PlayableRaceBootstrap
         material.color = color;
         EditorUtility.SetDirty(material);
         return material;
+    }
+
+    private static void ApplyAlbedo(Material material, string fileName, Vector2 tiling)
+    {
+        if (material == null) return;
+        string path = "Assets/Game/Art/Textures/" + fileName;
+        Texture2D image = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        if (image == null && File.Exists(path))
+        {
+            AssetDatabase.ImportAsset(path);
+            image = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+        if (image == null) return;
+        material.mainTexture = image;
+        material.mainTextureScale = tiling;
+        material.SetFloat("_Glossiness", 0.12f);
+        EditorUtility.SetDirty(material);
+    }
+
+    private static bool ConfigureTrackSky(TrackKind kind)
+    {
+        Shader shader = Shader.Find("Skybox/Procedural");
+        if (shader == null) return false;
+        string path = GeneratedFolder + "/" + kind + "GradientSky.mat";
+        Material sky = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (sky == null)
+        {
+            sky = new Material(shader) { name = kind + " Gradient Sky" };
+            AssetDatabase.CreateAsset(sky, path);
+        }
+        sky.shader = shader;
+        sky.SetColor("_SkyTint", kind == TrackKind.Bikini
+            ? new Color(0.18f, 0.88f, 0.94f) :
+            kind == TrackKind.Dam ? new Color(0.69f, 0.50f, 0.80f) :
+            kind == TrackKind.Rancid ? new Color(0.45f, 0.70f, 0.77f) :
+            new Color(0.21f, 0.51f, 0.94f));
+        sky.SetColor("_GroundColor", kind == TrackKind.Bikini
+            ? new Color(0.06f, 0.54f, 0.62f) :
+            kind == TrackKind.Dam ? new Color(0.58f, 0.42f, 0.60f) :
+            kind == TrackKind.Rancid ? new Color(0.42f, 0.53f, 0.55f) :
+            new Color(0.55f, 0.68f, 0.83f));
+        sky.SetFloat("_AtmosphereThickness", kind == TrackKind.Bikini ? 0.85f : 1.25f);
+        sky.SetFloat("_Exposure", kind == TrackKind.Bikini ? 1.1f : 1.25f);
+        sky.SetFloat("_SunSize", 0.02f);
+        RenderSettings.skybox = sky;
+        EditorUtility.SetDirty(sky);
+        return true;
+    }
+
+    private static void BuildDistantClouds(TrackKind kind)
+    {
+        // A few distant, low-poly cloud banks add depth to the chase camera
+        // without placing geometry above the drivable road or its pickups.
+        if (kind == TrackKind.Bikini) return;
+        Transform root = new GameObject("Distant Sky Layers").transform;
+        Material cloud = MaterialAsset(kind == TrackKind.Dam
+            ? "Dam Mauve Cloud" : "Coastal Soft Cloud", kind == TrackKind.Dam
+            ? new Color(0.87f, 0.76f, 0.84f) : new Color(0.94f, 0.96f, 0.93f));
+        for (int cluster = 0; cluster < 12; cluster++)
+        {
+            float angle = cluster * Mathf.PI * 2f / 12f + 0.13f;
+            Vector3 center = new Vector3(Mathf.Cos(angle) * 190f,
+                25f + cluster % 4 * 4f, Mathf.Sin(angle) * 190f);
+            for (int puff = 0; puff < 3; puff++)
+                AddVisual(PrimitiveType.Sphere, "Soft Cloud Puff", root,
+                    center + new Vector3((puff - 1) * 8f,
+                        puff == 1 ? 1.4f : -0.8f, (puff % 2) * 2f),
+                    new Vector3(puff == 1 ? 13f : 9f,
+                        2.8f + cluster % 2, 4.5f), Quaternion.identity, cloud);
+        }
     }
 
     private static float Angle(int index, int count) => -Mathf.PI / 2f + index * Mathf.PI * 2f / count;

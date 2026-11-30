@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -5,6 +6,8 @@ using UnityEngine;
 public static class RacerVisualFactory
 {
     private const string GeneratedFolder = "Assets/Game/Generated";
+    private static bool buildingKartParts;
+    private static Mesh roundedKartMesh;
 
     public static RacerVisualIdentity Build(Transform kart, int racerId,
         Material paint, Material rubber, Material seat)
@@ -30,7 +33,9 @@ public static class RacerVisualFactory
         kartBody.transform.SetParent(visual.transform, false);
         GameObject driverBody = new GameObject("Driver Visual");
         driverBody.transform.SetParent(visual.transform, false);
+        buildingKartParts = true;
         BuildKart(kartBody.transform, racerId, paint, rubber, seat, white, yellow, blue, orange);
+        buildingKartParts = false;
         switch (racerId)
         {
             case 0: BuildSpongeBob(driverBody.transform, yellow, white, brown, black, blue); break;
@@ -77,8 +82,20 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Sphere, "Rounded Front Cowl", root,
             new Vector3(0f, -0.07f, 0.87f), new Vector3(1.04f, 0.28f, 0.55f),
             Quaternion.identity, paint);
+        Part(PrimitiveType.Sphere, "Rear Molded Cowling", root,
+            new Vector3(0f, -0.03f, -0.83f), new Vector3(1.22f, 0.32f, 0.56f),
+            Quaternion.identity, paint);
+        Part(PrimitiveType.Cube, "Undertray", root,
+            new Vector3(0f, -0.31f, 0.01f), new Vector3(1.04f, 0.09f, 1.84f),
+            Quaternion.identity, black);
         for (int side = -1; side <= 1; side += 2)
         {
+            Part(PrimitiveType.Sphere, "Front Rounded Fender", root,
+                new Vector3(side * 0.61f, -0.06f, 0.67f),
+                new Vector3(0.42f, 0.31f, 0.53f), Quaternion.identity, paint);
+            Part(PrimitiveType.Sphere, "Rear Rounded Fender", root,
+                new Vector3(side * 0.61f, -0.06f, -0.68f),
+                new Vector3(0.43f, 0.32f, 0.55f), Quaternion.identity, paint);
             Part(PrimitiveType.Cube, "Side Skirt", root,
                 new Vector3(side * 0.67f, -0.22f, -0.06f),
                 new Vector3(0.12f, 0.17f, 1.65f), Quaternion.identity, seat);
@@ -92,6 +109,9 @@ public static class RacerVisualFactory
                 new Vector3(side * 0.28f, -0.24f, -1.16f),
                 new Vector3(0.085f, 0.16f, 0.085f),
                 Quaternion.Euler(90f, 0f, 0f), chrome);
+            Part(PrimitiveType.Cube, "Side Trim", root,
+                new Vector3(side * 0.68f, -0.14f, 0.02f),
+                new Vector3(0.035f, 0.045f, 1.25f), Quaternion.identity, chrome);
         }
         Part(PrimitiveType.Cube, "Seat", root, new Vector3(0f, 0.08f, -0.34f),
             new Vector3(0.72f, 0.35f, 0.65f), Quaternion.identity, seat);
@@ -761,15 +781,80 @@ public static class RacerVisualFactory
     private static GameObject Part(PrimitiveType primitive, string name, Transform parent,
         Vector3 position, Vector3 scale, Quaternion rotation, Material material)
     {
-        GameObject part = GameObject.CreatePrimitive(primitive);
+        // The old cube chassis had a square silhouette from every chase view.
+        // Reuse one small bevel mesh for all kart body pieces; driver geometry
+        // retains its character-specific shapes.
+        GameObject part;
+        if (buildingKartParts && primitive == PrimitiveType.Cube)
+        {
+            part = new GameObject(name);
+            part.AddComponent<MeshFilter>().sharedMesh = RoundedKartMesh();
+            part.AddComponent<MeshRenderer>();
+        }
+        else part = GameObject.CreatePrimitive(primitive);
         part.name = name;
         part.transform.SetParent(parent, false);
         part.transform.localPosition = position;
         part.transform.localRotation = rotation;
         part.transform.localScale = scale;
         part.GetComponent<MeshRenderer>().sharedMaterial = material;
-        Object.DestroyImmediate(part.GetComponent<Collider>());
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) Object.DestroyImmediate(collider);
         return part;
+    }
+
+    private static Mesh RoundedKartMesh()
+    {
+        if (roundedKartMesh != null) return roundedKartMesh;
+        const string path = GeneratedFolder + "/RoundedKartBody.asset";
+        roundedKartMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (roundedKartMesh != null) return roundedKartMesh;
+
+        const float radius = 0.20f;
+        float[] coords = { -1f, -1f + radius * 2f, 1f - radius * 2f, 1f };
+        Vector3[] normals = { Vector3.forward, Vector3.back,
+            Vector3.right, Vector3.left, Vector3.up, Vector3.down };
+        Vector3[] uAxes = { Vector3.right, Vector3.left,
+            Vector3.back, Vector3.forward, Vector3.forward, Vector3.right };
+        Vector3[] vAxes = { Vector3.up, Vector3.up,
+            Vector3.up, Vector3.up, Vector3.right, Vector3.forward };
+        List<Vector3> vertices = new List<Vector3>(96);
+        List<Vector3> smoothNormals = new List<Vector3>(96);
+        List<Vector2> uv = new List<Vector2>(96);
+        List<int> triangles = new List<int>(108);
+        for (int face = 0; face < normals.Length; face++)
+        {
+            int start = vertices.Count;
+            for (int y = 0; y < coords.Length; y++)
+            for (int x = 0; x < coords.Length; x++)
+            {
+                Vector3 point = (normals[face] + uAxes[face] * coords[x] +
+                    vAxes[face] * coords[y]) * 0.5f;
+                Vector3 core = new Vector3(
+                    Mathf.Clamp(point.x, -0.5f + radius, 0.5f - radius),
+                    Mathf.Clamp(point.y, -0.5f + radius, 0.5f - radius),
+                    Mathf.Clamp(point.z, -0.5f + radius, 0.5f - radius));
+                Vector3 corner = point - core;
+                vertices.Add(core + corner.normalized * radius);
+                smoothNormals.Add(corner.normalized);
+                uv.Add(new Vector2(x / 3f, y / 3f));
+            }
+            for (int y = 0; y < 3; y++)
+            for (int x = 0; x < 3; x++)
+            {
+                int a = start + y * 4 + x;
+                triangles.Add(a); triangles.Add(a + 1); triangles.Add(a + 4);
+                triangles.Add(a + 1); triangles.Add(a + 5); triangles.Add(a + 4);
+            }
+        }
+        roundedKartMesh = new Mesh { name = "Rounded Kart Body" };
+        roundedKartMesh.SetVertices(vertices);
+        roundedKartMesh.SetNormals(smoothNormals);
+        roundedKartMesh.SetUVs(0, uv);
+        roundedKartMesh.SetTriangles(triangles, 0);
+        roundedKartMesh.RecalculateBounds();
+        AssetDatabase.CreateAsset(roundedKartMesh, path);
+        return roundedKartMesh;
     }
 
     private static Material Mat(string name, Color color)
@@ -782,6 +867,9 @@ public static class RacerVisualFactory
             AssetDatabase.CreateAsset(material, path);
         }
         material.color = color;
+        material.SetFloat("_Metallic", name.Contains("Chrome") ? 0.63f : 0f);
+        material.SetFloat("_Glossiness", name.Contains("Chrome") ? 0.70f :
+            name.Contains("Rubber") ? 0.07f : 0.28f);
         EditorUtility.SetDirty(material);
         return material;
     }

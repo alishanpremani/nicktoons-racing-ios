@@ -112,3 +112,28 @@ The HUD now shows **WRONG WAY** after the player travels against the local check
 ITEM, BRAKE/REVERSE, and BOOST now use smaller right-side hit areas with newly generated diamond, brake-bar, and chevron icons. The game generates these icons locally rather than importing PS1 artwork. ITEM tracks the finger that pressed it: sliding off the control or using another finger does not end a held rear hazard; finger-up places it. A touch cancellation also places it while the race is live, so iOS gesture changes do not silently retain the item. Pausing cancels the preview. Every driving control glows yellow while held. Menu, pause, and result buttons use the same yellow pressed state.
 
 **App Store counterpart note:** the procedural control icon concepts and input feedback can be reused, with a fresh visual treatment matched to the original public game.
+
+### Verification status for this source revision
+
+- Unity runtime and editor C# assemblies compiled, and `git diff --check` passed. A normal Terminal Unity export succeeded; the source was committed in `6f3a85a` and the following source update in `b809bfe`.
+- The next iPhone feedback reported that Trashcan and some other items were only deploying through FIRE BACK, while the desired regular FIRE behavior was still missing. The player also reported that the scene remained too blocky. These reports drive the next integrated source steps below.
+- The exact cause of the earlier disappearing Trashcan preview is not proven. The prior fix handled a finish-state change and tracked the pressing finger through lift, drift, and cancellation. The new button and item-action pass must be checked on the phone.
+
+### Requested next integrated source steps
+
+- Arrange four right-side controls as a PlayStation face-button diamond: triangle for Jump/Slide, circle for Boost, cross for Fire, and square for Brake/Reverse. Draw circular button bases, keep comfortable touch targets, and rename ITEM to FIRE in control text while keeping item-slot HUD wording.
+- Make FIRE BACK deploy the held item directly. Coconut and Bubble fire backward; inherently rear-placed hazards drop behind the kart; forward-only or self-targeted items retain their defined behavior with a clear cue.
+- Widen LOOK BACK so its touch target spans the paired left/right steering controls.
+- Add a compact top-left track trace map with a distinct player marker and shared opponent marker style, updating positions during racing.
+- Improve the course and kart presentation toward the PS1 reference using higher-detail geometry, materials, lighting, and recognizable landmarks while keeping new art original to this private study. Track shapes and silhouettes remain provisional until compared with better views of the PS1 courses.
+- Run one integrated Unity export, then test controls, map, item release, wrong-way warning, and visual readability on the iPhone before committing and pushing the version.
+
+### Source pass completed, pending iPhone test
+
+- The right controls are circular buttons in a face-button diamond: △ Jump/Slide, ○ Boost, × FIRE, and □ Brake/Reverse. × FIRE uses any held item. Rear traps show a preview while × is held and place on release. The expanded LOOK BACK hit area spans both steering arrows.
+- FIRE BACK acts immediately, and only for Coconut, Bubble, Powder, Trashcan, Gritty Litter, and Goooze. It is dimmed for other items. The separate button is intended to remove the need to press FIRE and FIRE BACK together.
+- The top-left map traces the current course with a yellow player diamond and pink opponent dots. It also appears during Time Trial with only the player marker.
+- Original generated sand and asphalt textures, rounded kart body pieces, molded fenders/cowls, and revised lighting, fog, and scenery shapes reduce the flat blockout appearance. The art remains a study; a phone screenshot should determine which silhouettes and landmarks still need the next pass.
+- Next action: export from normal Terminal, run on iPhone, and check all four face controls, direct FIRE BACK eligibility, three rear trap releases, map readability, wrong-way warning, and visual changes before this source revision is considered playable.
+
+**App Store counterpart note:** replace the PS1-style face symbol treatment, licensed racer and track identities, and any source-specific landmark silhouettes with original public-game art. The control mapping logic, minimap, generated generic surface textures, and material pipeline can be adapted after original visual direction is chosen.

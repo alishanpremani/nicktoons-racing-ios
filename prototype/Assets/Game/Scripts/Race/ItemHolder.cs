@@ -23,6 +23,10 @@ public sealed class ItemHolder : MonoBehaviour
     public KartMotor Motor;
     public HeldItemKind HeldItem { get; private set; }
     public bool HasItem => HeldItem != HeldItemKind.None;
+    public bool CanFireBackward => HeldItem == HeldItemKind.Coconut ||
+        HeldItem == HeldItemKind.Bubble || HeldItem == HeldItemKind.Powder ||
+        HeldItem == HeldItemKind.Trashcan || HeldItem == HeldItemKind.GrittyLitter ||
+        HeldItem == HeldItemKind.Goooze;
     public HeldItemKind LastUsedItemKind { get; private set; }
     public float LastUsedItemTime { get; private set; } = float.NegativeInfinity;
     public bool LastUsedItemBackward { get; private set; }
@@ -145,6 +149,15 @@ public sealed class ItemHolder : MonoBehaviour
         UseHeldItem(false, true);
     }
 
+    // A separate button fires an eligible item directly to the rear. Front-only
+    // and self-targeted items stay in the slot when that button is pressed.
+    public void FireBackward()
+    {
+        if (!CanFireBackward) return;
+        if (pendingRearItem != HeldItemKind.None) EndItemUse();
+        else UseHeldItem(true);
+    }
+
     public void CancelItemUse()
     {
         pendingRearItem = HeldItemKind.None;
@@ -156,6 +169,7 @@ public sealed class ItemHolder : MonoBehaviour
 
     public void UseHeldItem(bool fireBackward = false)
     {
+        if (fireBackward && !CanFireBackward) return;
         UseHeldItem(fireBackward, false);
     }
 

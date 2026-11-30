@@ -1,0 +1,12 @@
+# Generated surface textures
+
+These are newly generated albedo textures for the private iPhone prototype. They are not extracted from Nicktoons Racing or its gameplay recording. The visual pass may use them in track materials; their final tiling, compression, and color balance need a device check.
+
+| File | Purpose | Creation method | Source prompt summary |
+| --- | --- | --- | --- |
+| `prototype/Assets/Game/Art/Textures/CoastalSandAlbedo_v1.png` | Warm coastal road and sandy apron | OpenAI built-in image generation, 2026-11-29 | Seamless square top-down compacted ochre sand with fine grain and worn patches; modern-resolution late-1990s cartoon racing style; no objects, text, logos, or hard shadows. |
+| `prototype/Assets/Game/Art/Textures/WornAsphaltAlbedo_v1.png` | Dark asphalt tracks | OpenAI built-in image generation, 2026-11-29 | Seamless square top-down charcoal and warm-gray asphalt with aggregate and scuffs; modern-resolution late-1990s cartoon racing style; no road markings, objects, text, or logos. |
+
+The prompts requested seamless edges, but tileability has not been verified on the phone. Both PNGs are project assets; Unity generates their `.meta` files on the next export.
+
+**App Store counterpart note:** these surface textures have no Nicktoons characters, logos, or extracted game pixels. They can be considered for an original public course after art direction, license, and seam checks.

@@ -27,6 +27,12 @@ public sealed class RaceHud : MonoBehaviour
     private float resultsEnteredAt = -100f;
     private float previousBestRace;
     private WrongWayDetector wrongWay;
+    private readonly RaceMinimap minimap = new RaceMinimap();
+
+    private void OnDestroy()
+    {
+        minimap.Dispose();
+    }
 
     private void Update()
     {
@@ -112,6 +118,9 @@ public sealed class RaceHud : MonoBehaviour
         float hudUnit = Mathf.Max(18f, Screen.height * 0.027f);
         labelStyle.fontSize = Mathf.RoundToInt(hudUnit);
         centerStyle.fontSize = Mathf.RoundToInt(unit * 1.65f);
+
+        if (Director.State == RaceState.Countdown || Director.State == RaceState.Racing)
+            minimap.Draw(Director, safe, top);
 
         int currentLap = Mathf.Min(Player.LapsCompleted + 1, Director.TotalLaps);
         int speed = Motor == null ? 0 : Mathf.RoundToInt(Motor.SpeedMetersPerSecond * 3.6f);
