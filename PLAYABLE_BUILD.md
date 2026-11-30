@@ -76,3 +76,7 @@ The gift-box pool now includes the thirteen manual item families. Newly added fa
 The Unity runtime and editor C# assemblies compile with Unity 6000.3.7f1 Roslyn, and `git diff --check` passes. The normal Terminal Unity export must generate `DamPrix.unity`, new `.meta` files, and the iOS Xcode project before this revision can be considered device verified. `./build_playable.command` performs that export and commits/pushes the source milestone after success.
 
 **App Store counterpart note:** replace all Nickelodeon racer identities, both course themes and routes, and item names/models/effects with an original roster and two original courses. The common race, track-building, item, AI, selection, audio, and UI code can support that counterpart.
+
+## Home navigation
+
+The pause overlay offers **RESUME**, **RESTART RACE**, and **HOME**. The results screen offers **RACE AGAIN** and **HOME**. HOME restores normal game time and loads the shared main menu on Reptar Raceway, even when the player leaves Dam Prix. The selected racer remains saved; local race records remain intact. This is a navigation change and uses the same menu in the public counterpart after its branding is replaced.

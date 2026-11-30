@@ -252,7 +252,7 @@ public sealed class RaceHud : MonoBehaviour
                 Director.RestartCurrentRace();
             Rect menu = new Rect(safe.xMin + safe.width * 0.52f,
                 panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
-            if (GUI.Button(menu, "MENU", buttonStyle))
+            if (GUI.Button(menu, "HOME", buttonStyle))
                 Director.ReturnToMenu();
         }
     }

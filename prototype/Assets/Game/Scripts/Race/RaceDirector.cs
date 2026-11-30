@@ -93,7 +93,7 @@ public sealed class RaceDirector : MonoBehaviour
     {
         restartIntoRace = false;
         Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        SceneManager.LoadScene("PlayableRace");
     }
 
     private void Update()

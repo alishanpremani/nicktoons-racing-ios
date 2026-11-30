@@ -55,6 +55,12 @@ public sealed class RacePauseMenu : MonoBehaviour
         Director.RestartCurrentRace();
     }
 
+    public void Home()
+    {
+        Resume();
+        Director.ReturnToMenu();
+    }
+
     private void OnGUI()
     {
         if (Director == null || Director.State == RaceState.Results ||
@@ -77,7 +83,7 @@ public sealed class RacePauseMenu : MonoBehaviour
         }
 
         Rect panel = new Rect(safe.xMin + safe.width * 0.28f,
-            top + safe.height * 0.21f, safe.width * 0.44f, safe.height * 0.52f);
+            top + safe.height * 0.18f, safe.width * 0.44f, safe.height * 0.60f);
         GUI.Box(panel, GUIContent.none, panelStyle);
         GUI.Label(new Rect(panel.x + unit * 0.2f, panel.y + unit * 0.2f,
             panel.width - unit * 0.4f, unit * 1.35f), "PAUSED", titleStyle);
@@ -89,6 +95,8 @@ public sealed class RacePauseMenu : MonoBehaviour
             buttonWidth, buttonHeight), "RESUME", buttonStyle)) Resume();
         if (GUI.Button(new Rect(buttonX, panel.y + unit * 3.1f,
             buttonWidth, buttonHeight), "RESTART RACE", buttonStyle)) Restart();
+        if (GUI.Button(new Rect(buttonX, panel.y + unit * 4.45f,
+            buttonWidth, buttonHeight), "HOME", buttonStyle)) Home();
     }
 
     private void InitializeStyles()
