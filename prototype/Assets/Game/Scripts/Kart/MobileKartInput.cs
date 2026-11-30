@@ -14,7 +14,9 @@ public sealed class MobileKartInput : MonoBehaviour
     private float throttle;
     private float brake;
     private bool boostHeld;
+    private bool jumpHeld;
     private bool itemWasHeld;
+    private bool itemPressAccepted;
     private bool rearFireWasHeld;
     private GUIStyle buttonStyle;
 
@@ -48,6 +50,7 @@ public sealed class MobileKartInput : MonoBehaviour
         // It sits directly beneath the paired steering arrows.
         Rect rearFireButton = ControlRect(0.03f, 0.86f, 0.25f, 0.09f);
         Rect brakeButton = ControlRect(0.68f, 0.75f, 0.17f, 0.19f);
+        Rect jumpButton = ControlRect(0.31f, 0.75f, 0.21f, 0.19f);
         Rect itemButton = ControlRect(0.55f, 0.75f, 0.11f, 0.19f);
         Rect boostButton = ControlRect(0.87f, 0.75f, 0.11f, 0.19f);
         // LOOK BACK sits above steering, clear of the road apex and top HUD.
@@ -59,6 +62,9 @@ public sealed class MobileKartInput : MonoBehaviour
         bool rightDown = Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
         bool brakeDown = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
         bool boostDown = Input.GetKey(KeyCode.Space);
+        bool jumpDown = Input.GetKey(KeyCode.LeftShift) ||
+            Input.GetKey(KeyCode.RightShift) ||
+            Input.GetKey(KeyCode.JoystickButton0);
         bool itemDown = Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.Q);
         bool lookDown = Input.GetKey(KeyCode.R);
         bool rearFireDown = Input.GetKey(KeyCode.F);
@@ -73,6 +79,7 @@ public sealed class MobileKartInput : MonoBehaviour
             rightDown |= right.Contains(point);
             brakeDown |= brakeButton.Contains(point);
             boostDown |= boostButton.Contains(point);
+            jumpDown |= jumpButton.Contains(point);
             itemDown |= itemButton.Contains(point);
             lookDown |= lookButton.Contains(point);
             rearFireDown |= rearFireButton.Contains(point);
@@ -88,6 +95,7 @@ public sealed class MobileKartInput : MonoBehaviour
             rightDown |= right.Contains(point);
             brakeDown |= brakeButton.Contains(point);
             boostDown |= boostButton.Contains(point);
+            jumpDown |= jumpButton.Contains(point);
             itemDown |= itemButton.Contains(point);
             lookDown |= lookButton.Contains(point);
             rearFireDown |= rearFireButton.Contains(point);
@@ -98,14 +106,29 @@ public sealed class MobileKartInput : MonoBehaviour
         brake = RaceAllowsDrive && brakeDown ? 1f : 0f;
         throttle = RaceAllowsDrive && !brakeDown ? 1f : 0f;
         boostHeld = boostDown;
+        jumpHeld = jumpDown && RaceAllowsDrive && Time.timeScale > 0f;
+        Motor.SetJumpHeld(jumpHeld);
         LookBehindHeld = lookDown && RaceAllowsDrive && Time.timeScale > 0f;
         RearFireHeld = rearFireDown && RaceAllowsDrive && Time.timeScale > 0f;
         if (CameraRig != null) CameraRig.LookBehind = LookBehindHeld;
-        if (itemDown && !itemWasHeld && Time.timeScale > 0f && ItemHolder != null &&
-            (RaceDirector == null || RaceDirector.RaceActive))
+        bool canUseItem = Time.timeScale > 0f && RaceAllowsDrive && ItemHolder != null;
+        if (!canUseItem && itemPressAccepted)
+        {
+            ItemHolder.CancelItemUse();
+            itemPressAccepted = false;
+        }
+        if (itemDown && !itemWasHeld && canUseItem)
+        {
             // Requiring the arrow to be held on the preceding frame means
             // tapping ITEM first never retroactively changes its direction.
-            ItemHolder.UseHeldItem(RearFireHeld && rearFireWasHeld);
+            ItemHolder.BeginItemUse(RearFireHeld && rearFireWasHeld);
+            itemPressAccepted = true;
+        }
+        if (!itemDown && itemWasHeld && itemPressAccepted)
+        {
+            ItemHolder.EndItemUse();
+            itemPressAccepted = false;
+        }
         itemWasHeld = itemDown;
         rearFireWasHeld = RearFireHeld;
     }
@@ -115,6 +138,11 @@ public sealed class MobileKartInput : MonoBehaviour
         LookBehindHeld = false;
         RearFireHeld = false;
         rearFireWasHeld = false;
+        itemWasHeld = false;
+        jumpHeld = false;
+        if (Motor != null) Motor.SetJumpHeld(false);
+        if (itemPressAccepted && ItemHolder != null) ItemHolder.CancelItemUse();
+        itemPressAccepted = false;
         if (CameraRig != null) CameraRig.LookBehind = false;
     }
 
@@ -123,6 +151,7 @@ public sealed class MobileKartInput : MonoBehaviour
         if (RaceDirector != null && !RaceDirector.RaceActive)
         {
             Motor.SetCommand(0f, 0f, 0f, false);
+            Motor.SetJumpHeld(false);
             return;
         }
         bool boosting = brake < 0.5f && boostHeld && BoostReserve != null &&
@@ -160,6 +189,8 @@ public sealed class MobileKartInput : MonoBehaviour
             GUI.color = previousColor;
         }
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.035f));
+        GUI.Box(ControlRect(0.31f, 0.75f, 0.21f, 0.19f),
+            jumpHeld ? "SLIDE" : "JUMP\nSLIDE", buttonStyle);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
             GUI.Box(ControlRect(0.55f, 0.75f, 0.11f, 0.19f), "ITEM", buttonStyle);
         GUI.Box(ControlRect(0.68f, 0.75f, 0.17f, 0.19f), "BRAKE\nREVERSE", buttonStyle);

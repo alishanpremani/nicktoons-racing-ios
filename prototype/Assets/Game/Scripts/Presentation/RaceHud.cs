@@ -19,6 +19,7 @@ public sealed class RaceHud : MonoBehaviour
     private string hitNoticeText;
     private int observedSuccessfulHits;
     private int observedBlockedHits;
+    private float observedItemResultTime = float.NegativeInfinity;
     private float observedBoostPickupTime = -100f;
     private int boostPickupAmount;
     private float boostPickupNoticeUntil;
@@ -54,6 +55,12 @@ public sealed class RaceHud : MonoBehaviour
                 observedBlockedHits = Item.BlockedWeaponHits;
                 hitNoticeText = "BLOCKED";
                 hitNoticeUntil = Time.time + 1.2f;
+            }
+            if (Item.LastItemResultTime > observedItemResultTime)
+            {
+                observedItemResultTime = Item.LastItemResultTime;
+                hitNoticeText = Item.LastItemResult;
+                hitNoticeUntil = Time.time + 1.7f;
             }
         }
         if (Boost != null)
@@ -190,12 +197,15 @@ public sealed class RaceHud : MonoBehaviour
                  (Time.time < lapNoticeUntil || Time.time < goNoticeUntil ||
                   Time.time < hitNoticeUntil))
         {
-            string notice = Time.time < lapNoticeUntil
-                ? (Player.Finished ? "FINISH" : "LAP " + observedCompletedLaps +
-                  "  " + Player.LastLapSeconds.ToString("0.0") + "s")
-                : Time.time < hitNoticeUntil ? hitNoticeText : "GO!";
-            GUI.Box(new Rect(safe.xMin + safe.width * 0.36f,
-                top + safe.height * 0.28f, safe.width * 0.28f, unit * 1.65f),
+            string notice = Time.time < hitNoticeUntil ? hitNoticeText :
+                Time.time < lapNoticeUntil
+                    ? (Player.Finished ? "FINISH" : "LAP " + observedCompletedLaps +
+                       "  " + Player.LastLapSeconds.ToString("0.0") + "s")
+                    : "GO!";
+            if (notice.Length > 12)
+                centerStyle.fontSize = Mathf.RoundToInt(unit * 0.98f);
+            GUI.Box(new Rect(safe.xMin + safe.width * 0.26f,
+                top + safe.height * 0.28f, safe.width * 0.48f, unit * 1.65f),
                 notice, centerStyle);
         }
         else if (Director.State == RaceState.Results)
@@ -206,6 +216,11 @@ public sealed class RaceHud : MonoBehaviour
                 GUI.Box(new Rect(safe.xMin + safe.width * 0.26f,
                     top + safe.height * 0.27f, safe.width * 0.48f,
                     unit * 2.3f), "FINISH!", centerStyle);
+                return;
+            }
+            if (Director.Mode == RaceMode.Cup)
+            {
+                DrawCupResults(safe, top, unit);
                 return;
             }
             Rect panel = new Rect(safe.xMin + safe.width * 0.16f, top + safe.height * 0.19f,
@@ -255,6 +270,64 @@ public sealed class RaceHud : MonoBehaviour
             if (GUI.Button(menu, "HOME", buttonStyle))
                 Director.ReturnToMenu();
         }
+    }
+
+    private void DrawCupResults(Rect safe, float top, float unit)
+    {
+        Rect panel = new Rect(safe.xMin + safe.width * 0.13f,
+            top + safe.height * 0.11f, safe.width * 0.74f,
+            safe.height * 0.75f);
+        GUI.Box(panel, "", labelStyle);
+        labelStyle.fontSize = Mathf.RoundToInt(unit * 0.96f);
+        GUI.Label(new Rect(panel.x + 12f, panel.y + unit * 0.14f,
+            panel.width - 24f, unit * 0.95f),
+            CupProgression.CupFinished ? "CUP 1 COMPLETE" :
+                "CUP 1  •  RACE " + Director.CupRaceNumber + "/4", labelStyle);
+        labelStyle.fontSize = Mathf.RoundToInt(unit * 0.58f);
+        string summary = CupProgression.TrackNames[CupProgression.RaceIndex] +
+            "   " + CupProgression.DifficultyName +
+            "   YOUR PLACE " + CupProgression.LastPlace(0) +
+            "   +" + CupProgression.LastAward(0) + " PTS";
+        GUI.Label(new Rect(panel.x + 12f, panel.y + unit * 1.10f,
+            panel.width - 24f, unit * 0.73f), summary, labelStyle);
+
+        float rowY = panel.y + unit * 1.85f;
+        float rowHeight = unit * 0.62f;
+        for (int rank = 1; rank <= 6; rank++)
+        {
+            int slot = 0;
+            for (int candidate = 0; candidate < 6; candidate++)
+                if (CupProgression.OverallRank(candidate) == rank) { slot = candidate; break; }
+            RacerVisualIdentity identity = Director.Racers != null &&
+                slot < Director.Racers.Length && Director.Racers[slot] != null
+                    ? Director.Racers[slot].GetComponent<RacerVisualIdentity>() : null;
+            string name = slot == 0 ? "YOU" : identity != null
+                ? identity.DisplayName.ToUpperInvariant() : "RACER " + (slot + 1);
+            string row = rank + ". " + name + "     " + CupProgression.Points(slot) +
+                " PTS     LAST " + CupProgression.LastPlace(slot) +
+                "  +" + CupProgression.LastAward(slot);
+            GUI.Label(new Rect(panel.x + 12f, rowY + (rank - 1) * rowHeight,
+                panel.width - 24f, rowHeight), row, labelStyle);
+        }
+        string outcome = CupProgression.CupFinished
+            ? (CupProgression.Qualified ? "QUALIFIED  •  CUP 1 COMPLETE" :
+                "CUP COMPLETE  •  TRY AGAIN TO QUALIFY")
+            : CupProgression.RaceIndex == 2
+                ? "FINAL RACE NEXT  •  QUALIFY: " +
+                    (CupProgression.Difficulty == 0 ? "TOP 3" :
+                        CupProgression.Difficulty == 1 ? "TOP 2" : "1ST")
+                : "NEXT: " + CupProgression.TrackNames[CupProgression.RaceIndex + 1];
+        GUI.Label(new Rect(panel.x + 12f, panel.yMax - unit * 1.13f,
+            panel.width - 24f, unit * 0.68f), outcome, labelStyle);
+
+        buttonStyle.fontSize = Mathf.RoundToInt(unit * 0.66f);
+        Rect next = new Rect(panel.x + panel.width * 0.07f,
+            panel.yMax + unit * 0.10f, panel.width * 0.39f, unit * 0.85f);
+        Rect home = new Rect(panel.x + panel.width * 0.54f,
+            panel.yMax + unit * 0.10f, panel.width * 0.39f, unit * 0.85f);
+        if (GUI.Button(next, CupProgression.CupFinished ? "CUP HOME" : "NEXT RACE", buttonStyle))
+            Director.ContinueCup();
+        if (GUI.Button(home, "HOME", buttonStyle)) Director.ReturnToMenu();
     }
 
     private void DrawBoostSegments(Rect panel, float reserve, float capacity)

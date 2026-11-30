@@ -10,6 +10,12 @@ EditorBuildSettings:
     guid: ce703e2c40ff54bce8dfa1fefd871773
   - enabled: 1
     path: Assets/Scenes/DamPrix.unity
+    guid: 5baf57394b1f94635b00953bebe22359
+  - enabled: 1
+    path: Assets/Scenes/RancidRaceway.unity
+    guid: 00000000000000000000000000000000
+  - enabled: 1
+    path: Assets/Scenes/BikiniBottomBlowout.unity
     guid: 00000000000000000000000000000000
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

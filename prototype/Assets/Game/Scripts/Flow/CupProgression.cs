@@ -1,0 +1,107 @@
+using UnityEngine;
+
+/// <summary>Persistent Cup 1 state. Racer slots are stable across the four scenes.</summary>
+public static class CupProgression
+{
+    private const string Prefix = "nicktoons_private.cup1.";
+    public static readonly string[] Scenes =
+        { "PlayableRace", "DamPrix", "RancidRaceway", "BikiniBottomBlowout" };
+    public static readonly string[] TrackNames =
+        { "REPTAR RACEWAY", "DAM PRIX", "RANCID RACEWAY", "BIKINI BOTTOM BLOWOUT" };
+    private static readonly int[] Awards = { 10, 7, 5, 3, 1, 0 };
+
+    public static bool Active => PlayerPrefs.GetInt(Prefix + "active", 0) == 1;
+    public static int RaceIndex => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "race", 0), 0, Scenes.Length - 1);
+    public static int Difficulty => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "difficulty", 0), 0, 2);
+    public static bool ResultRecorded => PlayerPrefs.GetInt(Prefix + "recorded", -1) == RaceIndex;
+    public static bool CupFinished => Active && RaceIndex == Scenes.Length - 1 && ResultRecorded;
+    public static bool Qualified => PlayerPrefs.GetInt(Prefix + "qualified", 0) == 1;
+    public static bool EverQualified => PlayerPrefs.GetInt(Prefix + "ever_qualified", 0) == 1;
+    public static int UnlockedTrackCount => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "unlocked_tracks", 2), 2, Scenes.Length);
+    public static string DifficultyName => Difficulty == 0 ? "EASY" : Difficulty == 1 ? "MEDIUM" : "HARD";
+
+    public static int Points(int slot) => PlayerPrefs.GetInt(Prefix + "points." + slot, 0);
+    public static int LastPlace(int slot) => PlayerPrefs.GetInt(Prefix + "place." + slot, 0);
+    public static int LastAward(int slot) => PlayerPrefs.GetInt(Prefix + "award." + slot, 0);
+
+    public static void StartNew(int difficulty)
+    {
+        PlayerPrefs.SetInt(Prefix + "active", 1);
+        PlayerPrefs.SetInt(Prefix + "race", 0);
+        PlayerPrefs.SetInt(Prefix + "recorded", -1);
+        PlayerPrefs.SetInt(Prefix + "difficulty", Mathf.Clamp(difficulty, 0, 2));
+        PlayerPrefs.SetInt(Prefix + "qualified", 0);
+        for (int slot = 0; slot < 6; slot++)
+        {
+            PlayerPrefs.SetInt(Prefix + "points." + slot, 0);
+            PlayerPrefs.SetInt(Prefix + "place." + slot, 0);
+            PlayerPrefs.SetInt(Prefix + "award." + slot, 0);
+            PlayerPrefs.SetInt(Prefix + "wins." + slot, 0);
+        }
+        PlayerPrefs.Save();
+    }
+
+    public static void Record(RaceDirector director)
+    {
+        if (!Active || ResultRecorded || director == null || director.Racers == null) return;
+        int[] order = new int[director.Racers.Length];
+        for (int slot = 0; slot < order.Length; slot++) order[slot] = slot;
+        System.Array.Sort(order, (a, b) => director.GetPlace(director.Racers[a])
+            .CompareTo(director.GetPlace(director.Racers[b])));
+        for (int place = 0; place < order.Length; place++)
+        {
+            int slot = order[place];
+            int award = place < Awards.Length ? Awards[place] : 0;
+            PlayerPrefs.SetInt(Prefix + "points." + slot, Points(slot) + award);
+            PlayerPrefs.SetInt(Prefix + "place." + slot, place + 1);
+            PlayerPrefs.SetInt(Prefix + "award." + slot, award);
+            if (place == 0)
+                PlayerPrefs.SetInt(Prefix + "wins." + slot,
+                    PlayerPrefs.GetInt(Prefix + "wins." + slot, 0) + 1);
+        }
+        PlayerPrefs.SetInt(Prefix + "recorded", RaceIndex);
+        PlayerPrefs.SetInt(Prefix + "unlocked_tracks",
+            Mathf.Max(UnlockedTrackCount, Mathf.Min(Scenes.Length, RaceIndex + 2)));
+        if (RaceIndex == Scenes.Length - 1)
+        {
+            int playerRank = OverallRank(0);
+            int qualifyingRank = Difficulty == 0 ? 3 : Difficulty == 1 ? 2 : 1;
+            bool qualified = playerRank <= qualifyingRank;
+            PlayerPrefs.SetInt(Prefix + "qualified", qualified ? 1 : 0);
+            if (qualified) PlayerPrefs.SetInt(Prefix + "ever_qualified", 1);
+        }
+        PlayerPrefs.Save();
+    }
+
+    public static int OverallRank(int slot)
+    {
+        int rank = 1;
+        for (int other = 0; other < 6; other++)
+        {
+            if (other == slot) continue;
+            if (Points(other) > Points(slot) ||
+                (Points(other) == Points(slot) && Wins(other) > Wins(slot)) ||
+                (Points(other) == Points(slot) && Wins(other) == Wins(slot) &&
+                 LastPlace(other) > 0 &&
+                 (LastPlace(slot) == 0 || LastPlace(other) < LastPlace(slot))) ||
+                (Points(other) == Points(slot) && Wins(other) == Wins(slot) &&
+                 LastPlace(other) == LastPlace(slot) && other < slot)) rank++;
+        }
+        return rank;
+    }
+
+    private static int Wins(int slot) => PlayerPrefs.GetInt(Prefix + "wins." + slot, 0);
+
+    public static void Advance()
+    {
+        if (!Active || !ResultRecorded || CupFinished) return;
+        PlayerPrefs.SetInt(Prefix + "race", RaceIndex + 1);
+        PlayerPrefs.Save();
+    }
+
+    public static void Exit()
+    {
+        PlayerPrefs.SetInt(Prefix + "active", 0);
+        PlayerPrefs.Save();
+    }
+}

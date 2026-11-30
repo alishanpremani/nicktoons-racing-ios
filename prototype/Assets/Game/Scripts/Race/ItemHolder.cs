@@ -26,6 +26,8 @@ public sealed class ItemHolder : MonoBehaviour
     public HeldItemKind LastUsedItemKind { get; private set; }
     public float LastUsedItemTime { get; private set; } = float.NegativeInfinity;
     public bool LastUsedItemBackward { get; private set; }
+    public string LastItemResult { get; private set; }
+    public float LastItemResultTime { get; private set; } = float.NegativeInfinity;
     public float HitImmunitySeconds = 1f;
     public float ShieldDurationSeconds = 4f;
     public float ShieldTopSpeedMultiplier = 1.18f;
@@ -49,6 +51,9 @@ public sealed class ItemHolder : MonoBehaviour
     private Material shieldMaterial;
     private GameObject statusVisual;
     private Material statusMaterial;
+    private HeldItemKind pendingRearItem;
+    private RearPowderHazard pendingPowder;
+    private RearStatusHazard pendingStatus;
 
     private void Awake()
     {
@@ -57,6 +62,9 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void Update()
     {
+        if (pendingRearItem != HeldItemKind.None &&
+            (!CanUseItem() || HeldItem != pendingRearItem))
+            CancelItemUse();
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
         if (Motor != null)
@@ -99,15 +107,64 @@ public sealed class ItemHolder : MonoBehaviour
         return true;
     }
 
+    private bool CanUseItem()
+    {
+        if (Time.timeScale <= 0f || !isActiveAndEnabled) return false;
+        RacerProgress racer = GetComponent<RacerProgress>();
+        return racer == null || racer.Director == null || racer.Director.RaceActive;
+    }
+
+    // Touch press begins a held rear trap. Other items fire immediately.
+    public void BeginItemUse(bool fireBackward = false)
+    {
+        if (!HasItem || !CanUseItem() || pendingRearItem != HeldItemKind.None) return;
+        if (HeldItem == HeldItemKind.Powder)
+            pendingPowder = RearPowderHazard.BeginPreview(this);
+        else if (HeldItem == HeldItemKind.Trashcan || HeldItem == HeldItemKind.Goooze)
+            pendingStatus = RearStatusHazard.BeginPreview(this, HeldItem);
+        else
+        {
+            UseHeldItem(fireBackward);
+            return;
+        }
+        if (pendingPowder != null || pendingStatus != null)
+            pendingRearItem = HeldItem;
+    }
+
+    // Touch release places the same hazard shown during the hold.
+    public void EndItemUse()
+    {
+        if (pendingRearItem == HeldItemKind.None) return;
+        if (!CanUseItem() || HeldItem != pendingRearItem)
+        {
+            CancelItemUse();
+            return;
+        }
+        UseHeldItem();
+    }
+
+    public void CancelItemUse()
+    {
+        pendingRearItem = HeldItemKind.None;
+        if (pendingPowder != null) Destroy(pendingPowder.gameObject);
+        if (pendingStatus != null) Destroy(pendingStatus.gameObject);
+        pendingPowder = null;
+        pendingStatus = null;
+    }
+
     public void UseHeldItem(bool fireBackward = false)
     {
-        if (!HasItem) return;
+        if (!HasItem || !CanUseItem()) return;
         HeldItemKind item = HeldItem;
+        RearPowderHazard heldPowder = pendingRearItem == item ? pendingPowder : null;
+        RearStatusHazard heldStatus = pendingRearItem == item ? pendingStatus : null;
+        pendingPowder = null;
+        pendingStatus = null;
+        pendingRearItem = HeldItemKind.None;
         // The warp keeps its pickup if no safe same-checkpoint target exists.
         if (item == HeldItemKind.TimeMachine && !TryWarpAhead()) return;
-        // Totem likewise waits for a target carrying an item.
         HeldItemKind stolen = HeldItemKind.None;
-        if (item == HeldItemKind.TotemMagic && !TrySteal(out stolen)) return;
+        bool stoleItem = item == HeldItemKind.TotemMagic && TrySteal(out stolen);
         HeldItem = HeldItemKind.None;
         // Only the two straight projectiles can use the optional rear aim.
         bool aimBackward = fireBackward &&
@@ -124,7 +181,8 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (item == HeldItemKind.Powder)
         {
-            RearPowderHazard.Spawn(this);
+            if (heldPowder != null) heldPowder.Place();
+            else RearPowderHazard.Spawn(this);
             return;
         }
         if (item == HeldItemKind.Bubble)
@@ -145,13 +203,17 @@ public sealed class ItemHolder : MonoBehaviour
         if (item == HeldItemKind.Trashcan || item == HeldItemKind.GrittyLitter ||
             item == HeldItemKind.Goooze)
         {
-            RearStatusHazard.Spawn(this, item);
+            if (heldStatus != null) heldStatus.Place();
+            else RearStatusHazard.Spawn(this, item);
             return;
         }
         if (item == HeldItemKind.TotemMagic)
         {
             HeldItem = stolen;
-            CoconutHitEffect.Spawn(transform, true);
+            LastItemResult = stoleItem ? "STOLE " + stolen.ToString().ToUpperInvariant() :
+                "NO ITEM TO STEAL";
+            LastItemResultTime = Time.time;
+            CoconutHitEffect.Spawn(transform, stoleItem);
             return;
         }
         if (item == HeldItemKind.CameraFlash || item == HeldItemKind.Stumpy)
@@ -307,7 +369,9 @@ public sealed class ItemHolder : MonoBehaviour
         RaceDirector race = me == null ? null : me.Director;
         if (race == null || race.Racers == null) return false;
         ItemHolder target = null;
-        float best = 40f * 40f;
+        // The PS1 manual establishes the steal but not a distance limit.
+        // Search the whole active race so the Totem is useful across the track.
+        float best = float.PositiveInfinity;
         foreach (RacerProgress racer in race.Racers)
         {
             if (racer == null || racer.gameObject == gameObject ||
@@ -322,6 +386,7 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (target == null) return false;
         stolen = target.HeldItem;
+        target.CancelItemUse();
         target.HeldItem = HeldItemKind.None;
         RecordWeaponImpact(true);
         CoconutHitEffect.Spawn(target.transform, true);
@@ -403,10 +468,16 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void OnDestroy()
     {
+        CancelItemUse();
         if (Motor != null) Motor.ItemTopSpeedMultiplier = 1f;
         if (Motor != null) Motor.ItemSteeringMultiplier = 1f;
         if (Motor != null) Motor.ItemSpinDegreesPerSecond = 0f;
         if (shieldMaterial != null) Destroy(shieldMaterial);
         if (statusMaterial != null) Destroy(statusMaterial);
+    }
+
+    private void OnDisable()
+    {
+        CancelItemUse();
     }
 }

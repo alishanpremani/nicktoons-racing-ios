@@ -11,6 +11,8 @@ public sealed class RearStatusHazard : MonoBehaviour
     private Transform visual;
     private float bornAt;
     private bool spent;
+    private bool preview;
+    private BoxCollider trigger;
 
     public static RearStatusHazard Spawn(ItemHolder owner, HeldItemKind kind)
     {
@@ -24,8 +26,36 @@ public sealed class RearStatusHazard : MonoBehaviour
         RearStatusHazard hazard = root.AddComponent<RearStatusHazard>();
         hazard.Owner = owner;
         hazard.Kind = kind;
+        hazard.trigger = trigger;
         hazard.Build();
         return hazard;
+    }
+
+    public static RearStatusHazard BeginPreview(ItemHolder owner, HeldItemKind kind)
+    {
+        RearStatusHazard hazard = Spawn(owner, kind);
+        if (hazard == null) return null;
+        hazard.preview = true;
+        hazard.trigger.enabled = false;
+        hazard.name = kind + " Held Preview";
+        return hazard;
+    }
+
+    public void Place()
+    {
+        if (!preview) return;
+        FollowOwner();
+        preview = false;
+        bornAt = Time.time;
+        trigger.enabled = true;
+        name = Kind + " Rear Hazard";
+    }
+
+    private void FollowOwner()
+    {
+        if (Owner == null) return;
+        transform.SetPositionAndRotation(Owner.transform.position -
+            Owner.transform.forward * 2.8f, Owner.transform.rotation);
     }
 
     private void Build()
@@ -44,7 +74,9 @@ public sealed class RearStatusHazard : MonoBehaviour
         art.transform.localScale = Kind == HeldItemKind.Trashcan ?
             new Vector3(0.66f, 0.54f, 0.66f) :
             new Vector3(1.45f, 0.28f, 1.45f);
-        Destroy(art.GetComponent<Collider>());
+        Collider artCollider = art.GetComponent<Collider>();
+        artCollider.enabled = false;
+        Destroy(artCollider);
         art.GetComponent<Renderer>().sharedMaterial = material;
         visual = art.transform;
         bornAt = Time.time;
@@ -52,6 +84,11 @@ public sealed class RearStatusHazard : MonoBehaviour
 
     private void Update()
     {
+        if (preview)
+        {
+            FollowOwner();
+            return;
+        }
         float age = Time.time - bornAt;
         if (age > LifetimeSeconds) { Destroy(gameObject); return; }
         if (visual == null) return;
@@ -64,7 +101,7 @@ public sealed class RearStatusHazard : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (spent) return;
+        if (spent || preview) return;
         ItemHolder victim = other.GetComponentInParent<ItemHolder>();
         if (victim == null || victim == Owner) return;
         float duration = Kind == HeldItemKind.Trashcan ? 3.2f :

@@ -15,7 +15,7 @@ fi
 mkdir -p "$PROJECT_DIR/Logs"
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
-print "Creating Reptar Raceway and Dam Prix, then exporting an iPhone Xcode project..."
+print "Creating all four Cup 1 tracks, then exporting an iPhone Xcode project..."
 if ! "$UNITY_EDITOR" -batchmode -quit \
   -projectPath "$PROJECT_DIR" \
   -executeMethod PlayableRaceBootstrap.CreateAndExportPlayableIos \
@@ -40,7 +40,7 @@ if git -C "$SCRIPT_DIR" diff --cached --quiet; then
     prototype/Assets/Editor prototype/Assets/Scenes prototype/Assets/Game \
     prototype/Assets/Game.meta prototype/Packages prototype/ProjectSettings
   if ! git -C "$SCRIPT_DIR" diff --cached --quiet; then
-    git -C "$SCRIPT_DIR" commit -m "Smooth Dam Prix road and orient boost arrows"
+    git -C "$SCRIPT_DIR" commit -m "Add Cup 1 tracks, progression, jump, and held hazards"
     if ! git -C "$SCRIPT_DIR" push origin main; then
       print -u2 "The local commit succeeded, but GitHub push did not. The race build is unaffected."
     fi

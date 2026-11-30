@@ -11,6 +11,13 @@ public sealed class RaceModeMenu : MonoBehaviour
     private GUIStyle buttonStyle;
     private GUIStyle detailStyle;
     private GUIStyle racerStyle;
+    private GUIStyle trackStyle;
+    private int cupDifficulty;
+
+    private void Start()
+    {
+        cupDifficulty = CupProgression.Difficulty;
+    }
 
     private void OnGUI()
     {
@@ -24,6 +31,7 @@ public sealed class RaceModeMenu : MonoBehaviour
         buttonStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(38f * scale, 22f, 56f));
         detailStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(25f * scale, 16f, 36f));
         racerStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(43f * scale, 24f, 64f));
+        trackStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(43f * scale, 24f, 64f));
 
         Rect panel = new Rect(safe.x + safe.width * 0.08f,
             top + safe.height * 0.07f, safe.width * 0.84f, safe.height * 0.86f);
@@ -76,37 +84,69 @@ public sealed class RaceModeMenu : MonoBehaviour
                 detailStyle);
         }
 
-        bool onDamPrix = Director.TrackId.StartsWith("dam_prix");
+        string scene = SceneManager.GetActiveScene().name;
+        int trackIndex = System.Array.IndexOf(CupProgression.Scenes, scene);
+        if (trackIndex < 0) trackIndex = 0;
         float trackY = bodyY + bodyHeight * 0.035f;
         float trackArrowWidth = rightWidth * 0.14f;
         if (GUI.Button(new Rect(rightX, trackY, trackArrowWidth,
             bodyHeight * 0.12f), "◀", buttonStyle))
         {
-            SceneManager.LoadScene(onDamPrix ? "PlayableRace" : "DamPrix");
+            SceneManager.LoadScene(CupProgression.Scenes[
+                (trackIndex + CupProgression.Scenes.Length - 1) % CupProgression.Scenes.Length]);
             return;
         }
+        float trackNameWidth = rightWidth - trackArrowWidth * 2f;
+        while (trackStyle.fontSize > 15 &&
+            trackStyle.CalcSize(new GUIContent(CupProgression.TrackNames[trackIndex])).x > trackNameWidth)
+            trackStyle.fontSize--;
         GUI.Label(new Rect(rightX + trackArrowWidth, trackY,
-            rightWidth - trackArrowWidth * 2f, bodyHeight * 0.12f),
-            onDamPrix ? "DAM PRIX" : "REPTAR RACEWAY", racerStyle);
+            trackNameWidth, bodyHeight * 0.12f),
+            CupProgression.TrackNames[trackIndex], trackStyle);
         if (GUI.Button(new Rect(rightX + rightWidth - trackArrowWidth,
             trackY, trackArrowWidth, bodyHeight * 0.12f), "▶", buttonStyle))
         {
-            SceneManager.LoadScene(onDamPrix ? "PlayableRace" : "DamPrix");
+            SceneManager.LoadScene(CupProgression.Scenes[
+                (trackIndex + 1) % CupProgression.Scenes.Length]);
             return;
         }
         GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.17f,
             rightWidth, bodyHeight * 0.07f),
-            onDamPrix ? "TRACK 2 / 2  •  SELECT A MODE" :
-                        "TRACK 1 / 2  •  SELECT A MODE", detailStyle);
+            "TRACK " + (trackIndex + 1) + " / 4  •  SELECT A MODE", detailStyle);
         if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.28f,
-            rightWidth, bodyHeight * 0.18f), "RACE FOR FUN", buttonStyle))
+            rightWidth, bodyHeight * 0.13f), "RACE FOR FUN", buttonStyle))
             Director.BeginRace(RaceMode.RaceForFun);
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.52f,
-            rightWidth, bodyHeight * 0.18f), "TIME TRIAL", buttonStyle))
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.43f,
+            rightWidth, bodyHeight * 0.13f), "TIME TRIAL", buttonStyle))
             Director.BeginRace(RaceMode.TimeTrial);
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.76f,
+        bool cupInProgress = CupProgression.Active && !CupProgression.CupFinished;
+        if (!cupInProgress && GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.59f,
+            rightWidth * 0.30f, bodyHeight * 0.12f), "◀", buttonStyle))
+            cupDifficulty = (cupDifficulty + 2) % 3;
+        GUI.Label(new Rect(rightX + rightWidth * 0.30f,
+            bodyY + bodyHeight * 0.59f,
+            rightWidth * 0.40f, bodyHeight * 0.12f),
+            cupInProgress ? CupProgression.DifficultyName :
+                cupDifficulty == 0 ? "EASY" : cupDifficulty == 1 ? "MEDIUM" : "HARD", detailStyle);
+        if (!cupInProgress && GUI.Button(new Rect(rightX + rightWidth * 0.70f,
+            bodyY + bodyHeight * 0.59f,
+            rightWidth * 0.30f, bodyHeight * 0.12f), "▶", buttonStyle))
+            cupDifficulty = (cupDifficulty + 1) % 3;
+        string cupLabel = cupInProgress
+            ? (CupProgression.ResultRecorded ? "NEXT CUP RACE" : "RESUME CUP 1")
+            : "START CUP 1";
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.72f,
+            rightWidth, bodyHeight * 0.13f), cupLabel, buttonStyle))
+        {
+            if (cupLabel == "START CUP 1") CupProgression.StartNew(cupDifficulty);
+            else if (CupProgression.ResultRecorded) CupProgression.Advance();
+            RaceDirector.LaunchRace(CupProgression.Scenes[CupProgression.RaceIndex], RaceMode.Cup);
+            return;
+        }
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.86f,
             rightWidth, bodyHeight * 0.08f),
-            "ALL RACERS SHARE THE SAME HANDLING", detailStyle);
+            CupProgression.EverQualified ? "CUP 1 QUALIFIED" :
+                "CUP 1: " + CupProgression.UnlockedTrackCount + "/4 TRACKS UNLOCKED", detailStyle);
 
         float bestRace = PlayerPrefs.GetFloat(
             "nicktoons_private.best_race." + Director.TrackId, 0f);
@@ -141,5 +181,6 @@ public sealed class RaceModeMenu : MonoBehaviour
         };
         detailStyle.normal.textColor = Color.white;
         racerStyle = new GUIStyle(detailStyle);
+        trackStyle = new GUIStyle(detailStyle);
     }
 }

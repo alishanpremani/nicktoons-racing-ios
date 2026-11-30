@@ -14,6 +14,13 @@ public sealed class KartMotor : MonoBehaviour
     [Min(1f)] public float TurnRateAtRest = 115f;
     [Min(1f)] public float TurnRateAtSpeed = 65f;
     [Min(1f)] public float BoostSpeedMultiplier = 1.35f;
+    [Header("Jump and slide")]
+    [Min(0.1f)] public float JumpDurationSeconds = 0.35f;
+    [Min(0f)] public float JumpCooldownSeconds = 0.25f;
+    [Min(0f)] public float JumpVisualHeightMeters = 0.42f;
+    [Range(0f, 1f)] public float SlideGripFraction = 0.55f;
+    [Min(1f)] public float SlideTurnMultiplier = 1.22f;
+    [Min(0f)] public float SlideMinimumSpeed = 3f;
 
     private Rigidbody body;
     private float steerCommand;
@@ -23,6 +30,9 @@ public sealed class KartMotor : MonoBehaviour
     private float stunRemaining;
     private float trackBoostUntil;
     private float trackBoostMultiplier = 1f;
+    private bool jumpHeld;
+    private float jumpElapsed = -1f;
+    private float jumpCooldown;
 
     public float SpeedMetersPerSecond => body == null ? 0f : body.linearVelocity.magnitude;
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
@@ -34,6 +44,13 @@ public sealed class KartMotor : MonoBehaviour
     public float ThrottleInput => throttleCommand;
     public bool IsBoosting => !IsStunned && throttleCommand > 0.01f &&
         (boostCommand || Time.time < trackBoostUntil);
+    public bool IsSliding => jumpHeld && !IsStunned &&
+        Mathf.Abs(steerCommand) > 0.15f &&
+        Mathf.Abs(ForwardSpeedMetersPerSecond) >= SlideMinimumSpeed;
+    // Flat courses keep the Rigidbody grounded. Only the visual mesh hops.
+    public float JumpHeight => jumpElapsed < 0f ? 0f :
+        Mathf.Sin(Mathf.Clamp01(jumpElapsed / Mathf.Max(0.1f, JumpDurationSeconds)) *
+                  Mathf.PI) * JumpVisualHeightMeters;
     public float LastHitTime { get; private set; } = -100f;
     public float LastItemUseTime { get; private set; } = -100f;
     public float ItemTopSpeedMultiplier { get; set; } = 1f;
@@ -79,16 +96,36 @@ public sealed class KartMotor : MonoBehaviour
         boostCommand = boost;
     }
 
+    public void SetJumpHeld(bool held)
+    {
+        bool canJump = held && !IsStunned;
+        if (canJump && !jumpHeld && jumpElapsed < 0f && jumpCooldown <= 0f)
+            jumpElapsed = 0f;
+        jumpHeld = canJump;
+    }
+
     private void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
         if (stunRemaining > 0f) stunRemaining = Mathf.Max(0f, stunRemaining - dt);
+        if (jumpCooldown > 0f) jumpCooldown = Mathf.Max(0f, jumpCooldown - dt);
+        if (jumpElapsed >= 0f)
+        {
+            jumpElapsed += dt;
+            if (jumpElapsed >= Mathf.Max(0.1f, JumpDurationSeconds))
+            {
+                jumpElapsed = -1f;
+                jumpCooldown = JumpCooldownSeconds;
+            }
+        }
         Vector3 velocity = body.linearVelocity;
         float forwardSpeed = Vector3.Dot(velocity, transform.forward);
         float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / Mathf.Max(TopSpeed, 0.01f));
         float turnRate = stunRemaining > 0f ? 0f :
             Mathf.Lerp(TurnRateAtRest, TurnRateAtSpeed, speedFraction) *
             Mathf.Max(0f, ItemSteeringMultiplier);
+        bool sliding = IsSliding;
+        if (sliding) turnRate *= SlideTurnMultiplier;
         float reverseSteering = forwardSpeed < -0.3f ? -1f : 1f;
         // Wall and kart contacts must not leave a persistent yaw spin. Player
         // steering is the authority for rotation in this arcade controller.
@@ -125,9 +162,14 @@ public sealed class KartMotor : MonoBehaviour
         }
 
         float nextSpeed = Mathf.MoveTowards(forwardSpeed, targetSpeed, changeRate * dt);
-        Vector3 lateralVelocity = velocity - transform.forward * forwardSpeed - Vector3.up * velocity.y;
-        lateralVelocity = Vector3.MoveTowards(lateralVelocity, Vector3.zero, LateralGrip * dt);
         Vector3 nextForward = nextRotation * Vector3.forward;
+        // Keep a portion of momentum along the previous heading when turning.
+        // Measuring sideways velocity against the new heading makes the held
+        // jump button produce a real, wider slide instead of only a visual lean.
+        Vector3 lateralVelocity = velocity - nextForward *
+            Vector3.Dot(velocity, nextForward) - Vector3.up * velocity.y;
+        lateralVelocity = Vector3.MoveTowards(lateralVelocity, Vector3.zero,
+            LateralGrip * (sliding ? SlideGripFraction : 1f) * dt);
         body.linearVelocity = nextForward * nextSpeed + lateralVelocity;
     }
 }

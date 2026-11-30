@@ -62,6 +62,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
         float speed = motor.ForwardSpeedMetersPerSecond;
         float speedRatio = Mathf.Clamp01(Mathf.Abs(speed) / Mathf.Max(1f, motor.TopSpeed));
         float steer = motor.SteerInput;
+        float slideWeight = motor.IsSliding ? speedRatio : 0f;
         bool racing = progress != null && progress.Director != null &&
             progress.Director.State == RaceState.Racing;
         bool finished = progress != null && progress.Finished;
@@ -101,12 +102,13 @@ public sealed class KartVisualAnimator : MonoBehaviour
         float celebration = finished ? Mathf.Sin(clock * 10f) : 0f;
         visual.localPosition = visualRestPosition +
             new Vector3(vibrationLateral * vibration * 0.65f,
-                bounce + boostLift + Mathf.Abs(celebration) * 0.04f +
+                bounce + boostLift + motor.JumpHeight +
+                Mathf.Abs(celebration) * 0.04f +
                 vibrationVertical * vibration, 0f);
         visual.localRotation = visualRestRotation * Quaternion.Euler(
             -speedRatio * 1.5f - (motor.IsBoosting ? 3.5f : 0f) +
             vibrationVertical * vibrationStrength * 0.55f,
-            0f, -steer * speedRatio * 3.5f + hitShake +
+            0f, -steer * speedRatio * (3.5f + slideWeight * 7f) + hitShake +
             vibrationLateral * vibrationStrength * 0.65f);
 
         if (driver == null) return;
@@ -143,7 +145,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
             (finished ? -celebration * 5f : 0f) +
             vibrationVertical * vibrationStrength * 0.5f,
             itemWeight * firingYaw,
-            -steer * speedRatio * 10f + itemWeight * firingRoll + hitShake * 1.1f +
+            -steer * speedRatio * (10f + slideWeight * 8f) +
+            itemWeight * firingRoll + hitShake * 1.1f +
             (finished ? celebration * 9f : 0f));
     }
 

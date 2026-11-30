@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 public enum RaceMode
 {
     RaceForFun,
-    TimeTrial
+    TimeTrial,
+    Cup
 }
 
 public enum RaceState
@@ -32,6 +33,7 @@ public sealed class RaceDirector : MonoBehaviour
     public float BestLapSeconds { get; private set; }
     public bool RaceActive => State == RaceState.Racing;
     public int ActiveRacerCount => Mode == RaceMode.TimeTrial ? 1 : Racers == null ? 0 : Racers.Length;
+    public int CupRaceNumber => CupProgression.RaceIndex + 1;
 
     private static bool restartIntoRace;
     private static RaceMode restartMode;
@@ -96,6 +98,27 @@ public sealed class RaceDirector : MonoBehaviour
         SceneManager.LoadScene("PlayableRace");
     }
 
+    public static void LaunchRace(string scene, RaceMode mode)
+    {
+        restartMode = mode;
+        restartIntoRace = true;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(scene);
+    }
+
+    public void ContinueCup()
+    {
+        if (Mode != RaceMode.Cup || !CupProgression.ResultRecorded) return;
+        if (CupProgression.CupFinished)
+        {
+            CupProgression.Exit();
+            ReturnToMenu();
+            return;
+        }
+        CupProgression.Advance();
+        LaunchRace(CupProgression.Scenes[CupProgression.RaceIndex], RaceMode.Cup);
+    }
+
     private void Update()
     {
         if (State == RaceState.Countdown)
@@ -124,6 +147,7 @@ public sealed class RaceDirector : MonoBehaviour
                 PlayerPrefs.SetFloat(BestRaceKey(Mode), BestRaceSeconds);
                 PlayerPrefs.Save();
             }
+            if (Mode == RaceMode.Cup) CupProgression.Record(this);
             State = RaceState.Results;
         }
     }

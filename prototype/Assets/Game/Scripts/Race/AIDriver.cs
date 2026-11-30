@@ -64,7 +64,11 @@ public sealed class AIDriver : MonoBehaviour
         float angle = Vector3.SignedAngle(transform.forward, offset.normalized, Vector3.up);
         float steer = Mathf.Clamp(angle / 35f, -1f, 1f);
         float turn = Mathf.Abs(angle);
-        float targetSpeed = PreferredSpeed * Mathf.Lerp(1f, 0.58f, Mathf.InverseLerp(15f, 65f, turn));
+        float cupPace = Director != null && Director.Mode == RaceMode.Cup ?
+            (CupProgression.Difficulty == 0 ? 0.90f :
+             CupProgression.Difficulty == 2 ? 1.10f : 1f) : 1f;
+        float targetSpeed = PreferredSpeed * cupPace *
+            Mathf.Lerp(1f, 0.58f, Mathf.InverseLerp(15f, 65f, turn));
         float horizontalSpeed = body == null ? Motor.SpeedMetersPerSecond :
             new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
 
@@ -153,7 +157,7 @@ public sealed class AIDriver : MonoBehaviour
         }
         else if (Items.HeldItem == HeldItemKind.TotemMagic)
         {
-            if (heldSeconds > 0.5f && HasRivalWithItem(40f))
+            if (heldSeconds > 0.5f && HasRivalWithItem(float.PositiveInfinity))
                 Items.UseHeldItem();
         }
         else if (Items.HeldItem == HeldItemKind.CameraFlash ||
