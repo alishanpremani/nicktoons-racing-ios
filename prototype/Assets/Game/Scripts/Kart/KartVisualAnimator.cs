@@ -31,8 +31,14 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform itemFlash;
     private Transform[] itemRays;
     private Transform[] itemPuffs;
+    private Transform[] finishSparkles;
+    private Transform[] sadDrops;
     private Material boostMaterial;
     private Material flashMaterial;
+    private Material finishGoldMaterial;
+    private Material sadBlueMaterial;
+    private float finishStartedAt = -1f;
+    private int recordedFinishPlace;
 
     private void Awake()
     {
@@ -67,6 +73,25 @@ public sealed class KartVisualAnimator : MonoBehaviour
             progress.Director.State == RaceState.Racing;
         bool finished = progress != null && progress.Finished;
         float clock = Time.time;
+        bool rankedPlayerFinish = finished && progress.IsPlayer &&
+            progress.Director != null && progress.Director.Mode != RaceMode.TimeTrial;
+        if (rankedPlayerFinish && finishStartedAt < 0f)
+        {
+            finishStartedAt = clock;
+            recordedFinishPlace = progress.Director.PlayerFinishPlace > 0
+                ? progress.Director.PlayerFinishPlace : progress.Director.GetPlace(progress);
+        }
+        else if (!finished)
+        {
+            finishStartedAt = -1f;
+            recordedFinishPlace = 0;
+        }
+        float finishAge = finishStartedAt < 0f ? 0f : clock - finishStartedAt;
+        float finishBlend = rankedPlayerFinish ? Mathf.Clamp01(finishAge / 0.28f) : 0f;
+        bool podium = rankedPlayerFinish && recordedFinishPlace <= 3;
+        bool disappointed = rankedPlayerFinish && recordedFinishPlace >= 4;
+        float celebration = podium ? Mathf.Sin(finishAge * 9f) * finishBlend : 0f;
+        float disappointment = disappointed ? finishBlend : 0f;
         float hitAge = clock - motor.LastHitTime;
         float itemAge = clock - motor.LastItemUseTime;
         float hitWeight = motor.LastHitTime > 0f && hitAge >= 0f && hitAge < HitDuration
@@ -98,15 +123,16 @@ public sealed class KartVisualAnimator : MonoBehaviour
         float vibration = RunningVibrationMeters * vibrationStrength;
         float boostLift = motor.IsBoosting ? 0.065f : 0f;
         UpdateEffects(motor.IsBoosting, itemAge, lastItem, clock);
+        UpdateFinishEffects(podium, disappointed, finishAge);
         float hitShake = hitWeight * Mathf.Sin(hitAge * 41f) * 8f;
-        float celebration = finished ? Mathf.Sin(clock * 10f) : 0f;
         visual.localPosition = visualRestPosition +
             new Vector3(vibrationLateral * vibration * 0.65f,
                 bounce + boostLift + motor.JumpHeight +
-                Mathf.Abs(celebration) * 0.04f +
+                Mathf.Abs(celebration) * 0.07f - disappointment * 0.025f +
                 vibrationVertical * vibration, 0f);
         visual.localRotation = visualRestRotation * Quaternion.Euler(
             -speedRatio * 1.5f - (motor.IsBoosting ? 3.5f : 0f) +
+            disappointment * 2f - Mathf.Abs(celebration) * 2f +
             vibrationVertical * vibrationStrength * 0.55f,
             0f, -steer * speedRatio * (3.5f + slideWeight * 7f) + hitShake +
             vibrationLateral * vibrationStrength * 0.65f);
@@ -138,16 +164,19 @@ public sealed class KartVisualAnimator : MonoBehaviour
             lastItem == HeldItemKind.Shield ? 0.18f :
             IsRearHazard(lastItem) ? -0.05f : 0.07f;
         driver.localPosition = driverRestPosition + Vector3.up *
-            (bounce * 0.7f + Mathf.Abs(celebration) * 0.10f +
-            itemWeight * itemBob + vibrationVertical * vibration * 0.3f);
+            (bounce * 0.7f + Mathf.Abs(celebration) * 0.16f -
+            disappointment * 0.14f + itemWeight * itemBob +
+            vibrationVertical * vibration * 0.3f);
         driver.localRotation = driverRestRotation * Quaternion.Euler(
             itemWeight * firingPitch + (motor.IsBoosting ? -3f : 0f) +
-            (finished ? -celebration * 5f : 0f) +
+            (podium ? -13f * finishBlend - celebration * 7f : 0f) +
+            disappointment * 26f +
             vibrationVertical * vibrationStrength * 0.5f,
-            itemWeight * firingYaw,
+            itemWeight * firingYaw + (podium ? celebration * 7f : 0f),
             -steer * speedRatio * (10f + slideWeight * 8f) +
             itemWeight * firingRoll + hitShake * 1.1f +
-            (finished ? celebration * 9f : 0f));
+            (podium ? celebration * 14f : 0f) +
+            (disappointed ? Mathf.Sin(finishAge * 2.5f) * 2f : 0f));
     }
 
     private void BindVisual(Transform root)
@@ -204,6 +233,20 @@ public sealed class KartVisualAnimator : MonoBehaviour
             flashMaterial = new Material(Shader.Find("Standard"));
             flashMaterial.EnableKeyword("_EMISSION");
         }
+        if (finishGoldMaterial == null)
+        {
+            finishGoldMaterial = new Material(Shader.Find("Standard"));
+            finishGoldMaterial.color = new Color(1f, 0.78f, 0.16f);
+            finishGoldMaterial.EnableKeyword("_EMISSION");
+            finishGoldMaterial.SetColor("_EmissionColor", new Color(0.8f, 0.43f, 0.04f));
+        }
+        if (sadBlueMaterial == null)
+        {
+            sadBlueMaterial = new Material(Shader.Find("Standard"));
+            sadBlueMaterial.color = new Color(0.32f, 0.68f, 0.97f);
+            sadBlueMaterial.EnableKeyword("_EMISSION");
+            sadBlueMaterial.SetColor("_EmissionColor", new Color(0.07f, 0.22f, 0.38f));
+        }
         boostFlames = new Transform[2];
         boostStreaks = new Transform[4];
         for (int side = 0; side < 2; side++)
@@ -227,6 +270,14 @@ public sealed class KartVisualAnimator : MonoBehaviour
             itemPuffs[i] = Effect(PrimitiveType.Sphere, "Item Release Puff",
                 Vector3.zero, flashMaterial);
         }
+        finishSparkles = new Transform[6];
+        sadDrops = new Transform[3];
+        for (int i = 0; i < finishSparkles.Length; i++)
+            finishSparkles[i] = Effect(PrimitiveType.Cube, "Podium Sparkle",
+                Vector3.zero, finishGoldMaterial);
+        for (int i = 0; i < sadDrops.Length; i++)
+            sadDrops[i] = Effect(PrimitiveType.Sphere, "Disappointed Drop",
+                Vector3.zero, sadBlueMaterial);
         HideEffects();
     }
 
@@ -349,6 +400,42 @@ public sealed class KartVisualAnimator : MonoBehaviour
         }
     }
 
+    private void UpdateFinishEffects(bool podium, bool disappointed, float age)
+    {
+        if (finishSparkles != null)
+        {
+            for (int i = 0; i < finishSparkles.Length; i++)
+            {
+                Transform sparkle = finishSparkles[i];
+                if (sparkle == null) continue;
+                sparkle.gameObject.SetActive(podium);
+                if (!podium) continue;
+                float angle = i * Mathf.PI * 2f / finishSparkles.Length + age * 1.4f;
+                float pulse = 0.75f + 0.25f * Mathf.Sin(age * 11f + i * 1.7f);
+                sparkle.localPosition = new Vector3(Mathf.Cos(angle) * 0.72f,
+                    1.48f + Mathf.Sin(age * 5f + i) * 0.25f,
+                    -0.18f + Mathf.Sin(angle) * 0.42f);
+                sparkle.localRotation = Quaternion.Euler(0f, age * 115f + i * 31f, 45f);
+                sparkle.localScale = Vector3.one * (0.13f * pulse);
+            }
+        }
+        if (sadDrops != null)
+        {
+            for (int i = 0; i < sadDrops.Length; i++)
+            {
+                Transform drop = sadDrops[i];
+                if (drop == null) continue;
+                drop.gameObject.SetActive(disappointed);
+                if (!disappointed) continue;
+                float fall = Mathf.Repeat(age * 1.25f + i * 0.31f, 1f);
+                drop.localPosition = new Vector3((i - 1) * 0.25f,
+                    1.48f - fall * 0.72f, -0.34f);
+                drop.localScale = new Vector3(0.065f, 0.14f, 0.065f) *
+                    (1f - fall * 0.45f);
+            }
+        }
+    }
+
     private static bool IsRearHazard(HeldItemKind item) =>
         item == HeldItemKind.Powder || item == HeldItemKind.Trashcan ||
         item == HeldItemKind.GrittyLitter || item == HeldItemKind.Goooze;
@@ -363,6 +450,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
     {
         if (boostMaterial != null) Destroy(boostMaterial);
         if (flashMaterial != null) Destroy(flashMaterial);
+        if (finishGoldMaterial != null) Destroy(finishGoldMaterial);
+        if (sadBlueMaterial != null) Destroy(sadBlueMaterial);
     }
 
     private void HideEffects()
@@ -379,6 +468,12 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 if (part != null) part.gameObject.SetActive(false);
         if (itemPuffs != null)
             foreach (Transform part in itemPuffs)
+                if (part != null) part.gameObject.SetActive(false);
+        if (finishSparkles != null)
+            foreach (Transform part in finishSparkles)
+                if (part != null) part.gameObject.SetActive(false);
+        if (sadDrops != null)
+            foreach (Transform part in sadDrops)
                 if (part != null) part.gameObject.SetActive(false);
     }
 

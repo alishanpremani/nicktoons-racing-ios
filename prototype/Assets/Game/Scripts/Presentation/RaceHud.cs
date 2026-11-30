@@ -12,6 +12,8 @@ public sealed class RaceHud : MonoBehaviour
     private GUIStyle labelStyle;
     private GUIStyle centerStyle;
     private GUIStyle buttonStyle;
+    private GUIStyle raceTextStyle;
+    private GUIStyle raceShadowStyle;
     private int observedCompletedLaps;
     private float lapNoticeUntil;
     private float goNoticeUntil;
@@ -118,33 +120,43 @@ public sealed class RaceHud : MonoBehaviour
         float hudUnit = Mathf.Max(18f, Screen.height * 0.027f);
         labelStyle.fontSize = Mathf.RoundToInt(hudUnit);
         centerStyle.fontSize = Mathf.RoundToInt(unit * 1.65f);
+        centerStyle.normal.textColor = Color.white;
 
         if (Director.State == RaceState.Countdown || Director.State == RaceState.Racing)
             minimap.Draw(Director, safe, top);
 
         int currentLap = Mathf.Min(Player.LapsCompleted + 1, Director.TotalLaps);
         int speed = Motor == null ? 0 : Mathf.RoundToInt(Motor.SpeedMetersPerSecond * 3.6f);
-        int place = Director.GetPlace(Player);
+        int place = Director.State == RaceState.Results && Director.PlayerFinishPlace > 0
+            ? Director.PlayerFinishPlace : Director.GetPlace(Player);
         if (Director.State != RaceState.Results)
         {
-            string left = "LAP " + currentLap + "/" + Director.TotalLaps;
-            if (Director.Mode == RaceMode.TimeTrial)
-                left += "  TIME " + Director.ElapsedRaceSeconds.ToString("0.0") + "s";
-            else
-                left += "  PLACE " + place + "/" + Director.ActiveRacerCount;
-            GUI.Box(new Rect(safe.xMin + safe.width * 0.02f, top + 8f,
-                safe.width * 0.34f, hudUnit * 1.5f), left, labelStyle);
-            GUI.Box(new Rect(safe.xMin + safe.width * 0.39f, top + 8f,
-                safe.width * 0.18f, hudUnit * 1.5f), speed + " km/h", labelStyle);
+            int minutes = Mathf.FloorToInt(Director.ElapsedRaceSeconds / 60f);
+            float seconds = Director.ElapsedRaceSeconds - minutes * 60f;
+            string clock = minutes.ToString("00") + ":" + seconds.ToString("00.00");
+            DrawRaceText(new Rect(safe.xMin + safe.width * 0.025f, top + 4f,
+                safe.width * 0.32f, hudUnit * 1.7f), "TIME  " + clock,
+                hudUnit * 1.08f, TextAnchor.MiddleLeft, true);
+            string placeText = Director.Mode == RaceMode.TimeTrial ? "SOLO" :
+                place + (place == 1 ? "st" : place == 2 ? "nd" : place == 3 ? "rd" : "th");
+            DrawRaceText(new Rect(safe.xMin + safe.width * 0.40f, top + 2f,
+                safe.width * 0.20f, hudUnit * 1.75f), placeText,
+                hudUnit * 1.55f, TextAnchor.MiddleCenter, true);
+            DrawRaceText(new Rect(safe.xMin + safe.width * 0.76f, top + 4f,
+                safe.width * 0.21f, hudUnit * 1.7f),
+                "LAP  " + currentLap + "/" + Director.TotalLaps,
+                hudUnit * 1.08f, TextAnchor.MiddleRight, true);
 
             float reserve = Boost == null ? 0f : Boost.Current;
             float capacity = Boost == null ? 10f : Mathf.Max(1f, Boost.Capacity);
             Rect boostPanel = new Rect(safe.xMin + safe.width * 0.67f,
-                top + 8f, safe.width * 0.30f, hudUnit * 2.75f);
+                top + hudUnit * 1.65f, safe.width * 0.30f, hudUnit * 1.9f);
             string boostText = "BOOST " + reserve.ToString("0.0") + "/" + capacity.ToString("0");
             if (Time.time < boostPickupNoticeUntil)
                 boostText += "  +" + boostPickupAmount;
-            GUI.Box(boostPanel, boostText, labelStyle);
+            DrawRaceText(new Rect(boostPanel.x, boostPanel.y,
+                boostPanel.width, hudUnit * 1.05f), boostText,
+                hudUnit * 0.78f, TextAnchor.MiddleCenter, false);
             DrawBoostSegments(boostPanel, reserve, capacity);
 
             string itemText = Director.Mode == RaceMode.TimeTrial
@@ -160,9 +172,10 @@ public sealed class RaceHud : MonoBehaviour
                 else if (Item.SlowRemaining > 0f)
                     itemText = "POWDERED " + Item.SlowRemaining.ToString("0.0") + "s";
             }
-            GUI.Box(new Rect(safe.xMin + safe.width * 0.02f,
-                top + hudUnit * 1.82f, safe.width * 0.34f,
-                hudUnit * 1.32f), itemText, labelStyle);
+            DrawRaceText(new Rect(safe.xMin + safe.width * 0.025f,
+                top + hudUnit * 1.80f, safe.width * 0.33f,
+                hudUnit * 1.20f), itemText,
+                hudUnit * 0.77f, TextAnchor.MiddleLeft, false);
             if (Item != null && Director.State == RaceState.Racing &&
                 (Item.StatusRemaining > 0f || Item.FlashRemaining > 0f))
             {
@@ -170,17 +183,19 @@ public sealed class RaceHud : MonoBehaviour
                     Item.ActiveStatus.ToString().ToUpperInvariant();
                 float remaining = Item.FlashRemaining > 0f ?
                     Item.FlashRemaining : Item.StatusRemaining;
-                GUI.Box(new Rect(safe.xMin + safe.width * 0.02f,
-                    top + hudUnit * 3.3f, safe.width * 0.34f,
-                    hudUnit * 1.25f),
-                    status + " " + remaining.ToString("0.0") + "s", labelStyle);
+                DrawRaceText(new Rect(safe.xMin + safe.width * 0.025f,
+                    top + hudUnit * 3.1f, safe.width * 0.33f,
+                    hudUnit * 1.15f),
+                    status + " " + remaining.ToString("0.0") + "s",
+                    hudUnit * 0.66f, TextAnchor.MiddleLeft, false);
             }
             if (Director.State == RaceState.Racing)
             {
-                GUI.Box(new Rect(safe.xMin + safe.width * 0.39f,
-                    top + hudUnit * 1.82f, safe.width * 0.18f,
-                    hudUnit * 1.32f),
-                    "LAP " + Player.CurrentLapSeconds.ToString("0.0") + "s", labelStyle);
+                DrawRaceText(new Rect(safe.xMin + safe.width * 0.39f,
+                    top + hudUnit * 1.80f, safe.width * 0.22f,
+                    hudUnit * 1.20f),
+                    speed + " km/h  ·  " + Player.CurrentLapSeconds.ToString("0.0") + "s",
+                    hudUnit * 0.72f, TextAnchor.MiddleCenter, false);
             }
     #if UNITY_EDITOR
             if (Input != null && Director.State == RaceState.Racing)
@@ -234,12 +249,23 @@ public sealed class RaceHud : MonoBehaviour
         }
         else if (Director.State == RaceState.Results)
         {
-            if (Time.unscaledTime - resultsEnteredAt < 1.25f)
+            if (Time.unscaledTime - resultsEnteredAt < 2.4f)
             {
-                centerStyle.fontSize = Mathf.RoundToInt(unit * 1.8f);
+                bool ranked = Director.Mode != RaceMode.TimeTrial;
+                bool podium = ranked && place <= 3;
+                string reveal = ranked
+                    ? place + (place == 1 ? "ST" : place == 2 ? "ND" :
+                        place == 3 ? "RD" : "TH") +
+                      (podium ? "  PODIUM FINISH!" : "  RACE FINISHED")
+                    : "TIME TRIAL FINISHED";
+                centerStyle.normal.textColor = podium
+                    ? new Color(1f, 0.83f, 0.22f)
+                    : new Color(0.83f, 0.93f, 1f);
+                centerStyle.fontSize = Mathf.RoundToInt(unit *
+                    (reveal.Length > 19 ? 1.05f : 1.45f));
                 GUI.Box(new Rect(safe.xMin + safe.width * 0.26f,
                     top + safe.height * 0.27f, safe.width * 0.48f,
-                    unit * 2.3f), "FINISH!", centerStyle);
+                    unit * 2.3f), reveal, centerStyle);
                 return;
             }
             if (Director.Mode == RaceMode.Cup)
@@ -253,7 +279,8 @@ public sealed class RaceHud : MonoBehaviour
             centerStyle.fontSize = Mathf.RoundToInt(unit * 1.35f);
             GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 0.18f,
                 panel.width - 30f, unit * 1.4f),
-                Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL FINISHED" : "RACE FINISHED", centerStyle);
+                Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL FINISHED" :
+                place <= 3 ? "PODIUM FINISH" : "RACE FINISHED", centerStyle);
 
             string result = Director.Mode == RaceMode.TimeTrial
                 ? "TIME  " + Player.FinishTime.ToString("0.0") + "s"
@@ -354,6 +381,29 @@ public sealed class RaceHud : MonoBehaviour
         if (GUI.Button(home, "HOME", buttonStyle)) Director.ReturnToMenu();
     }
 
+    private void DrawRaceText(Rect rect, string content, float fontSize,
+        TextAnchor alignment, bool primary)
+    {
+        int size = Mathf.RoundToInt(fontSize);
+        raceTextStyle.fontSize = size;
+        raceShadowStyle.fontSize = size;
+        raceTextStyle.alignment = alignment;
+        raceShadowStyle.alignment = alignment;
+        raceTextStyle.normal.textColor = primary
+            ? new Color(1f, 0.79f, 0.17f)
+            : new Color(0.98f, 0.94f, 0.75f);
+        const float offset = 2f;
+        GUI.Label(new Rect(rect.x - offset, rect.y, rect.width, rect.height),
+            content, raceShadowStyle);
+        GUI.Label(new Rect(rect.x + offset, rect.y, rect.width, rect.height),
+            content, raceShadowStyle);
+        GUI.Label(new Rect(rect.x, rect.y - offset, rect.width, rect.height),
+            content, raceShadowStyle);
+        GUI.Label(new Rect(rect.x, rect.y + offset, rect.width, rect.height),
+            content, raceShadowStyle);
+        GUI.Label(rect, content, raceTextStyle);
+    }
+
     private void DrawBoostSegments(Rect panel, float reserve, float capacity)
     {
         // The PS1 display uses blue segmented speed storage. These ten crisp
@@ -401,5 +451,13 @@ public sealed class RaceHud : MonoBehaviour
         };
         buttonStyle.normal.textColor = Color.white;
         PressedButtonTheme.Apply(buttonStyle);
+        raceTextStyle = new GUIStyle(GUI.skin.label)
+        {
+            fontStyle = FontStyle.Bold,
+            alignment = TextAnchor.MiddleCenter,
+            wordWrap = false
+        };
+        raceShadowStyle = new GUIStyle(raceTextStyle);
+        raceShadowStyle.normal.textColor = new Color(0.05f, 0.08f, 0.17f);
     }
 }

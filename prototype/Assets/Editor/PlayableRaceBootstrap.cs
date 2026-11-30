@@ -116,7 +116,7 @@ public static class PlayableRaceBootstrap
         Material road = rancid
             ? MaterialAsset("Rancid Worn Asphalt", new Color(0.92f, 0.90f, 0.93f))
             : bikini
-            ? MaterialAsset("Bikini Seabed Road", new Color(0.36f, 0.44f, 0.49f))
+            ? MaterialAsset("Bikini Seabed Road", new Color(0.84f, 0.88f, 0.93f))
             : damPrix
             ? MaterialAsset("Dam Asphalt", new Color(0.89f, 0.90f, 0.93f))
             : MaterialAsset("Beach Road", new Color(0.96f, 0.85f, 0.70f));
@@ -181,7 +181,7 @@ public static class PlayableRaceBootstrap
 
         // Original HD albedo studies. The PS1 footage is used only as a color
         // and surface reference; its pixels are never imported into runtime art.
-        if (damPrix || rancid)
+        if (damPrix || rancid || bikini)
             ApplyAlbedo(road, "WornAsphaltAlbedo_v1.png", new Vector2(2f, 0.25f));
         else if (!bikini)
             ApplyAlbedo(road, "CoastalSandAlbedo_v1.png", new Vector2(2f, 0.25f));
@@ -412,7 +412,7 @@ public static class PlayableRaceBootstrap
             : rancid ? new Color(0.49f, 0.67f, 0.78f)
             : bikini ? new Color(0.07f, 0.74f, 0.82f)
             : new Color(0.07f, 0.39f, 0.81f);
-        camera.fieldOfView = 62f;
+        camera.fieldOfView = 58f;
         cameraObject.AddComponent<AudioListener>();
         FollowKartCamera follow = cameraObject.AddComponent<FollowKartCamera>();
         follow.Target = playerKart.transform;
@@ -633,6 +633,9 @@ public static class PlayableRaceBootstrap
         track.AddComponent<MeshCollider>().sharedMesh = mesh;
 
         GameObject walls = new GameObject("Road Barriers");
+        Material bikiniSandCurb = buildingTrack == TrackKind.Bikini
+            ? MaterialAsset("Bikini Town Sand Curb", new Color(0.86f, 0.77f, 0.58f))
+            : null;
         for (int i = 0; i < 96; i++)
         {
             float angle = Angle(i, 96);
@@ -655,7 +658,15 @@ public static class PlayableRaceBootstrap
                 wall.transform.localScale = new Vector3(0.6f, 1.3f,
                     Vector3.Distance(first, second) + 0.25f);
                 MeshRenderer renderer = wall.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = (i / 2) % 2 == 0 ? barrier : barrierBlue;
+                bool sandyTown = buildingTrack == TrackKind.Bikini && route >= 0.83f;
+                renderer.sharedMaterial = sandyTown ? bikiniSandCurb :
+                    (i / 2) % 2 == 0 ? barrier : barrierBlue;
+                if (sandyTown)
+                {
+                    wall.transform.position -= Vector3.up * 0.31f;
+                    wall.transform.localScale = new Vector3(0.9f, 0.68f,
+                        Vector3.Distance(first, second) + 0.3f);
+                }
                 // The original has open sandy and grassy aprons. Keep the
                 // physical edge at visible hazards and move hidden boundaries
                 // out into the cliff or far across the open fairground.
@@ -1709,10 +1720,13 @@ public static class PlayableRaceBootstrap
                     center + Normal(angle) * side * 12.8f + Vector3.up * 1.6f,
                     new Vector3(0.28f, 0.28f, 3f), along, rope);
         }
+        // The town appears just before the start/finish in the reference lap,
+        // rather than beside the middle cave/bridge section.
         for (int i = 0; i < 6; i++)
         {
-            float angle = Angle(355 + i * 36, 1000);
-            Vector3 point = Center(angle) + Normal(angle) * 25f;
+            float angle = Angle(820 + i * 27, 1000);
+            int side = i % 2 == 0 ? -1 : 1;
+            Vector3 point = Center(angle) + Normal(angle) * side * (26f + i % 3 * 2f);
             Quaternion along = Quaternion.LookRotation(Tangent(angle));
             AddVisual(PrimitiveType.Cylinder, "Undersea Town House", root,
                 point + Vector3.up * 4f,
@@ -1723,6 +1737,172 @@ public static class PlayableRaceBootstrap
                 new Vector3(2.9f, 1.5f, 2.9f), Quaternion.identity,
                 i % 2 == 0 ? red : house);
         }
+        BuildBikiniTownLandmarks(root, sand, kelp, purple, pink);
+    }
+
+    private static void BuildBikiniTownLandmarks(Transform root, Material sand,
+        Material kelp, Material purple, Material pink)
+    {
+        // Local longplay 14:58–15:02 (lap 2, just before the line): a broad
+        // gray road bends between cream sand banks, a violet rock arch, a
+        // massive blue T-shaped porthole building and a tall coral-red tower.
+        // These parts sit beyond the physical 11.5 m road boundary. Their
+        // silhouettes are newly constructed; no PS1 pixels are imported.
+        Material blueFace = MaterialAsset("Bikini Town Blue Porthole Stucco",
+            new Color(0.90f, 0.94f, 1f));
+        ApplyAlbedo(blueFace, "UnderseaTownBlueAlbedo_v1.png", Vector2.one);
+        Material blueShadow = MaterialAsset("Bikini Town Deep Blue",
+            new Color(0.10f, 0.26f, 0.65f));
+        Material blueRim = MaterialAsset("Bikini Town Porthole Rim",
+            new Color(0.39f, 0.68f, 0.88f));
+        Material glass = MaterialAsset("Bikini Town Window Glass",
+            new Color(0.13f, 0.34f, 0.63f));
+        Material coralRed = MaterialAsset("Bikini Tall Red Tower",
+            new Color(0.73f, 0.27f, 0.20f));
+        Material towerShade = MaterialAsset("Bikini Tower Warm Shade",
+            new Color(0.53f, 0.19f, 0.18f));
+        Material baseGray = MaterialAsset("Bikini Tower Sea Gray Base",
+            new Color(0.42f, 0.62f, 0.65f));
+        Material violetShade = MaterialAsset("Bikini Violet Rock Shade",
+            new Color(0.37f, 0.22f, 0.57f));
+        Material roadPebble = MaterialAsset("Bikini Road Pebble Inset",
+            new Color(0.31f, 0.33f, 0.37f));
+        Material skylineBlue = MaterialAsset("Bikini Blue Town Skyline",
+            new Color(0.12f, 0.48f, 0.76f));
+        Material skylinePurple = MaterialAsset("Bikini Violet Skyline",
+            new Color(0.37f, 0.34f, 0.70f));
+
+        for (int i = 0; i < 24; i++)
+        {
+            float route = 0.82f + i * 0.007f;
+            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 point = Center(angle) + Normal(angle) * side *
+                    (16.5f + i % 3 * 0.75f);
+                AddVisual(PrimitiveType.Sphere, "Town Soft Sand Bank", root,
+                    point + Vector3.up * 0.35f,
+                    new Vector3(7.2f, 1.7f + i % 4 * 0.17f, 7.2f),
+                    Quaternion.identity, sand);
+            }
+            if (i % 2 == 0)
+            {
+                // Very flat marks read as worn road, not raised obstacles.
+                Vector3 mark = Center(angle) + Normal(angle) * ((i % 3 - 1) * 3.2f);
+                AddVisual(PrimitiveType.Sphere, "Road Pebble Inset", root,
+                    mark + Vector3.up * 0.045f,
+                    new Vector3(0.8f + i % 3 * 0.24f, 0.018f, 0.55f),
+                    Quaternion.identity, roadPebble);
+            }
+        }
+
+        float archAngle = Angle(855, 1000);
+        Transform arch = BikiniTownGroup(root, "Violet Coral Arch", archAngle, -1, 24f);
+        AddVisual(PrimitiveType.Capsule, "Violet Arch Front Leg", arch,
+            new Vector3(0f, 4.6f, -4f), new Vector3(3.7f, 5.3f, 3.7f),
+            Quaternion.Euler(-13f, 0f, 0f), purple);
+        AddVisual(PrimitiveType.Capsule, "Violet Arch Rear Leg", arch,
+            new Vector3(0f, 4.4f, 4f), new Vector3(3.6f, 5.1f, 3.6f),
+            Quaternion.Euler(13f, 0f, 0f), violetShade);
+        AddVisual(PrimitiveType.Sphere, "Violet Arch Crown", arch,
+            new Vector3(0f, 9.5f, 0f), new Vector3(4.5f, 2.6f, 10f),
+            Quaternion.identity, purple);
+        for (int i = 0; i < 5; i++)
+            AddVisual(PrimitiveType.Capsule, "Arch Kelp Garden", arch,
+                new Vector3(1f + i % 2, 1.3f + i % 3 * 0.3f, (i - 2) * 1.7f),
+                new Vector3(0.55f, 2.3f + i % 3 * 0.4f, 0.55f),
+                Quaternion.Euler(0f, 0f, (i - 2) * 9f), kelp);
+
+        float blueAngle = Angle(908, 1000);
+        Transform blue = BikiniTownGroup(root, "Blue Porthole Civic Building",
+            blueAngle, -1, 19f);
+        AddVisual(PrimitiveType.Capsule, "Blue Civic T Stem", blue,
+            new Vector3(0f, 6.3f, 0f), new Vector3(4.8f, 7.5f, 5.3f),
+            Quaternion.identity, blueFace);
+        AddVisual(PrimitiveType.Capsule, "Blue Civic T Shoulder", blue,
+            new Vector3(0f, 12f, 0f), new Vector3(4.6f, 6.5f, 5f),
+            Quaternion.Euler(0f, 0f, 90f), blueFace);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            AddVisual(PrimitiveType.Capsule, "Blue Civic T Buttress", blue,
+                new Vector3(side * 3.4f, 7.5f, 0f), new Vector3(2f, 5f, 3.8f),
+                Quaternion.Euler(0f, 0f, side * 27f), blueShadow);
+            AddVisual(PrimitiveType.Sphere, "Blue Civic Roof Lobe", blue,
+                new Vector3(side * 5.1f, 13.8f, 0f),
+                new Vector3(3.7f, 3.2f, 4.4f), Quaternion.identity, blueFace);
+        }
+        BikiniTownPorthole(blue, new Vector3(2.6f, 6.0f, -0.8f), true,
+            blueRim, glass);
+        BikiniTownPorthole(blue, new Vector3(2.6f, 10.2f, 0.8f), true,
+            blueRim, glass);
+
+        float redAngle = Angle(934, 1000);
+        Transform red = BikiniTownGroup(root, "Tall Coral Red Tower", redAngle, 1, 18f);
+        AddVisual(PrimitiveType.Cylinder, "Sea Gray Tower Base", red,
+            new Vector3(0f, 2.5f, 0f), new Vector3(5.2f, 2.6f, 5.2f),
+            Quaternion.identity, baseGray);
+        AddVisual(PrimitiveType.Cylinder, "Tall Coral Red Cylinder", red,
+            new Vector3(0f, 11.0f, 0f), new Vector3(5.7f, 7.3f, 5.7f),
+            Quaternion.Euler(0f, 0f, -2f), coralRed);
+        AddVisual(PrimitiveType.Sphere, "Red Tower Soft Crown", red,
+            new Vector3(0f, 18.1f, 0f), new Vector3(5.7f, 2.1f, 5.7f),
+            Quaternion.identity, towerShade);
+        AddVisual(PrimitiveType.Cube, "Tower Arched Door Recess", red,
+            new Vector3(-2.65f, 1.3f, 0f), new Vector3(0.12f, 2.6f, 1.25f),
+            Quaternion.identity, blueShadow);
+        AddVisual(PrimitiveType.Sphere, "Tower Arched Door Top", red,
+            new Vector3(-2.68f, 2.52f, 0f), new Vector3(0.12f, 0.85f, 1.25f),
+            Quaternion.identity, blueShadow);
+        BikiniTownPorthole(red, new Vector3(-2.73f, 3.6f, -1.3f), false,
+            blueRim, glass);
+        BikiniTownPorthole(red, new Vector3(-2.73f, 3.6f, 1.3f), false,
+            blueRim, glass);
+        AddVisual(PrimitiveType.Capsule, "Tower Vertical Rust Rib", red,
+            new Vector3(-2.1f, 10.9f, -1.8f), new Vector3(0.22f, 5.7f, 0.22f),
+            Quaternion.identity, towerShade);
+
+        // Distant saturated silhouettes make the town read as a place rather
+        // than six isolated cylinders, while staying well outside the road.
+        for (int i = 0; i < 14; i++)
+        {
+            float route = 0.80f + i * 0.014f;
+            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            int side = i % 2 == 0 ? -1 : 1;
+            Vector3 point = Center(angle) + Normal(angle) * side *
+                (38f + i % 4 * 4f);
+            AddVisual(PrimitiveType.Capsule, "Far Undersea Town Spire", root,
+                point + Vector3.up * (7f + i % 4 * 2f),
+                new Vector3(2.5f + i % 3, 8f + i % 4 * 2f,
+                    2.5f + i % 2), Quaternion.identity,
+                i % 3 == 0 ? skylinePurple : skylineBlue);
+            if (i % 3 == 0)
+                AddVisual(PrimitiveType.Sphere, "Far Town Round Roof", root,
+                    point + Vector3.up * (14f + i % 4 * 4f),
+                    new Vector3(3f, 2.1f, 3f), Quaternion.identity,
+                    i % 2 == 0 ? pink : skylinePurple);
+        }
+    }
+
+    private static Transform BikiniTownGroup(Transform parent, string name,
+        float angle, int side, float distance)
+    {
+        Transform group = new GameObject(name).transform;
+        group.SetParent(parent, false);
+        group.localPosition = Center(angle) + Normal(angle) * side * distance;
+        group.localRotation = Quaternion.LookRotation(Tangent(angle));
+        return group;
+    }
+
+    private static void BikiniTownPorthole(Transform parent, Vector3 localPosition,
+        bool facingRight, Material rim, Material glass)
+    {
+        float sign = facingRight ? 1f : -1f;
+        Quaternion facingRoad = Quaternion.Euler(0f, 0f, 90f);
+        AddVisual(PrimitiveType.Cylinder, "Town Porthole Outer Ring", parent,
+            localPosition, new Vector3(0.82f, 0.12f, 0.82f), facingRoad, rim);
+        AddVisual(PrimitiveType.Cylinder, "Town Porthole Blue Glass", parent,
+            localPosition + Vector3.right * sign * 0.13f,
+            new Vector3(0.56f, 0.08f, 0.56f), facingRoad, glass);
     }
 
     private static void AddVisual(PrimitiveType primitive, string name, Transform parent,

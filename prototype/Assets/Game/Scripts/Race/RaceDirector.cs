@@ -31,6 +31,7 @@ public sealed class RaceDirector : MonoBehaviour
     public float ElapsedRaceSeconds { get; private set; }
     public float BestRaceSeconds { get; private set; }
     public float BestLapSeconds { get; private set; }
+    public int PlayerFinishPlace { get; private set; }
     public bool RaceActive => State == RaceState.Racing;
     public int ActiveRacerCount => Mode == RaceMode.TimeTrial ? 1 : Racers == null ? 0 : Racers.Length;
     public int CupRaceNumber => CupProgression.RaceIndex + 1;
@@ -67,6 +68,7 @@ public sealed class RaceDirector : MonoBehaviour
         BestLapSeconds = mode == RaceMode.TimeTrial
             ? PlayerPrefs.GetFloat(BestLapKey, 0f) : 0f;
         ElapsedRaceSeconds = 0f;
+        PlayerFinishPlace = 0;
         CountdownRemaining = Mathf.Max(0f, CountdownSeconds);
         if (Racers != null)
         {
@@ -140,6 +142,7 @@ public sealed class RaceDirector : MonoBehaviour
     {
         if (racer != null && racer.IsPlayer)
         {
+            PlayerFinishPlace = GetPlace(racer);
             if (racer.FinishTime > 0f &&
                 (BestRaceSeconds <= 0f || racer.FinishTime < BestRaceSeconds))
             {

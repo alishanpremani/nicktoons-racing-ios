@@ -24,7 +24,6 @@ public sealed class MobileKartInput : MonoBehaviour
     private bool itemHeld;
     private GUIStyle buttonStyle;
     private GUIStyle captionStyle;
-    private GUIStyle faceSymbolStyle;
     private GUIStyle faceCaptionStyle;
     private Texture2D faceCircle;
     private Texture2D faceCirclePressed;
@@ -236,18 +235,14 @@ public sealed class MobileKartInput : MonoBehaviour
         DrawTextControl(LookRect(), "LOOK BACK", LookBehindHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
         {
-            DrawTextControl(RearFireRect(), "▼  FIRE BACK", rearFireWasHeld,
+            DrawTextControl(RearFireRect(), "FIRE BACK", rearFireWasHeld,
                 (ItemHolder != null && ItemHolder.CanFireBackward) || rearFireWasHeld);
         }
-        DrawFaceControl(JumpRect(), "△", "JUMP / SLIDE", jumpHeld,
-            new Color(0.50f, 0.96f, 0.63f));
+        DrawFaceControl(JumpRect(), "JUMP\nSLIDE", jumpHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
-            DrawFaceControl(FireRect(), "×", "FIRE", itemHeld,
-                new Color(0.48f, 0.77f, 1f));
-        DrawFaceControl(BrakeRect(), "□", "BRAKE / REV", brake > 0f,
-            new Color(0.95f, 0.65f, 1f));
-        DrawFaceControl(BoostRect(), "○", "BOOST", boostHeld,
-            new Color(1f, 0.58f, 0.51f));
+            DrawFaceControl(FireRect(), "FIRE", itemHeld);
+        DrawFaceControl(BrakeRect(), "BRAKE\nREVERSE", brake > 0f);
+        DrawFaceControl(BoostRect(), "BOOST", boostHeld);
     }
 
     private void DrawTextControl(Rect rect, string text, bool pressed, bool enabled = true)
@@ -263,19 +258,15 @@ public sealed class MobileKartInput : MonoBehaviour
         GUI.color = beforeColor;
     }
 
-    private void DrawFaceControl(Rect rect, string symbol, string caption,
-        bool pressed, Color symbolColor)
+    private void DrawFaceControl(Rect rect, string caption, bool pressed)
     {
         GUI.DrawTexture(rect, pressed ? faceCirclePressed : faceCircle);
-        faceSymbolStyle.fontSize = Mathf.RoundToInt(rect.height * 0.47f);
-        faceCaptionStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(rect.height * 0.13f));
+        faceCaptionStyle.fontSize = Mathf.Max(16,
+            Mathf.RoundToInt(rect.height * (caption.Length > 8 ? 0.21f : 0.26f)));
         Color beforeContent = GUI.contentColor;
-        GUI.contentColor = pressed ? new Color(0.11f, 0.13f, 0.14f) : symbolColor;
-        GUI.Label(new Rect(rect.x, rect.y + rect.height * 0.06f,
-            rect.width, rect.height * 0.65f), symbol, faceSymbolStyle);
         GUI.contentColor = pressed ? new Color(0.11f, 0.13f, 0.14f) : Color.white;
-        GUI.Label(new Rect(rect.x + 3f, rect.y + rect.height * 0.67f,
-            rect.width - 6f, rect.height * 0.20f), caption, faceCaptionStyle);
+        GUI.Label(new Rect(rect.x + 4f, rect.y + rect.height * 0.10f,
+            rect.width - 8f, rect.height * 0.80f), caption, faceCaptionStyle);
         GUI.contentColor = beforeContent;
     }
 
@@ -306,7 +297,6 @@ public sealed class MobileKartInput : MonoBehaviour
                 fontStyle = FontStyle.Bold
             };
             captionStyle.normal.textColor = Color.white;
-            faceSymbolStyle = new GUIStyle(captionStyle);
             faceCaptionStyle = new GUIStyle(captionStyle);
         }
         if (faceCircle == null) faceCircle = CreateFaceCircle(false);

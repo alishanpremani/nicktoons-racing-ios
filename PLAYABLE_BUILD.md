@@ -137,3 +137,25 @@ ITEM, BRAKE/REVERSE, and BOOST now use smaller right-side hit areas with newly g
 - Next action: export from normal Terminal, run on iPhone, and check all four face controls, direct FIRE BACK eligibility, three rear trap releases, map readability, wrong-way warning, and visual changes before this source revision is considered playable.
 
 **App Store counterpart note:** replace the PS1-style face symbol treatment, licensed racer and track identities, and any source-specific landmark silhouettes with original public-game art. The control mapping logic, minimap, generated generic surface textures, and material pipeline can be adapted after original visual direction is chosen.
+
+## PS1 screenshot-guided town and HUD pass
+
+The iPhone test of `e51defe` was reported as working overall. The player asked to remove the face-button symbol labels and to make the art look much closer to the PS1 game. The supplied PS1 screenshot matches Bikini Bottom Blowout near the end of lap 2 at about 15:00 in the local longplay. [The town art study](Docs/Research/BikiniTownArtPass.md) records the frame, its limits, and the source changes.
+
+- The four round right-side controls keep their diamond arrangement and yellow touch feedback, but now show only **JUMP/SLIDE**, **FIRE**, **BRAKE/REVERSE**, and **BOOST** text. FIRE BACK shows text without a down-arrow symbol.
+- The last Bikini town bend gains a violet arch and kelp, a large blue porthole building, a tall red tower on a gray base, and layered blue/purple skyline forms. The road edge gains low rounded sand banks and shallow wear marks. All large props stay beyond the road collider.
+- Stimpy's chase kart gains a low blue rear deck, yellow rear rail, silver fins, fuller red back and arms, and white hands at the wheel. Other drivers missing arms gain a steering pose. These are visual meshes; shared driving physics is unchanged.
+- The follow camera is lower and closer, with a narrower field of view, so kart and landmarks should occupy more of the phone frame. The top race HUD uses warm outlined Time, place, and Lap typography with thinner secondary information to echo the PS1 screenshot while preserving the mobile minimap and controls.
+- A new original blue facade texture is in `prototype/Assets/Game/Art/Textures/UnderseaTownBlueAlbedo_v1.png`. Its provenance is in [GeneratedTextures.md](Docs/Art/GeneratedTextures.md). No PS1 screenshot pixels are used as runtime art.
+
+**Next phone test:** select Stimpy, drive the final town bend in Bikini Bottom Blowout, and capture a screenshot near the finish on lap 2. Check landmark order, road clearance, kart readability, camera clipping, HUD legibility, and texture seams. This source pass still needs Unity export and iPhone verification before committing the iteration.
+
+**App Store counterpart note:** replace the Bikini Bottom setting, town landmark identity, Stimpy likeness, and PS1-like HUD art with a distinct original world, roster, and visual language. The camera framing, material system, and presentation code can carry over after adaptation.
+
+## Finish-place reactions
+
+At the final finish line, the race director snapshots the player's placing before showing results. In ranked races, 1st–3rd places show a longer podium reveal while the driver leans back, sways, and lifts with six small gold sparkles around the kart. Places 4th–6th show a quieter result reveal while the driver slumps forward and three blue drops fall beside the kart. The visual animation does not move the Rigidbody or change race timing. The pose continues behind the results panel until the player chooses the next action. Time Trial has a neutral finish because it has no ranked opponents.
+
+For the next phone check, finish one ranked race in the top three and another in fourth or lower. Check that the correct pose and reveal appear once, that the place shown matches the results table, and that the camera keeps both the kart and effect in frame. The generated effect shapes and timing are provisional; they still need on-device art tuning.
+
+**App Store counterpart note:** the rank-based reaction state machine is reusable with original racers. The celebratory pose, disappointed pose, effects, and finish typography should be redesigned around the public game's own characters and art direction.

@@ -52,8 +52,37 @@ public static class RacerVisualFactory
             case 11: BuildStimpy(driverBody.transform, orange, white, blue, black); break;
             case 12: BuildMysteryRider(driverBody.transform, black, blue); break;
         }
+        BuildDrivingHands(driverBody.transform, racerId, skin, brown,
+            orange, yellow, black);
         kart.gameObject.AddComponent<KartVisualAnimator>();
         return identity;
+    }
+
+    private static void BuildDrivingHands(Transform root, int id,
+        Material skin, Material brown, Material orange, Material yellow,
+        Material black)
+    {
+        // Several earlier figures had floating heads and no arms in the rear
+        // camera. Add a shared low-profile steering pose only where individual
+        // character builders do not already supply arms.
+        if (id == 0 || id == 1 || id == 2 || id == 10 || id == 11) return;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Material limb = id == 4 ? brown : id == 5 ?
+                (side < 0 ? orange : yellow) : id == 9 ?
+                (side < 0 ? orange : brown) : id == 12 ? black : skin;
+            Vector3 shoulder = new Vector3(side * 0.36f, 0.42f, -0.31f);
+            Vector3 hand = new Vector3(side * 0.23f, 0.27f, 0.12f);
+            Vector3 span = hand - shoulder;
+            Part(PrimitiveType.Sphere, "Driver Shoulder", root, shoulder,
+                new Vector3(0.23f, 0.23f, 0.22f), Quaternion.identity, limb);
+            Part(PrimitiveType.Capsule, "Driver Forearm to Wheel", root,
+                (shoulder + hand) * 0.5f,
+                new Vector3(0.13f, span.magnitude * 0.52f, 0.13f),
+                Quaternion.FromToRotation(Vector3.up, span), limb);
+            Part(PrimitiveType.Sphere, "Driver Hand on Wheel", root, hand,
+                new Vector3(0.16f, 0.14f, 0.15f), Quaternion.identity, limb);
+        }
     }
 
     private static void BuildKart(Transform root, int id, Material paint,
@@ -77,8 +106,11 @@ public static class RacerVisualFactory
             id == 10 ? forest : id == 11 ? darkBlue : black;
         seat = id == 1 ? white : id == 3 ? purple :
             id == 5 ? grayGreen : id == 12 ? black : seat;
-        Part(PrimitiveType.Cube, "Chassis", root, new Vector3(0f, -0.17f, 0f),
-            new Vector3(1.32f, 0.34f, 2.05f), Quaternion.identity, paint);
+        // The PS1 chase view reads as a shallow open buggy with visible road
+        // between the side rails. Keep the physics box on the kart root; this
+        // is visual geometry only.
+        Part(PrimitiveType.Cube, "Chassis", root, new Vector3(0f, -0.23f, 0f),
+            new Vector3(1.20f, 0.23f, 1.88f), Quaternion.identity, paint);
         Part(PrimitiveType.Sphere, "Rounded Front Cowl", root,
             new Vector3(0f, -0.07f, 0.87f), new Vector3(1.04f, 0.28f, 0.55f),
             Quaternion.identity, paint);
@@ -90,6 +122,9 @@ public static class RacerVisualFactory
             Quaternion.identity, black);
         for (int side = -1; side <= 1; side += 2)
         {
+            Part(PrimitiveType.Sphere, "Low Sculpted Side Pod", root,
+                new Vector3(side * 0.53f, -0.16f, 0.01f),
+                new Vector3(0.30f, 0.22f, 1.52f), Quaternion.identity, paint);
             Part(PrimitiveType.Sphere, "Front Rounded Fender", root,
                 new Vector3(side * 0.61f, -0.06f, 0.67f),
                 new Vector3(0.42f, 0.31f, 0.53f), Quaternion.identity, paint);
@@ -117,8 +152,11 @@ public static class RacerVisualFactory
             new Vector3(0.72f, 0.35f, 0.65f), Quaternion.identity, seat);
         Part(PrimitiveType.Cube, "Front Nose", root, new Vector3(0f, -0.07f, 0.9f),
             new Vector3(0.9f, 0.17f, 0.45f), Quaternion.identity, paint);
-        Part(PrimitiveType.Cube, "Rear Bumper", root, new Vector3(0f, -0.2f, -1.04f),
-            new Vector3(1.48f, 0.16f, 0.16f), Quaternion.identity, chrome);
+        Part(PrimitiveType.Sphere, "Low Rear Transom", root,
+            new Vector3(0f, -0.16f, -0.97f),
+            new Vector3(1.26f, 0.24f, 0.17f), Quaternion.identity, paint);
+        Part(PrimitiveType.Cube, "Rear Bumper", root, new Vector3(0f, -0.25f, -1.06f),
+            new Vector3(1.33f, 0.09f, 0.12f), Quaternion.identity, chrome);
         Part(PrimitiveType.Cube, "Steering Wheel Rim", root,
             new Vector3(0f, 0.26f, 0.15f), new Vector3(0.44f, 0.07f, 0.13f),
             Quaternion.Euler(25f, 0f, 0f), rubber);
@@ -306,8 +344,26 @@ public static class RacerVisualFactory
                         new Vector3(side * 0.42f, 0.12f, 1.32f),
                         new Vector3(0.27f, 0.26f, 0.09f), Quaternion.identity, yellow);
                 Part(PrimitiveType.Cube, "Stimpy Yellow Seat Back", root,
-                    new Vector3(0f, 0.23f, -0.83f),
-                    new Vector3(0.95f, 0.45f, 0.15f), Quaternion.identity, yellow);
+                    new Vector3(0f, 0.12f, -0.74f),
+                    new Vector3(0.84f, 0.28f, 0.11f), Quaternion.identity, yellow);
+                // At 15:00 in the Bikini Bottom longplay, a bright yellow
+                // open seat rail frames the red driver over a low blue deck.
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Part(PrimitiveType.Capsule, "Stimpy Yellow Rear Upright", root,
+                        new Vector3(side * 0.46f, 0.36f, -0.82f),
+                        new Vector3(0.11f, 0.51f, 0.11f), Quaternion.identity, yellow);
+                    Part(PrimitiveType.Capsule, "Stimpy Rear Silver Fin", root,
+                        new Vector3(side * 0.42f, -0.02f, -1.01f),
+                        new Vector3(0.21f, 0.46f, 0.18f),
+                        Quaternion.Euler(22f, 0f, side * 8f), chrome);
+                    Part(PrimitiveType.Sphere, "Stimpy Blue Rear Corner", root,
+                        new Vector3(side * 0.47f, -0.13f, -0.92f),
+                        new Vector3(0.36f, 0.25f, 0.24f), Quaternion.identity, darkBlue);
+                }
+                Part(PrimitiveType.Cube, "Stimpy Yellow Rear Rail", root,
+                    new Vector3(0f, 0.59f, -0.82f),
+                    new Vector3(1.03f, 0.11f, 0.12f), Quaternion.identity, yellow);
                 break;
             case 12:
                 Part(PrimitiveType.Sphere, "Mystery Sleek Nose", root,
@@ -717,6 +773,9 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Sphere, "Stimpy Broad Red Body", root,
             new Vector3(0f, 0.32f, -0.39f),
             new Vector3(0.80f, 0.60f, 0.58f), Quaternion.identity, red);
+        Part(PrimitiveType.Capsule, "Stimpy Continuous Red Back", root,
+            new Vector3(0f, 0.57f, -0.61f),
+            new Vector3(0.68f, 0.82f, 0.25f), Quaternion.identity, red);
         Part(PrimitiveType.Sphere, "Stimpy White Belly", root,
             new Vector3(0f, 0.31f, -0.06f),
             new Vector3(0.56f, 0.45f, 0.12f), Quaternion.identity, white);
@@ -732,6 +791,16 @@ public static class RacerVisualFactory
                 new Vector3(side * 0.30f, 1.17f, -0.42f),
                 new Vector3(0.18f, 0.23f, 0.18f),
                 Quaternion.Euler(0f, 0f, side * -23f), red);
+            Part(PrimitiveType.Sphere, "Stimpy Round Shoulder", root,
+                new Vector3(side * 0.37f, 0.48f, -0.34f),
+                new Vector3(0.24f, 0.30f, 0.24f), Quaternion.identity, red);
+            Part(PrimitiveType.Capsule, "Stimpy Arm to Wheel", root,
+                new Vector3(side * 0.40f, 0.30f, -0.10f),
+                new Vector3(0.15f, 0.40f, 0.16f),
+                Quaternion.Euler(52f, 0f, side * -13f), red);
+            Part(PrimitiveType.Sphere, "Stimpy Paw on Wheel", root,
+                new Vector3(side * 0.28f, 0.25f, 0.10f),
+                new Vector3(0.16f, 0.14f, 0.15f), Quaternion.identity, white);
             Part(PrimitiveType.Sphere, "Stimpy Eye", root,
                 new Vector3(side * 0.20f, 0.87f, -0.055f),
                 new Vector3(0.23f, 0.28f, 0.10f), Quaternion.identity, white);
@@ -781,11 +850,15 @@ public static class RacerVisualFactory
     private static GameObject Part(PrimitiveType primitive, string name, Transform parent,
         Vector3 position, Vector3 scale, Quaternion rotation, Material material)
     {
-        // The old cube chassis had a square silhouette from every chase view.
-        // Reuse one small bevel mesh for all kart body pieces; driver geometry
-        // retains its character-specific shapes.
+        // Shared beveling removes toy-block edges from the kart and clothing
+        // masses while preserving SpongeBob's defining square torso.
         GameObject part;
-        if (buildingKartParts && primitive == PrimitiveType.Cube)
+        bool roundedClothing = !buildingKartParts && primitive == PrimitiveType.Cube &&
+            !name.Contains("Square Sponge Body") &&
+            (name.Contains("Body") || name.Contains("Shirt") ||
+             name.Contains("Dress") || name.Contains("Vest") ||
+             name.Contains("Top") || name.Contains("Suit"));
+        if ((buildingKartParts || roundedClothing) && primitive == PrimitiveType.Cube)
         {
             part = new GameObject(name);
             part.AddComponent<MeshFilter>().sharedMesh = RoundedKartMesh();
