@@ -116,28 +116,28 @@ public static class PlayableRaceBootstrap
         Material road = rancid
             ? MaterialAsset("Rancid Worn Asphalt", new Color(0.92f, 0.90f, 0.93f))
             : bikini
-            ? MaterialAsset("Bikini Seabed Road", new Color(0.84f, 0.88f, 0.93f))
+            ? MaterialAsset("Bikini Seabed Road", new Color(0.39f, 0.43f, 0.48f))
             : damPrix
             ? MaterialAsset("Dam Asphalt", new Color(0.89f, 0.90f, 0.93f))
             : MaterialAsset("Beach Road", new Color(0.96f, 0.85f, 0.70f));
         Material tunnelRoad = rancid
             ? MaterialAsset("Rancid Warehouse Floor", new Color(0.21f, 0.22f, 0.26f))
             : bikini
-            ? MaterialAsset("Bikini Cave Floor", new Color(0.10f, 0.17f, 0.28f))
+            ? MaterialAsset("Bikini Cave Floor", new Color(0.11f, 0.17f, 0.27f))
             : damPrix
             ? MaterialAsset("Dam Water Passage", new Color(0.10f, 0.31f, 0.43f))
             : MaterialAsset("Tunnel Road", new Color(0.10f, 0.19f, 0.14f));
         Material grassRoad = rancid
             ? MaterialAsset("Rancid Neon Floor", new Color(0.25f, 0.18f, 0.30f))
             : bikini
-            ? MaterialAsset("Bikini Wooden Bridge", new Color(0.44f, 0.24f, 0.12f))
+            ? MaterialAsset("Bikini Wooden Bridge", new Color(0.47f, 0.30f, 0.18f))
             : damPrix
             ? MaterialAsset("Dam Sandy Apron", new Color(0.72f, 0.55f, 0.24f))
             : MaterialAsset("Toy Park Road", new Color(0.31f, 0.59f, 0.23f));
         Material grass = rancid
             ? MaterialAsset("Rancid Forest Ground", new Color(0.19f, 0.37f, 0.17f))
             : bikini
-            ? MaterialAsset("Bikini Golden Sand", new Color(0.95f, 0.91f, 0.82f))
+            ? MaterialAsset("Bikini Golden Sand", new Color(0.91f, 0.82f, 0.65f))
             : damPrix
             ? MaterialAsset("Dam Ochre Ground", new Color(0.74f, 0.55f, 0.24f))
             : MaterialAsset("Sand", new Color(0.92f, 0.84f, 0.72f));
@@ -594,8 +594,9 @@ public static class PlayableRaceBootstrap
                     route >= 0.20f && route < 0.31f ? 2 : 0,
                 TrackKind.Rancid => route >= 0.16f && route < 0.70f ?
                     (route >= 0.37f && route < 0.54f ? 2 : 1) : 0,
-                TrackKind.Bikini => route >= 0.16f && route < 0.32f ? 1 :
-                    route >= 0.61f && route < 0.70f ? 2 : 0,
+                TrackKind.Bikini => (route >= 0.13f && route < 0.18f) ||
+                    (route >= 0.34f && route < 0.52f) ? 1 :
+                    route >= 0.065f && route < 0.115f ? 2 : 0,
                 _ => route >= 0.35f && route < 0.52f ? 1 :
                     route >= 0.57f && route < 0.94f ? 2 : 0
             };
@@ -636,6 +637,9 @@ public static class PlayableRaceBootstrap
         Material bikiniSandCurb = buildingTrack == TrackKind.Bikini
             ? MaterialAsset("Bikini Town Sand Curb", new Color(0.86f, 0.77f, 0.58f))
             : null;
+        Material bikiniCaveCurb = buildingTrack == TrackKind.Bikini
+            ? MaterialAsset("Bikini Cave Stone Curb", new Color(0.19f, 0.25f, 0.37f))
+            : null;
         for (int i = 0; i < 96; i++)
         {
             float angle = Angle(i, 96);
@@ -658,13 +662,18 @@ public static class PlayableRaceBootstrap
                 wall.transform.localScale = new Vector3(0.6f, 1.3f,
                     Vector3.Distance(first, second) + 0.25f);
                 MeshRenderer renderer = wall.GetComponent<MeshRenderer>();
-                bool sandyTown = buildingTrack == TrackKind.Bikini && route >= 0.83f;
-                renderer.sharedMaterial = sandyTown ? bikiniSandCurb :
-                    (i / 2) % 2 == 0 ? barrier : barrierBlue;
-                if (sandyTown)
+                bool bikiniEdge = buildingTrack == TrackKind.Bikini;
+                bool bikiniCave = (route >= 0.13f && route < 0.18f) ||
+                    (route >= 0.34f && route < 0.52f);
+                renderer.sharedMaterial = bikiniEdge
+                    ? (bikiniCave ? bikiniCaveCurb : bikiniSandCurb)
+                    : (i / 2) % 2 == 0 ? barrier : barrierBlue;
+                if (bikiniEdge)
                 {
-                    wall.transform.position -= Vector3.up * 0.31f;
-                    wall.transform.localScale = new Vector3(0.9f, 0.68f,
+                    // Keep the same physical boundary, but the source shows
+                    // low rough edging under sand/rock rather than tall rails.
+                    wall.transform.position -= Vector3.up * 0.37f;
+                    wall.transform.localScale = new Vector3(0.9f, 0.56f,
                         Vector3.Distance(first, second) + 0.3f);
                 }
                 // The original has open sandy and grassy aprons. Keep the
@@ -1646,26 +1655,31 @@ public static class PlayableRaceBootstrap
     {
         Transform root = new GameObject("Bikini Bottom Landmarks").transform;
         Material sand = MaterialAsset("Bikini Dune Sand", new Color(0.91f, 0.81f, 0.54f));
-        Material sea = MaterialAsset("Bikini Distant Water", new Color(0.05f, 0.65f, 0.76f));
         Material kelp = MaterialAsset("Bikini Kelp", new Color(0.08f, 0.42f, 0.23f));
         Material purple = MaterialAsset("Bikini Coral Purple", new Color(0.53f, 0.25f, 0.62f));
         Material pink = MaterialAsset("Bikini Coral Pink", new Color(0.94f, 0.41f, 0.65f));
         Material cave = MaterialAsset("Bikini Cave Blue", new Color(0.08f, 0.16f, 0.31f));
+        Material caveHighlight = MaterialAsset("Bikini Cave Blue Highlight", new Color(0.16f, 0.30f, 0.55f));
+        Material fence = MaterialAsset("Bikini Woven Fence", new Color(0.32f, 0.27f, 0.17f));
+        Material greenSilt = MaterialAsset("Bikini Green Seabed", new Color(0.27f, 0.55f, 0.25f));
+        Material grayStone = MaterialAsset("Bikini Road Stone", new Color(0.37f, 0.39f, 0.42f));
         Material plank = MaterialAsset("Bikini Plank Brown", new Color(0.51f, 0.28f, 0.13f));
         Material rope = MaterialAsset("Bikini Fence Rope", new Color(0.57f, 0.52f, 0.37f));
         Material house = MaterialAsset("Bikini House Blue", new Color(0.22f, 0.50f, 0.70f));
         Material red = MaterialAsset("Bikini House Red", new Color(0.75f, 0.29f, 0.24f));
 
-        // 12:30–15:30 in the local PS1 longplay: sandy roadside and kelp,
-        // deep-blue cave, a short wooden bridge, and colorful town buildings.
+        // Local PS1 longplay 12:50–13:52, followed through one full lap:
+        // bridge near the line, fence approach, dark cave, open green/coral
+        // seabed, then the town. The route curvature remains a provisional
+        // interpretation because chase footage does not reveal a plan view.
         // Scenic dunes sit beyond the drivable corridor to avoid false edges.
-        AddVisual(PrimitiveType.Cube, "Distant Blue Seabed", root,
+        AddVisual(PrimitiveType.Cube, "Continuous Pale Sand Seabed", root,
             new Vector3(0f, -0.22f, 0f), new Vector3(460f, 0.3f, 420f),
-            Quaternion.identity, sea);
+            Quaternion.identity, sand);
         for (int i = 0; i < 72; i++)
         {
             float route = (i + 0.5f) / 72f;
-            if (route >= 0.15f && route < 0.33f) continue;
+            if (route >= 0.34f && route < 0.52f) continue;
             float angle = Angle(i, 72);
             for (int side = -1; side <= 1; side += 2)
             {
@@ -1674,7 +1688,7 @@ public static class PlayableRaceBootstrap
                 AddVisual(PrimitiveType.Sphere, "Soft Sand Dune", root,
                     point + Vector3.up * 0.4f,
                     new Vector3(8f, 1.4f + i % 3 * 0.35f, 9f),
-                    Quaternion.identity, sand);
+                    Quaternion.identity, route >= 0.65f && route < 0.79f ? greenSilt : sand);
                 if (i % 3 == 0)
                 {
                     AddVisual(PrimitiveType.Cylinder, "Kelp Stalk", root,
@@ -1692,34 +1706,48 @@ public static class PlayableRaceBootstrap
                         i % 16 == 0 ? pink : purple);
             }
         }
-        for (int i = 0; i < 16; i++)
+        // Chunky overlapping stone forms soften the silhouette of the cave
+        // roof while maintaining a clear 9 m high corridor for every kart.
+        for (int i = 0; i < 18; i++)
         {
-            float route = 0.16f + i * 0.010f;
+            float route = 0.34f + i * 0.010f;
             float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
             Vector3 center = Center(angle);
             Quaternion along = Quaternion.LookRotation(Tangent(angle));
-            AddVisual(PrimitiveType.Cube, "Deep Blue Cave Roof", root,
-                center + Vector3.up * 8.3f,
-                new Vector3(34f, 2.8f, 8.8f), along, cave);
+            AddVisual(PrimitiveType.Sphere, "Deep Blue Cave Vault", root,
+                center + Vector3.up * 13f,
+                new Vector3(39f, 8f, 12f), along,
+                i % 4 == 0 ? caveHighlight : cave);
             for (int side = -1; side <= 1; side += 2)
-                AddVisual(PrimitiveType.Cube, "Deep Blue Cave Wall", root,
-                    center + Normal(angle) * side * 16.5f + Vector3.up * 4.2f,
-                    new Vector3(5.5f, 8.4f, 9f), along, cave);
+                AddVisual(PrimitiveType.Sphere, "Deep Blue Cave Wall Rock", root,
+                    center + Normal(angle) * side * 20.5f + Vector3.up * 5.4f,
+                    new Vector3(14f, 12f + i % 3 * 2f, 13f), along,
+                    i % 5 == 0 ? caveHighlight : cave);
         }
-        for (int i = 0; i < 12; i++)
+        // The source bridge reads as one continuous timber deck with cross
+        // joints and substantial timber rails, rather than floating planks.
+        for (int i = 0; i < 10; i++)
         {
-            float route = 0.61f + i * 0.0075f;
+            float route = 0.065f + i * 0.005f;
             float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
             Vector3 center = Center(angle);
             Quaternion along = Quaternion.LookRotation(Tangent(angle));
             AddVisual(PrimitiveType.Cube, "Crosswise Bridge Plank", root,
                 center + Vector3.up * 0.09f,
-                new Vector3(19.7f, 0.08f, 2.8f), along, plank);
+                new Vector3(20.0f, 0.08f, 3.6f), along, plank);
             for (int side = -1; side <= 1; side += 2)
-                AddVisual(PrimitiveType.Cube, "Bridge Rope Rail", root,
-                    center + Normal(angle) * side * 12.8f + Vector3.up * 1.6f,
-                    new Vector3(0.28f, 0.28f, 3f), along, rope);
+            {
+                AddVisual(PrimitiveType.Cube, "Bridge Timber Rail", root,
+                    center + Normal(angle) * side * 12.8f + Vector3.up * 1.7f,
+                    new Vector3(0.45f, 0.45f, 3.6f), along, rope);
+                if (i % 2 == 0)
+                    AddVisual(PrimitiveType.Cylinder, "Bridge Rail Post", root,
+                        center + Normal(angle) * side * 12.8f + Vector3.up * 1.1f,
+                        new Vector3(0.45f, 1.2f, 0.45f), along, plank);
+            }
         }
+        BuildBikiniRouteDetails(root, sand, fence, kelp, purple, pink,
+            greenSilt, grayStone, cave, caveHighlight);
         // The town appears just before the start/finish in the reference lap,
         // rather than beside the middle cave/bridge section.
         for (int i = 0; i < 6; i++)
@@ -1738,6 +1766,106 @@ public static class PlayableRaceBootstrap
                 i % 2 == 0 ? red : house);
         }
         BuildBikiniTownLandmarks(root, sand, kelp, purple, pink);
+    }
+
+    private static void BuildBikiniRouteDetails(Transform root, Material sand,
+        Material fence, Material kelp, Material purple, Material pink,
+        Material greenSilt, Material grayStone, Material cave,
+        Material caveHighlight)
+    {
+        // Short dark overhang behind the start bridge, then a separate rocky
+        // passage later. Distinct silhouettes follow the source lap sequence.
+        for (int i = 0; i < 5; i++)
+        {
+            float angle = Angle(135 + i * 10, 1000);
+            Quaternion along = Quaternion.LookRotation(Tangent(angle));
+            AddVisual(PrimitiveType.Sphere, "First Cave Overhang", root,
+                Center(angle) + Vector3.up * 13f,
+                new Vector3(38f, 8f, 15f), along, cave);
+            for (int side = -1; side <= 1; side += 2)
+                AddVisual(PrimitiveType.Sphere, "First Cave Shoulder", root,
+                    Center(angle) + Normal(angle) * side * 20f + Vector3.up * 4f,
+                    new Vector3(14f, 10f, 15f), along, caveHighlight);
+        }
+
+        // A tall reed/timber fence is conspicuous on the approach to the
+        // second cave. Vary each upright to break the repeated-cube rhythm.
+        for (int i = 0; i < 26; i++)
+        {
+            float angle = Angle(190 + i * 5, 1000);
+            Vector3 edge = Center(angle) + Normal(angle) * -1f * 16.2f;
+            float height = 5.2f + (i * 7 % 5) * 0.52f;
+            AddVisual(PrimitiveType.Cylinder, "Woven Fence Reed", root,
+                edge + Vector3.up * (height * 0.5f),
+                new Vector3(0.42f, height * 0.5f, 0.42f),
+                Quaternion.Euler(0f, (i * 29) % 360, (i % 3 - 1) * 3f),
+                i % 4 == 0 ? kelp : fence);
+            Quaternion along = Quaternion.LookRotation(Tangent(angle));
+            for (int rail = 0; rail < 2; rail++)
+                AddVisual(PrimitiveType.Cube, "Fence Woven Binding", root,
+                    edge + Vector3.up * (2.1f + rail * 2.4f),
+                    new Vector3(0.24f, 0.25f, 4f), along, fence);
+            if (i % 4 == 0)
+                AddVisual(PrimitiveType.Sphere, "Fence Sand Base", root,
+                    edge + Vector3.up * 0.2f,
+                    new Vector3(2.4f, 0.8f, 2.2f), Quaternion.identity, sand);
+        }
+
+        // Pale shoulders, long green mound and clustered coral occupy the
+        // open section after the cave, visible in both sampled laps.
+        for (int i = 0; i < 24; i++)
+        {
+            float route = 0.55f + i * 0.010f;
+            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            int side = i % 3 == 0 ? -1 : 1;
+            Vector3 edge = Center(angle) + Normal(angle) * side * 20f;
+            Material bank = route >= 0.62f && route < 0.78f ? greenSilt : sand;
+            AddVisual(PrimitiveType.Sphere, "Organic Roadside Berm", root,
+                edge + Vector3.up * 0.22f,
+                new Vector3(11f, 1.3f + i % 4 * 0.33f, 9f),
+                Quaternion.identity, bank);
+            if (i % 4 == 0)
+            {
+                Vector3 sprig = edge + Normal(angle) * side * 3f;
+                AddVisual(PrimitiveType.Capsule, "Branched Kelp Sprig", root,
+                    sprig + Vector3.up * 2.6f,
+                    new Vector3(0.52f, 3.2f, 0.52f),
+                    Quaternion.Euler(0f, 0f, side * 13f), kelp);
+                AddVisual(PrimitiveType.Sphere, "Coral Cluster", root,
+                    sprig + Vector3.up * 0.9f,
+                    new Vector3(1.7f, 2f, 1.5f), Quaternion.identity,
+                    i % 8 == 0 ? pink : purple);
+            }
+        }
+
+        // The reference has low rough stone edging and isolated corner
+        // hazards, rather than a continuous tall toy-colored guardrail.
+        Material yellow = MaterialAsset("Bikini Turn Marker Yellow",
+            new Color(0.92f, 0.72f, 0.13f));
+        Material black = MaterialAsset("Bikini Turn Marker Black",
+            new Color(0.10f, 0.12f, 0.15f));
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = Angle(550 + i * 19, 1000);
+            Quaternion along = Quaternion.LookRotation(Tangent(angle));
+            Vector3 marker = Center(angle) + Normal(angle) * -1f * 16f;
+            AddVisual(PrimitiveType.Cube, "Cave Exit Turn Marker", root,
+                marker + Vector3.up * 1.5f,
+                new Vector3(0.45f, 3f, 2.8f), along, black);
+            AddVisual(PrimitiveType.Cube, "Yellow Diagonal Marker", root,
+                marker + Normal(angle) * 0.28f + Vector3.up * 1.5f,
+                new Vector3(0.1f, 0.38f, 2.2f),
+                along * Quaternion.Euler(0f, 0f, 32f), yellow);
+        }
+        for (int i = 0; i < 10; i++)
+        {
+            float angle = Angle(675 + i * 11, 1000);
+            Vector3 edge = Center(angle) + Normal(angle) * 1f * 13.6f;
+            AddVisual(PrimitiveType.Sphere, "Low Roadside Stone", root,
+                edge + Vector3.up * 0.28f,
+                new Vector3(2.0f + i % 3 * 0.4f, 0.6f, 1.5f),
+                Quaternion.identity, grayStone);
+        }
     }
 
     private static void BuildBikiniTownLandmarks(Transform root, Material sand,
