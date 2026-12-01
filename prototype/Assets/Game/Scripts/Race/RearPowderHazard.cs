@@ -12,8 +12,6 @@ public sealed class RearPowderHazard : MonoBehaviour
     private Transform[] puffs;
     private float bornAt;
     private bool spent;
-    private bool preview;
-    private BoxCollider trigger;
 
     public static RearPowderHazard Spawn(ItemHolder owner)
     {
@@ -27,36 +25,8 @@ public sealed class RearPowderHazard : MonoBehaviour
         trigger.size = new Vector3(2.4f, 0.85f, 2.2f);
         RearPowderHazard hazard = patch.AddComponent<RearPowderHazard>();
         hazard.Owner = owner;
-        hazard.trigger = trigger;
         hazard.BuildVisual();
         return hazard;
-    }
-
-    public static RearPowderHazard BeginPreview(ItemHolder owner)
-    {
-        RearPowderHazard hazard = Spawn(owner);
-        if (hazard == null) return null;
-        hazard.preview = true;
-        hazard.trigger.enabled = false;
-        hazard.name = "Talcum Powder Held Preview";
-        return hazard;
-    }
-
-    public void Place()
-    {
-        if (!preview) return;
-        FollowOwner();
-        preview = false;
-        bornAt = Time.time;
-        trigger.enabled = true;
-        name = "Talcum Powder Patch";
-    }
-
-    private void FollowOwner()
-    {
-        if (Owner == null) return;
-        transform.SetPositionAndRotation(Owner.transform.position -
-            Owner.transform.forward * 2.7f, Owner.transform.rotation);
     }
 
     private void BuildVisual()
@@ -87,11 +57,6 @@ public sealed class RearPowderHazard : MonoBehaviour
 
     private void Update()
     {
-        if (preview)
-        {
-            FollowOwner();
-            return;
-        }
         float age = Time.time - bornAt;
         if (age >= LifetimeSeconds)
         {
@@ -106,7 +71,7 @@ public sealed class RearPowderHazard : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (spent || preview) return;
+        if (spent) return;
         ItemHolder victim = other.GetComponentInParent<ItemHolder>();
         if (victim == null || victim == Owner) return;
         bool hit = victim.TryApplySlow(SlowSeconds, SpeedMultiplier);

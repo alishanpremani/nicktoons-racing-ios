@@ -55,9 +55,6 @@ public sealed class ItemHolder : MonoBehaviour
     private Material shieldMaterial;
     private GameObject statusVisual;
     private Material statusMaterial;
-    private HeldItemKind pendingRearItem;
-    private RearPowderHazard pendingPowder;
-    private RearStatusHazard pendingStatus;
 
     private void Awake()
     {
@@ -66,9 +63,6 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void Update()
     {
-        if (pendingRearItem != HeldItemKind.None &&
-            (Time.timeScale <= 0f || !isActiveAndEnabled || HeldItem != pendingRearItem))
-            CancelItemUse();
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
         if (Motor != null)
@@ -118,72 +112,25 @@ public sealed class ItemHolder : MonoBehaviour
         return racer == null || racer.Director == null || racer.Director.RaceActive;
     }
 
-    // Touch press begins a held rear trap. Other items fire immediately.
-    public void BeginItemUse(bool fireBackward = false)
-    {
-        if (!HasItem || !CanUseItem() || pendingRearItem != HeldItemKind.None) return;
-        if (HeldItem == HeldItemKind.Powder)
-            pendingPowder = RearPowderHazard.BeginPreview(this);
-        else if (HeldItem == HeldItemKind.Trashcan || HeldItem == HeldItemKind.Goooze)
-            pendingStatus = RearStatusHazard.BeginPreview(this, HeldItem);
-        else
-        {
-            UseHeldItem(fireBackward);
-            return;
-        }
-        if (pendingPowder != null || pendingStatus != null)
-            pendingRearItem = HeldItem;
-    }
-
-    // Touch release places the same hazard shown during the hold.
-    public void EndItemUse()
-    {
-        if (pendingRearItem == HeldItemKind.None) return;
-        // A lap finish can change RaceActive on the same frame as finger-up.
-        // A trap already being dragged should still be placed on that release.
-        if (Time.timeScale <= 0f || !isActiveAndEnabled || HeldItem != pendingRearItem)
-        {
-            CancelItemUse();
-            return;
-        }
-        UseHeldItem(false, true);
-    }
-
     // A separate button fires an eligible item directly to the rear. Front-only
     // and self-targeted items stay in the slot when that button is pressed.
     public void FireBackward()
     {
         if (!CanFireBackward) return;
-        if (pendingRearItem != HeldItemKind.None) EndItemUse();
-        else UseHeldItem(true);
-    }
-
-    public void CancelItemUse()
-    {
-        pendingRearItem = HeldItemKind.None;
-        if (pendingPowder != null) Destroy(pendingPowder.gameObject);
-        if (pendingStatus != null) Destroy(pendingStatus.gameObject);
-        pendingPowder = null;
-        pendingStatus = null;
+        UseHeldItem(true);
     }
 
     public void UseHeldItem(bool fireBackward = false)
     {
-        if (fireBackward && !CanFireBackward) return;
-        UseHeldItem(fireBackward, false);
-    }
-
-    private void UseHeldItem(bool fireBackward, bool releasePendingTrap)
-    {
-        if (!HasItem || (!releasePendingTrap && !CanUseItem())) return;
+        if (!HasItem || !CanUseItem() || (fireBackward && !CanFireBackward)) return;
         HeldItemKind item = HeldItem;
-        RearPowderHazard heldPowder = pendingRearItem == item ? pendingPowder : null;
-        RearStatusHazard heldStatus = pendingRearItem == item ? pendingStatus : null;
-        pendingPowder = null;
-        pendingStatus = null;
-        pendingRearItem = HeldItemKind.None;
         // The warp keeps its pickup if no safe same-checkpoint target exists.
         if (item == HeldItemKind.TimeMachine && !TryWarpAhead()) return;
+        // Traps are created on FIRE press. Keep the pickup if creation fails.
+        if (item == HeldItemKind.Powder && RearPowderHazard.Spawn(this) == null) return;
+        if ((item == HeldItemKind.Trashcan || item == HeldItemKind.GrittyLitter ||
+             item == HeldItemKind.Goooze) &&
+            RearStatusHazard.Spawn(this, item) == null) return;
         HeldItemKind stolen = HeldItemKind.None;
         bool stoleItem = item == HeldItemKind.TotemMagic && TrySteal(out stolen);
         HeldItem = HeldItemKind.None;
@@ -202,8 +149,6 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (item == HeldItemKind.Powder)
         {
-            if (heldPowder != null) heldPowder.Place();
-            else RearPowderHazard.Spawn(this);
             LastItemResult = "POWDER PLACED";
             LastItemResultTime = Time.time;
             return;
@@ -226,8 +171,6 @@ public sealed class ItemHolder : MonoBehaviour
         if (item == HeldItemKind.Trashcan || item == HeldItemKind.GrittyLitter ||
             item == HeldItemKind.Goooze)
         {
-            if (heldStatus != null) heldStatus.Place();
-            else RearStatusHazard.Spawn(this, item);
             LastItemResult = item.ToString().ToUpperInvariant() + " PLACED";
             LastItemResultTime = Time.time;
             return;
@@ -411,7 +354,6 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (target == null) return false;
         stolen = target.HeldItem;
-        target.CancelItemUse();
         target.HeldItem = HeldItemKind.None;
         RecordWeaponImpact(true);
         CoconutHitEffect.Spawn(target.transform, true);
@@ -493,16 +435,10 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void OnDestroy()
     {
-        CancelItemUse();
         if (Motor != null) Motor.ItemTopSpeedMultiplier = 1f;
         if (Motor != null) Motor.ItemSteeringMultiplier = 1f;
         if (Motor != null) Motor.ItemSpinDegreesPerSecond = 0f;
         if (shieldMaterial != null) Destroy(shieldMaterial);
         if (statusMaterial != null) Destroy(statusMaterial);
-    }
-
-    private void OnDisable()
-    {
-        CancelItemUse();
     }
 }

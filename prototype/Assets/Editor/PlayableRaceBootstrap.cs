@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 
 public static class PlayableRaceBootstrap
 {
+    private static Mesh bikiniOrganicRockMesh;
     private const string ScenePath = "Assets/Scenes/PlayableRace.unity";
     private const string DamScenePath = "Assets/Scenes/DamPrix.unity";
     private const string RancidScenePath = "Assets/Scenes/RancidRaceway.unity";
@@ -1667,6 +1668,10 @@ public static class PlayableRaceBootstrap
         Material rope = MaterialAsset("Bikini Fence Rope", new Color(0.57f, 0.52f, 0.37f));
         Material house = MaterialAsset("Bikini House Blue", new Color(0.22f, 0.50f, 0.70f));
         Material red = MaterialAsset("Bikini House Red", new Color(0.75f, 0.29f, 0.24f));
+        ApplyAlbedo(cave, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
+        ApplyAlbedo(caveHighlight, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
+        ApplyAlbedo(purple, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
+        ApplyAlbedo(pink, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
 
         // Local PS1 longplay 12:50–13:52, followed through one full lap:
         // bridge near the line, fence approach, dark cave, open green/coral
@@ -2036,14 +2041,86 @@ public static class PlayableRaceBootstrap
     private static void AddVisual(PrimitiveType primitive, string name, Transform parent,
         Vector3 position, Vector3 scale, Quaternion rotation, Material material)
     {
-        GameObject part = GameObject.CreatePrimitive(primitive);
+        // Round primitive spheres read as identical beads in the chase view.
+        // The sculpted shared mesh varies their outline without adding a
+        // collider or changing the road geometry.
+        bool organicBikiniRock = buildingTrack == TrackKind.Bikini &&
+            primitive == PrimitiveType.Sphere &&
+            (name.Contains("Cave") || name.Contains("Coral") ||
+             name.Contains("Berm") || name.Contains("Dune") ||
+             name.Contains("Arch Crown") || name.Contains("Roadside Stone"));
+        GameObject part;
+        if (organicBikiniRock)
+        {
+            part = new GameObject(name);
+            part.AddComponent<MeshFilter>().sharedMesh = BikiniOrganicRockMesh();
+            part.AddComponent<MeshRenderer>();
+        }
+        else part = GameObject.CreatePrimitive(primitive);
         part.name = name;
         part.transform.SetParent(parent);
         part.transform.localPosition = position;
         part.transform.localRotation = rotation;
         part.transform.localScale = scale;
         part.GetComponent<MeshRenderer>().sharedMaterial = material;
-        UnityEngine.Object.DestroyImmediate(part.GetComponent<Collider>());
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) UnityEngine.Object.DestroyImmediate(collider);
+    }
+
+    private static Mesh BikiniOrganicRockMesh()
+    {
+        if (bikiniOrganicRockMesh != null) return bikiniOrganicRockMesh;
+        const string path = GeneratedFolder + "/BikiniOrganicRock_v1.asset";
+        bikiniOrganicRockMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (bikiniOrganicRockMesh != null) return bikiniOrganicRockMesh;
+
+        const int latitude = 14;
+        const int longitude = 28;
+        var vertices = new Vector3[(latitude + 1) * (longitude + 1)];
+        var uv = new Vector2[vertices.Length];
+        var triangles = new int[latitude * longitude * 6];
+        for (int row = 0; row <= latitude; row++)
+        {
+            float v = row / (float)latitude;
+            float polar = v * Mathf.PI;
+            for (int column = 0; column <= longitude; column++)
+            {
+                float u = column / (float)longitude;
+                float azimuth = u * Mathf.PI * 2f;
+                Vector3 sphere = new Vector3(
+                    Mathf.Sin(polar) * Mathf.Cos(azimuth),
+                    Mathf.Cos(polar),
+                    Mathf.Sin(polar) * Mathf.Sin(azimuth));
+                float radius = 0.48f + Mathf.Sin(polar) * (
+                    0.044f * Mathf.Sin(azimuth * 3f + polar * 1.8f) +
+                    0.033f * Mathf.Sin(azimuth * 5f - polar * 2.4f) +
+                    0.018f * Mathf.Cos(azimuth * 7f + polar * 4.1f));
+                int index = row * (longitude + 1) + column;
+                vertices[index] = sphere * radius;
+                uv[index] = new Vector2(u, v);
+            }
+        }
+        int triangle = 0;
+        for (int row = 0; row < latitude; row++)
+        for (int column = 0; column < longitude; column++)
+        {
+            int a = row * (longitude + 1) + column;
+            int b = a + longitude + 1;
+            triangles[triangle++] = a;
+            triangles[triangle++] = a + 1;
+            triangles[triangle++] = b;
+            triangles[triangle++] = a + 1;
+            triangles[triangle++] = b + 1;
+            triangles[triangle++] = b;
+        }
+        bikiniOrganicRockMesh = new Mesh { name = "Bikini Organic Rock" };
+        bikiniOrganicRockMesh.vertices = vertices;
+        bikiniOrganicRockMesh.uv = uv;
+        bikiniOrganicRockMesh.triangles = triangles;
+        bikiniOrganicRockMesh.RecalculateNormals();
+        bikiniOrganicRockMesh.RecalculateBounds();
+        AssetDatabase.CreateAsset(bikiniOrganicRockMesh, path);
+        return bikiniOrganicRockMesh;
     }
 
     private static Material MaterialAsset(string name, Color color)

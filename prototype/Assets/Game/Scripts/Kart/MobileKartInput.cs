@@ -15,9 +15,6 @@ public sealed class MobileKartInput : MonoBehaviour
     private float brake;
     private bool boostHeld;
     private bool jumpHeld;
-    private bool itemWasHeld;
-    private bool itemPressAccepted;
-    private int itemTouchFingerId = -1;
     private bool rearFireWasHeld;
     private bool leftHeld;
     private bool rightHeld;
@@ -73,24 +70,22 @@ public sealed class MobileKartInput : MonoBehaviour
             Input.GetKey(KeyCode.RightShift) ||
             Input.GetKey(KeyCode.JoystickButton0);
         bool itemDown = Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.Q);
+        bool itemPressed = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Q);
         bool lookDown = Input.GetKey(KeyCode.R);
         bool rearFireDown = Input.GetKey(KeyCode.F);
-        bool itemTouchEnded = false;
-        bool itemTouchCanceled = false;
-        bool trackedItemTouchSeen = false;
+        bool rearFirePressed = Input.GetKeyDown(KeyCode.F);
 
         TouchCount = Input.touchCount;
         for (int i = 0; i < Input.touchCount; i++)
         {
             Touch touch = Input.GetTouch(i);
-            if (touch.fingerId == itemTouchFingerId)
-            {
-                trackedItemTouchSeen = true;
-                itemTouchEnded = touch.phase == TouchPhase.Ended;
-                itemTouchCanceled = touch.phase == TouchPhase.Canceled;
-            }
             if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
             Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
+            if (touch.phase == TouchPhase.Began)
+            {
+                itemPressed |= itemButton.Contains(point);
+                rearFirePressed |= rearFireButton.Contains(point);
+            }
             leftDown |= left.Contains(point);
             rightDown |= right.Contains(point);
             brakeDown |= brakeButton.Contains(point);
@@ -100,11 +95,6 @@ public sealed class MobileKartInput : MonoBehaviour
             lookDown |= lookButton.Contains(point);
             rearFireDown |= rearFireButton.Contains(point);
         }
-        // The finger that began ITEM owns its release. This remains true if it
-        // drifts outside the button or another finger lands over ITEM.
-        if (itemTouchFingerId >= 0)
-            itemDown = trackedItemTouchSeen && !itemTouchEnded && !itemTouchCanceled;
-
         // Unity can synthesize mouse state from iOS touches. Keep the mouse
         // fallback in the Editor only so a stale pointer cannot steer a phone.
 #if UNITY_EDITOR
@@ -119,6 +109,13 @@ public sealed class MobileKartInput : MonoBehaviour
             itemDown |= itemButton.Contains(point);
             lookDown |= lookButton.Contains(point);
             rearFireDown |= rearFireButton.Contains(point);
+        }
+        if (Input.GetMouseButtonDown(0) && Input.touchCount == 0)
+        {
+            Vector2 point = new Vector2(Input.mousePosition.x,
+                Screen.height - Input.mousePosition.y);
+            itemPressed |= itemButton.Contains(point);
+            rearFirePressed |= rearFireButton.Contains(point);
         }
 #endif
 
@@ -135,53 +132,15 @@ public sealed class MobileKartInput : MonoBehaviour
         bool canUseItem = Time.timeScale > 0f && RaceAllowsDrive && ItemHolder != null;
         RearFireHeld = rearFireDown && canUseItem && ItemHolder.CanFireBackward;
         if (CameraRig != null) CameraRig.LookBehind = LookBehindHeld;
-        // Handle finger-up before other race-state checks. The finish gate can
-        // switch RaceActive off on the same frame the player releases a trap.
-        if (itemTouchCanceled && itemPressAccepted && Time.timeScale <= 0f)
-        {
-            ItemHolder.CancelItemUse();
-            itemPressAccepted = false;
-        }
-        else if (!itemDown && itemWasHeld && itemPressAccepted)
-        {
-            ItemHolder.EndItemUse();
-            itemPressAccepted = false;
-        }
-        if (itemTouchEnded || itemTouchCanceled ||
-            (itemTouchFingerId >= 0 && !trackedItemTouchSeen))
-            itemTouchFingerId = -1;
-        if (Time.timeScale <= 0f && itemPressAccepted)
-        {
-            ItemHolder.CancelItemUse();
-            itemPressAccepted = false;
-        }
-        // FIRE BACK is its own action. A held rear preview is deployed now;
-        // an eligible projectile or rear hazard fires directly on press.
-        bool rearFiredThisFrame = RearFireHeld && !rearFireWasHeld;
+        // Deploy on press, including rear traps. Waiting for finger-up could
+        // silently discard a preview when iOS canceled a touch or changed
+        // the touch set during a multi-touch race.
+        bool rearFiredThisFrame = rearFirePressed && canUseItem &&
+            ItemHolder.CanFireBackward;
         if (rearFiredThisFrame)
-        {
             ItemHolder.FireBackward();
-            itemPressAccepted = false;
-        }
-        if (itemDown && !itemWasHeld && canUseItem)
-        {
-            if (!rearFiredThisFrame)
-            {
-                ItemHolder.BeginItemUse();
-                itemPressAccepted = true;
-            }
-            for (int i = 0; i < Input.touchCount; i++)
-            {
-                Touch touch = Input.GetTouch(i);
-                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
-                Vector2 point = new Vector2(touch.position.x,
-                    Screen.height - touch.position.y);
-                if (!itemButton.Contains(point)) continue;
-                itemTouchFingerId = touch.fingerId;
-                break;
-            }
-        }
-        itemWasHeld = itemDown;
+        else if (itemPressed && canUseItem)
+            ItemHolder.UseHeldItem();
         rearFireWasHeld = rearFireDown;
     }
 
@@ -190,15 +149,11 @@ public sealed class MobileKartInput : MonoBehaviour
         LookBehindHeld = false;
         RearFireHeld = false;
         rearFireWasHeld = false;
-        itemWasHeld = false;
-        itemTouchFingerId = -1;
         leftHeld = false;
         rightHeld = false;
         itemHeld = false;
         jumpHeld = false;
         if (Motor != null) Motor.SetJumpHeld(false);
-        if (itemPressAccepted && ItemHolder != null) ItemHolder.CancelItemUse();
-        itemPressAccepted = false;
         if (CameraRig != null) CameraRig.LookBehind = false;
     }
 

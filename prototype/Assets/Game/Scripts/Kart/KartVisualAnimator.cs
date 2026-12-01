@@ -19,12 +19,22 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform driver;
     private Transform[] wheels;
     private Quaternion[] wheelRestRotations;
+    private Vector3[] wheelRestPositions;
     private Vector3 visualRestPosition;
     private Quaternion visualRestRotation;
     private Vector3 driverRestPosition;
     private Quaternion driverRestRotation;
+    private Vector3 driverRestScale;
     private float wheelAngle;
     private float vibrationPhase;
+    private float visualSteer;
+    private float visualSpeedRatio;
+    private float visualBoost;
+    private float accelerationLean;
+    private float previousSpeed;
+    private float previousJumpHeight;
+    private float landingCompression;
+    private bool motionInitialized;
     private Transform effectsRoot;
     private Transform[] boostFlames;
     private Transform[] boostStreaks;
@@ -64,11 +74,31 @@ public sealed class KartVisualAnimator : MonoBehaviour
         if (visual != identity.VisualRoot) BindVisual(identity.VisualRoot);
         if (visual == null) return;
 
-        float dt = Time.deltaTime;
+        float dt = Mathf.Min(Time.deltaTime, 0.05f);
         float speed = motor.ForwardSpeedMetersPerSecond;
         float speedRatio = Mathf.Clamp01(Mathf.Abs(speed) / Mathf.Max(1f, motor.TopSpeed));
         float steer = motor.SteerInput;
-        float slideWeight = motor.IsSliding ? speedRatio : 0f;
+        if (!motionInitialized)
+        {
+            previousSpeed = speed;
+            visualSpeedRatio = speedRatio;
+            motionInitialized = true;
+        }
+        // Touch steering changes instantly for the motor. Ease only the art so
+        // the chassis, driver and wheels do not snap between two poses.
+        float steeringResponse = 1f - Mathf.Exp(-dt * 10f);
+        float suspensionResponse = 1f - Mathf.Exp(-dt * 7f);
+        visualSteer = Mathf.Lerp(visualSteer, steer, steeringResponse);
+        visualSpeedRatio = Mathf.Lerp(visualSpeedRatio, speedRatio,
+            suspensionResponse);
+        visualBoost = Mathf.Lerp(visualBoost, motor.IsBoosting ? 1f : 0f,
+            1f - Mathf.Exp(-dt * 12f));
+        float acceleration = dt > 0.001f ? (speed - previousSpeed) / dt : 0f;
+        previousSpeed = speed;
+        accelerationLean = Mathf.Lerp(accelerationLean,
+            Mathf.Clamp(acceleration / 18f, -1f, 1f),
+            1f - Mathf.Exp(-dt * 5f));
+        float slideWeight = motor.IsSliding ? visualSpeedRatio : 0f;
         bool racing = progress != null && progress.Director != null &&
             progress.Director.State == RaceState.Racing;
         bool finished = progress != null && progress.Finished;
@@ -104,37 +134,52 @@ public sealed class KartVisualAnimator : MonoBehaviour
         for (int i = 0; i < wheels.Length; i++)
         {
             if (wheels[i] == null) continue;
-            float frontSteer = wheels[i].localPosition.z > 0f ? steer * 21f : 0f;
+            bool front = wheelRestPositions[i].z > 0f;
+            float frontSteer = front ? visualSteer * 21f : 0f;
             wheels[i].localRotation = Quaternion.Euler(0f, frontSteer, 0f) *
                 wheelRestRotations[i] * Quaternion.Euler(0f, wheelAngle, 0f);
+            // The four tires react a little out of phase. This creates an
+            // axle/suspension read without moving any colliders or the motor.
+            float roadPulse = racing && speedRatio > 0.03f ?
+                Mathf.Sin(clock * (17f + visualSpeedRatio * 13f) +
+                    (front ? 0f : 1.45f) + (wheelRestPositions[i].x < 0f ? 0f : 0.7f)) *
+                visualSpeedRatio * 0.022f : 0f;
+            wheels[i].localPosition = wheelRestPositions[i] +
+                Vector3.up * (roadPulse - landingCompression * 0.024f);
         }
 
         float bounce = racing ? Mathf.Sin(clock * (13f + speedRatio * 7f)) *
             (0.006f + speedRatio * 0.018f) : 0f;
         // The chassis and driver can shake while moving without touching the
         // Rigidbody or camera. Two close frequencies avoid a mechanical loop.
-        float vibrationStrength = racing ? Mathf.SmoothStep(0f, 1f, speedRatio) *
-            (motor.IsBoosting ? 1.2f : 1f) : 0f;
-        float vibrationVertical = Mathf.Sin(clock * (43f + speedRatio * 17f) +
+        float vibrationStrength = racing ? Mathf.SmoothStep(0f, 1f, visualSpeedRatio) *
+            (1f + visualBoost * 0.2f) : 0f;
+        float vibrationVertical = Mathf.Sin(clock * (24f + visualSpeedRatio * 8f) +
             vibrationPhase) * 0.65f +
-            Mathf.Sin(clock * (67f + speedRatio * 23f) + vibrationPhase * 1.7f) * 0.35f;
-        float vibrationLateral = Mathf.Sin(clock * (39f + speedRatio * 15f) +
+            Mathf.Sin(clock * (36f + visualSpeedRatio * 12f) + vibrationPhase * 1.7f) * 0.35f;
+        float vibrationLateral = Mathf.Sin(clock * (21f + visualSpeedRatio * 8f) +
             vibrationPhase * 2.1f);
         float vibration = RunningVibrationMeters * vibrationStrength;
-        float boostLift = motor.IsBoosting ? 0.065f : 0f;
-        UpdateEffects(motor.IsBoosting, itemAge, lastItem, clock);
+        float jumpHeight = motor.JumpHeight;
+        if (previousJumpHeight > 0.03f && jumpHeight <= 0.002f)
+            landingCompression = 1f;
+        previousJumpHeight = jumpHeight;
+        landingCompression *= Mathf.Exp(-dt * 11f);
+        float boostLift = visualBoost * 0.065f;
+        UpdateEffects(visualBoost, itemAge, lastItem, clock);
         UpdateFinishEffects(podium, disappointed, finishAge);
         float hitShake = hitWeight * Mathf.Sin(hitAge * 41f) * 8f;
         visual.localPosition = visualRestPosition +
             new Vector3(vibrationLateral * vibration * 0.65f,
-                bounce + boostLift + motor.JumpHeight +
+                bounce + boostLift + jumpHeight - landingCompression * 0.045f +
                 Mathf.Abs(celebration) * 0.07f - disappointment * 0.025f +
                 vibrationVertical * vibration, 0f);
         visual.localRotation = visualRestRotation * Quaternion.Euler(
-            -speedRatio * 1.5f - (motor.IsBoosting ? 3.5f : 0f) +
+            -visualSpeedRatio * 1.5f - visualBoost * 3.5f +
+            accelerationLean * 1.6f + landingCompression * 2.5f +
             disappointment * 2f - Mathf.Abs(celebration) * 2f +
             vibrationVertical * vibrationStrength * 0.55f,
-            0f, -steer * speedRatio * (3.5f + slideWeight * 7f) + hitShake +
+            0f, -visualSteer * visualSpeedRatio * (3.5f + slideWeight * 7f) + hitShake +
             vibrationLateral * vibrationStrength * 0.65f);
 
         if (driver == null) return;
@@ -163,20 +208,30 @@ public sealed class KartVisualAnimator : MonoBehaviour
             lastItem == HeldItemKind.Stumpy ? 0.14f :
             lastItem == HeldItemKind.Shield ? 0.18f :
             IsRearHazard(lastItem) ? -0.05f : 0.07f;
-        driver.localPosition = driverRestPosition + Vector3.up *
-            (bounce * 0.7f + Mathf.Abs(celebration) * 0.16f -
-            disappointment * 0.14f + itemWeight * itemBob +
-            vibrationVertical * vibration * 0.3f);
+        driver.localPosition = driverRestPosition +
+            new Vector3(-visualSteer * visualSpeedRatio * 0.045f,
+                bounce * 0.7f + Mathf.Abs(celebration) * 0.16f -
+                disappointment * 0.14f + itemWeight * itemBob +
+                vibrationVertical * vibration * 0.3f -
+                landingCompression * 0.045f,
+                accelerationLean * 0.025f);
         driver.localRotation = driverRestRotation * Quaternion.Euler(
-            itemWeight * firingPitch + (motor.IsBoosting ? -3f : 0f) +
+            itemWeight * firingPitch - visualBoost * 3f -
+            accelerationLean * 3f + landingCompression * 4f +
             (podium ? -13f * finishBlend - celebration * 7f : 0f) +
             disappointment * 26f +
             vibrationVertical * vibrationStrength * 0.5f,
             itemWeight * firingYaw + (podium ? celebration * 7f : 0f),
-            -steer * speedRatio * (10f + slideWeight * 8f) +
+            -visualSteer * visualSpeedRatio * (10f + slideWeight * 8f) +
             itemWeight * firingRoll + hitShake * 1.1f +
             (podium ? celebration * 14f : 0f) +
             (disappointed ? Mathf.Sin(finishAge * 2.5f) * 2f : 0f));
+        // Tiny squash and recovery make landings and impacts visible without
+        // changing the silhouette so much that character details detach.
+        float squash = landingCompression * 0.035f + hitWeight * 0.018f;
+        driver.localScale = Vector3.Scale(driverRestScale,
+            new Vector3(1f + squash * 0.55f, 1f - squash,
+                1f + squash * 0.3f));
     }
 
     private void BindVisual(Transform root)
@@ -186,17 +241,25 @@ public sealed class KartVisualAnimator : MonoBehaviour
         visual = root;
         visualRestPosition = root.localPosition;
         visualRestRotation = root.localRotation;
+        visualSteer = 0f;
+        visualBoost = 0f;
+        accelerationLean = 0f;
+        landingCompression = 0f;
+        previousJumpHeight = 0f;
+        motionInitialized = false;
         driver = root.Find("Driver Visual");
         if (driver != null)
         {
             driverRestPosition = driver.localPosition;
             driverRestRotation = driver.localRotation;
+            driverRestScale = driver.localScale;
         }
         Transform kart = root.Find("Kart Visual");
         if (kart == null)
         {
             wheels = new Transform[0];
             wheelRestRotations = new Quaternion[0];
+            wheelRestPositions = new Vector3[0];
             return;
         }
         Transform[] descendants = kart.GetComponentsInChildren<Transform>(true);
@@ -205,12 +268,14 @@ public sealed class KartVisualAnimator : MonoBehaviour
             if (part.name == "Wheel") count++;
         wheels = new Transform[count];
         wheelRestRotations = new Quaternion[count];
+        wheelRestPositions = new Vector3[count];
         int index = 0;
         foreach (Transform part in descendants)
         {
             if (part.name != "Wheel") continue;
             wheels[index] = part;
             wheelRestRotations[index] = part.localRotation;
+            wheelRestPositions[index] = part.localPosition;
             index++;
         }
         wheelAngle = 0f;
@@ -294,28 +359,30 @@ public sealed class KartVisualAnimator : MonoBehaviour
         return part.transform;
     }
 
-    private void UpdateEffects(bool boosting, float itemAge,
+    private void UpdateEffects(float boostWeight, float itemAge,
         HeldItemKind item, float clock)
     {
         if (boostFlames == null || boostStreaks == null || itemFlash == null) return;
+        bool showBoost = boostWeight > 0.02f;
         for (int i = 0; i < boostFlames.Length; i++)
         {
-            boostFlames[i].gameObject.SetActive(boosting);
-            if (boosting)
+            boostFlames[i].gameObject.SetActive(showBoost);
+            if (showBoost)
             {
                 float pulse = 0.82f + 0.18f * Mathf.Sin(clock * 34f + i * 1.7f);
-                boostFlames[i].localScale = new Vector3(0.34f, 0.34f,
-                    (0.85f + pulse * 0.60f));
+                boostFlames[i].localScale = new Vector3(0.34f * boostWeight,
+                    0.34f * boostWeight,
+                    (0.85f + pulse * 0.60f) * boostWeight);
             }
         }
         for (int i = 0; i < boostStreaks.Length; i++)
         {
-            boostStreaks[i].gameObject.SetActive(boosting);
-            if (boosting)
+            boostStreaks[i].gameObject.SetActive(showBoost);
+            if (showBoost)
             {
                 float pulse = 0.55f + 0.45f * Mathf.Sin(clock * 25f + i * 2.4f);
                 boostStreaks[i].localScale = new Vector3(0.06f, 0.035f,
-                    0.55f + pulse * 1.05f);
+                    (0.55f + pulse * 1.05f) * boostWeight);
             }
         }
 
@@ -488,9 +555,14 @@ public sealed class KartVisualAnimator : MonoBehaviour
         {
             driver.localPosition = driverRestPosition;
             driver.localRotation = driverRestRotation;
+            driver.localScale = driverRestScale;
         }
         if (wheels != null)
             for (int i = 0; i < wheels.Length; i++)
-                if (wheels[i] != null) wheels[i].localRotation = wheelRestRotations[i];
+                if (wheels[i] != null)
+                {
+                    wheels[i].localRotation = wheelRestRotations[i];
+                    wheels[i].localPosition = wheelRestPositions[i];
+                }
     }
 }
