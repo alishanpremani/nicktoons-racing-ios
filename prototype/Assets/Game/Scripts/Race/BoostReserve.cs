@@ -4,7 +4,9 @@ public sealed class BoostReserve : MonoBehaviour
 {
     public float Capacity = 10f;
     public float DrainPerSecond = 2.5f;
-    public float LeakPerSecond = 0.12f;
+    // Reserve persists until the player spends it. Passive leaking made the
+    // final 0.2 units appear to drain slowly after boosting had stopped.
+    public float LeakPerSecond = 0f;
     public float PickupGraceSeconds = 1f;
 
     public float Current { get; private set; }
@@ -30,8 +32,11 @@ public sealed class BoostReserve : MonoBehaviour
 
     public bool TrySpend(float deltaTime)
     {
-        if (Current < 0.25f || deltaTime <= 0f) return false;
-        Current = Mathf.Max(0f, Current - Mathf.Max(0f, DrainPerSecond) * deltaTime);
+        float drain = Mathf.Max(0f, DrainPerSecond) * deltaTime;
+        if (Current <= 0f || drain <= 0f) return false;
+        // The last fraction is still useful. A fixed 0.25-unit activation
+        // threshold previously stranded that amount while the meter leaked.
+        Current = Mathf.Max(0f, Current - drain);
         return true;
     }
 }

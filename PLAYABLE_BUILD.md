@@ -179,3 +179,21 @@ The kart art now eases toward steering and boost poses, separates a small wheel/
 **Next phone check:** collect and fire a trashcan with normal FIRE; confirm it appears immediately behind the kart, remains after release, and the slot becomes EMPTY. Repeat with FIRE BACK and with powder/Goooze. Drive a turn, boost, jump, and land to assess whether the kart motion looks smoother without twitching. In Bikini Bottom Blowout, check the cave and violet arch for shading seams, unexpected holes, or heavy frame-rate drops.
 
 **App Store counterpart note:** direct-press item use and visual smoothing can carry into an original game; replace licensed item identities, character art, and Bikini-specific course shapes before public release.
+
+## Wrong-way, boost, and control-label cleanup
+
+The iPhone screenshots from 2026-12-01 show `BRAKE/REVERSE` and `BOOST` breaking the last letters onto extra lines, and the player reports a wrong-way warning while reversing with the kart still pointed forward. The wrong-way detector now compares the kart's **heading** with the local route direction; reverse velocity alone cannot raise the warning. A forward-facing kart also clears an existing warning after the normal correction interval. Sustained backward heading still warns at speed.
+
+Boost previously refused to spend the final 0.25 units while passive leakage slowly drained that stranded fraction. The reserve now spends any positive remainder and stays put when the player is not boosting. The right-side circular controls measure their caption widths before drawing and shrink the type enough to keep `JUMP/SLIDE`, `BRAKE/REVERSE`, `BOOST`, and `FIRE` inside the rims without extra wrapping.
+
+**Next phone check:** reverse along the route while facing forward and confirm no WRONG WAY notice; turn the kart to face against the route and drive long enough to confirm the notice still appears. Hold BOOST until the meter reaches exactly zero, then collect a pickup and leave it unused to confirm it stays filled. Check every right-side caption in landscape, pressed and unpressed, including the full word REVERSE.
+
+**App Store counterpart note:** direction detection, boost accounting, and responsive button type sizing are generic game systems and can carry into the original counterpart with its own UI art.
+
+## Held-item pictures
+
+The top-left held-item line now pairs the item name with a distinct original 256 px picture for each of the 13 available item kinds. The [icon contact sheet and provenance](Docs/Art/ItemIcons.md) show every picture and its source. The images are clean, high-resolution prototype interpretations of the documented weapon objects, **not verified copies of the original PS1 HUD artwork**. Empty slot, Time Trial, and active status messages remain text-only. The art is loaded from `Assets/Game/Resources/ItemIcons` by item kind, and missing artwork falls back to the item name.
+
+**Next phone check:** collect several different items, including Bubble, Trashcan, Totem Magic, and Time Machine. Confirm each icon matches the item name, stays inside the top-left HUD, leaves the minimap unobstructed, and disappears when the item is used. Compare the [contact sheet](Docs/Art/item_icon_contact_sheet.png) with the phone size before approving any icon as final.
+
+**App Store counterpart note:** rename and redraw any Nicktoons-specific item concept before public release. The icon-loading and text fallback behavior can be reused with original item art.

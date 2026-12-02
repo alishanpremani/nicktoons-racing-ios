@@ -330,6 +330,9 @@ public static class PlayableRaceBootstrap
 
             KartMotor motor = kart.AddComponent<KartMotor>();
             BoostReserve boost = kart.AddComponent<BoostReserve>();
+            // Scene files serialize component values. Set this explicitly so
+            // rebuilding every track clears the old 0.12/sec reserve leak.
+            boost.LeakPerSecond = 0f;
             ItemHolder heldItem = kart.AddComponent<ItemHolder>();
             RacerProgress progress = kart.AddComponent<RacerProgress>();
             progress.Director = director;

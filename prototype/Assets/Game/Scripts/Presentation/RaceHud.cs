@@ -30,6 +30,8 @@ public sealed class RaceHud : MonoBehaviour
     private float previousBestRace;
     private WrongWayDetector wrongWay;
     private readonly RaceMinimap minimap = new RaceMinimap();
+    private HeldItemKind cachedIconKind = HeldItemKind.None;
+    private Texture2D cachedItemIcon;
 
     private void OnDestroy()
     {
@@ -172,9 +174,36 @@ public sealed class RaceHud : MonoBehaviour
                 else if (Item.SlowRemaining > 0f)
                     itemText = "POWDERED " + Item.SlowRemaining.ToString("0.0") + "s";
             }
-            DrawRaceText(new Rect(safe.xMin + safe.width * 0.025f,
+            Rect itemRow = new Rect(safe.xMin + safe.width * 0.025f,
                 top + hudUnit * 1.80f, safe.width * 0.33f,
-                hudUnit * 1.20f), itemText,
+                hudUnit * 1.20f);
+            if (Item != null && Item.HasItem && Director.Mode != RaceMode.TimeTrial)
+            {
+                // Resource textures are newly drawn prototype pictograms keyed by item enum.
+                // Cache the lookup because OnGUI runs for multiple GUI event types.
+                if (cachedIconKind != Item.HeldItem)
+                {
+                    cachedIconKind = Item.HeldItem;
+                    cachedItemIcon = Resources.Load<Texture2D>(
+                        "ItemIcons/" + cachedIconKind);
+                }
+                if (cachedItemIcon != null)
+                {
+                    float size = hudUnit * 1.30f;
+                    Rect icon = new Rect(itemRow.x, itemRow.center.y - size * 0.5f,
+                        size, size);
+                    Color beforeIcon = GUI.color;
+                    GUI.color = new Color(0.05f, 0.13f, 0.20f, 0.72f);
+                    GUI.DrawTexture(new Rect(icon.x - 2f, icon.y - 2f,
+                        size + 4f, size + 4f), Texture2D.whiteTexture);
+                    GUI.color = beforeIcon;
+                    GUI.DrawTexture(icon, cachedItemIcon, ScaleMode.ScaleToFit, true);
+                    float inset = size + hudUnit * 0.20f;
+                    itemRow.x += inset;
+                    itemRow.width -= inset;
+                }
+            }
+            DrawRaceText(itemRow, itemText,
                 hudUnit * 0.77f, TextAnchor.MiddleLeft, false);
             if (Item != null && Director.State == RaceState.Racing &&
                 (Item.StatusRemaining > 0f || Item.FlashRemaining > 0f))

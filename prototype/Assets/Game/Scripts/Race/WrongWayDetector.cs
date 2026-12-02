@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Flags sustained travel against the nearest section of the race route.</summary>
+/// <summary>Flags a kart pointed against the nearest section of the route.</summary>
 public sealed class WrongWayDetector : MonoBehaviour
 {
     public RaceDirector Director;
@@ -11,7 +11,7 @@ public sealed class WrongWayDetector : MonoBehaviour
     public bool IsWrongWay { get; private set; }
 
     private Rigidbody playerBody;
-    private float reverseTravelSeconds;
+    private float wrongHeadingSeconds;
     private float correctedSeconds;
 
     private void Awake()
@@ -37,33 +37,48 @@ public sealed class WrongWayDetector : MonoBehaviour
             return;
         }
 
-        Vector3 velocity = playerBody.linearVelocity;
-        velocity.y = 0f;
-        float speed = velocity.magnitude;
-        if (speed < MinimumSpeed || !TryRouteDirection(Player.transform.position,
+        if (!TryRouteDirection(Player.transform.position,
             Director.Checkpoints, out Vector3 forward))
         {
-            // Slow turns and collision recovery should not trigger a new warning.
-            reverseTravelSeconds = Mathf.Max(0f, reverseTravelSeconds - Time.deltaTime * 2f);
+            ResetWarning();
+            return;
+        }
+
+        // Reversing while still facing the correct direction is intentional.
+        // Velocity points backward in that case, so only the kart's heading
+        // determines whether the warning should appear.
+        Vector3 heading = Player.transform.forward;
+        heading.y = 0f;
+        if (heading.sqrMagnitude < 0.01f) return;
+        float alignment = Vector3.Dot(heading.normalized, forward);
+        if (alignment > 0.25f)
+        {
+            wrongHeadingSeconds = 0f;
+            if (IsWrongWay) ClearAfterCorrection();
+            return;
+        }
+
+        Vector3 velocity = playerBody.linearVelocity;
+        velocity.y = 0f;
+        // Slow turns and collision recovery should not trigger a new warning.
+        if (velocity.magnitude < MinimumSpeed)
+        {
+            wrongHeadingSeconds = Mathf.Max(0f,
+                wrongHeadingSeconds - Time.deltaTime * 2f);
             correctedSeconds = 0f;
             return;
         }
 
-        float alignment = Vector3.Dot(velocity / speed, forward);
         if (alignment < -0.55f)
         {
-            reverseTravelSeconds += Time.deltaTime;
+            wrongHeadingSeconds += Time.deltaTime;
             correctedSeconds = 0f;
-            if (reverseTravelSeconds >= WarningDelay) IsWrongWay = true;
-        }
-        else if (alignment > 0.25f)
-        {
-            reverseTravelSeconds = 0f;
-            if (IsWrongWay) ClearAfterCorrection();
+            if (wrongHeadingSeconds >= WarningDelay) IsWrongWay = true;
         }
         else
         {
-            reverseTravelSeconds = Mathf.Max(0f, reverseTravelSeconds - Time.deltaTime);
+            wrongHeadingSeconds = Mathf.Max(0f,
+                wrongHeadingSeconds - Time.deltaTime);
             correctedSeconds = 0f;
         }
     }
@@ -77,7 +92,7 @@ public sealed class WrongWayDetector : MonoBehaviour
     private void ResetWarning()
     {
         IsWrongWay = false;
-        reverseTravelSeconds = 0f;
+        wrongHeadingSeconds = 0f;
         correctedSeconds = 0f;
     }
 

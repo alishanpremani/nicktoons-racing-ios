@@ -216,12 +216,29 @@ public sealed class MobileKartInput : MonoBehaviour
     private void DrawFaceControl(Rect rect, string caption, bool pressed)
     {
         GUI.DrawTexture(rect, pressed ? faceCirclePressed : faceCircle);
-        faceCaptionStyle.fontSize = Mathf.Max(16,
-            Mathf.RoundToInt(rect.height * (caption.Length > 8 ? 0.21f : 0.26f)));
+        string[] lines = caption.Split('\n');
+        float availableWidth = rect.width * 0.73f;
+        int fontSize = Mathf.Max(15, Mathf.RoundToInt(rect.height *
+            (lines.Length > 1 ? 0.18f : 0.23f)));
+        faceCaptionStyle.fontSize = fontSize;
+        // IMGUI otherwise wraps the last letter of REVERSE or BOOST into an
+        // extra line on the iPhone 17. Fit the longest explicit line inside
+        // the circle, leaving space around its rim.
+        foreach (string line in lines)
+        {
+            while (fontSize > 15 &&
+                   faceCaptionStyle.CalcSize(new GUIContent(line)).x > availableWidth)
+            {
+                fontSize--;
+                faceCaptionStyle.fontSize = fontSize;
+            }
+        }
         Color beforeContent = GUI.contentColor;
         GUI.contentColor = pressed ? new Color(0.11f, 0.13f, 0.14f) : Color.white;
-        GUI.Label(new Rect(rect.x + 4f, rect.y + rect.height * 0.10f,
-            rect.width - 8f, rect.height * 0.80f), caption, faceCaptionStyle);
+        GUI.Label(new Rect(rect.x + rect.width * 0.12f,
+            rect.y + rect.height * 0.16f,
+            rect.width * 0.76f, rect.height * 0.68f),
+            caption, faceCaptionStyle);
         GUI.contentColor = beforeContent;
     }
 
@@ -253,6 +270,8 @@ public sealed class MobileKartInput : MonoBehaviour
             };
             captionStyle.normal.textColor = Color.white;
             faceCaptionStyle = new GUIStyle(captionStyle);
+            faceCaptionStyle.wordWrap = false;
+            faceCaptionStyle.clipping = TextClipping.Clip;
         }
         if (faceCircle == null) faceCircle = CreateFaceCircle(false);
         if (faceCirclePressed == null) faceCirclePressed = CreateFaceCircle(true);
