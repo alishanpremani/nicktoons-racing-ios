@@ -74,10 +74,10 @@ public sealed class ItemHolder : MonoBehaviour
             Motor.ItemSteeringMultiplier = StatusRemaining > 0f &&
                 ActiveStatus == HeldItemKind.Trashcan ? 0.48f : 1f;
             Motor.ItemSpinDegreesPerSecond = StatusRemaining > 0f ?
-                (ActiveStatus == HeldItemKind.GrittyLitter ? 430f :
+                (ActiveStatus == HeldItemKind.GrittyLitter ? 520f :
                  ActiveStatus == HeldItemKind.Stumpy ? 510f :
                  ActiveStatus == HeldItemKind.Goooze ?
-                    Mathf.Sin(Time.time * 11f) * 280f : 0f) : 0f;
+                    Mathf.Sin(Time.time * 11f) * 380f : 0f) : 0f;
         }
         if (StatusRemaining <= 0f && ActiveStatus != HeldItemKind.None)
         {
@@ -236,7 +236,9 @@ public sealed class ItemHolder : MonoBehaviour
             return false;
         slowUntil = Mathf.Max(slowUntil, Time.time + Mathf.Max(0f, durationSeconds));
         slowMultiplier = Mathf.Clamp(speedMultiplier, 0.1f, 1f);
-        Motor.ApplyHit(0.08f);
+        Motor.ApplyHit(0.22f);
+        Rigidbody body = GetComponent<Rigidbody>();
+        if (body != null) body.linearVelocity *= 0.65f;
         nextHitAllowed = Time.time + Mathf.Max(0f, HitImmunitySeconds);
         return true;
     }
@@ -264,14 +266,22 @@ public sealed class ItemHolder : MonoBehaviour
         if (kind == HeldItemKind.Goooze)
         {
             slowUntil = Mathf.Max(slowUntil, statusUntil);
-            slowMultiplier = 0.55f;
+            slowMultiplier = 0.38f;
+            Motor.ApplyHit(0.30f);
         }
         else if (kind == HeldItemKind.Trashcan)
         {
             slowUntil = Mathf.Max(slowUntil, statusUntil);
-            slowMultiplier = 0.82f;
+            slowMultiplier = 0.62f;
+            Motor.ApplyHit(0.45f);
         }
-        else Motor.ApplyHit(0.15f);
+        else Motor.ApplyHit(kind == HeldItemKind.GrittyLitter ? 0.55f : 0.15f);
+        Rigidbody body = GetComponent<Rigidbody>();
+        if (body != null && (kind == HeldItemKind.Trashcan ||
+                             kind == HeldItemKind.GrittyLitter ||
+                             kind == HeldItemKind.Goooze))
+            body.linearVelocity *= kind == HeldItemKind.GrittyLitter ? 0.32f :
+                kind == HeldItemKind.Trashcan ? 0.48f : 0.55f;
         BuildStatusVisual(kind);
         CoconutHitEffect.Spawn(transform, true);
         return true;

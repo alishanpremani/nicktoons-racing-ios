@@ -6,8 +6,8 @@ public sealed class RearPowderHazard : MonoBehaviour
     public ItemHolder Owner;
     public float LifetimeSeconds = 12f;
     public float ArmingDelaySeconds = 0.65f;
-    public float SlowSeconds = 2.5f;
-    public float SpeedMultiplier = 0.65f;
+    public float SlowSeconds = 3.4f;
+    public float SpeedMultiplier = 0.42f;
 
     private Material powderMaterial;
     private Transform[] puffs;
@@ -84,9 +84,9 @@ public sealed class RearPowderHazard : MonoBehaviour
     {
         if (spent || Time.time - bornAt < ArmingDelaySeconds) return;
         ItemHolder victim = other.GetComponentInParent<ItemHolder>();
-        if (victim == null || victim == Owner) return;
+        if (victim == null) return;
         bool hit = victim.TryApplySlow(SlowSeconds, SpeedMultiplier);
-        if (Owner != null) Owner.RecordWeaponImpact(hit);
+        if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
         CoconutHitEffect.Spawn(victim.transform, hit);
         spent = true;
         Destroy(gameObject);

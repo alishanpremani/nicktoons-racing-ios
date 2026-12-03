@@ -43,6 +43,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform[] itemPuffs;
     private Transform[] finishSparkles;
     private Transform[] sadDrops;
+    private Transform[] hazardParticles;
     private Material boostMaterial;
     private Material boostCoreMaterial;
     private Material boostSparkMaterial;
@@ -50,6 +51,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Material flashMaterial;
     private Material finishGoldMaterial;
     private Material sadBlueMaterial;
+    private Material hazardMaterial;
     private float finishStartedAt = -1f;
     private int recordedFinishPlace;
 
@@ -132,6 +134,16 @@ public sealed class KartVisualAnimator : MonoBehaviour
         float itemWeight = motor.LastItemUseTime > 0f && itemAge >= 0f && itemAge < ItemDuration
             ? Mathf.Sin(itemAge / ItemDuration * Mathf.PI) : 0f;
         HeldItemKind lastItem = itemHolder != null ? itemHolder.LastUsedItemKind : HeldItemKind.None;
+        HeldItemKind hazard = itemHolder == null ? HeldItemKind.None : itemHolder.ActiveStatus;
+        float hazardRemaining = itemHolder == null ? 0f : itemHolder.StatusRemaining;
+        if (hazard == HeldItemKind.None && itemHolder != null &&
+            itemHolder.SlowRemaining > 0f)
+        {
+            hazard = HeldItemKind.Powder;
+            hazardRemaining = itemHolder.SlowRemaining;
+        }
+        bool placedHazard = IsRearHazard(hazard) && hazardRemaining > 0f;
+        float hazardWeight = placedHazard ? Mathf.Clamp01(hazardRemaining / 0.38f) : 0f;
 
         wheelAngle = Mathf.Repeat(wheelAngle + speed / WheelRadius * Mathf.Rad2Deg * dt, 360f);
         for (int i = 0; i < wheels.Length; i++)
@@ -147,8 +159,11 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 Mathf.Sin(clock * (17f + visualSpeedRatio * 13f) +
                     (front ? 0f : 1.45f) + (wheelRestPositions[i].x < 0f ? 0f : 0.7f)) *
                 visualSpeedRatio * 0.022f : 0f;
+            float skid = placedHazard && hazard == HeldItemKind.GrittyLitter ?
+                Mathf.Sin(clock * 25f + i * 1.9f) * 0.045f * hazardWeight : 0f;
             wheels[i].localPosition = wheelRestPositions[i] +
-                Vector3.up * (roadPulse - landingCompression * 0.024f);
+                Vector3.up * (roadPulse - landingCompression * 0.024f) +
+                Vector3.right * skid;
         }
 
         float bounce = racing ? Mathf.Sin(clock * (13f + speedRatio * 7f)) *
@@ -170,20 +185,34 @@ public sealed class KartVisualAnimator : MonoBehaviour
         landingCompression *= Mathf.Exp(-dt * 11f);
         float boostLift = visualBoost * 0.065f;
         UpdateEffects(visualBoost, itemAge, lastItem, clock);
+        UpdateHazardEffects(hazard, hazardWeight, clock);
         UpdateFinishEffects(podium, disappointed, finishAge);
         float hitShake = hitWeight * Mathf.Sin(hitAge * 41f) * 8f;
+        float hazardRoll = hazard == HeldItemKind.Trashcan ?
+            Mathf.Sin(clock * 18f) * 4.8f * hazardWeight :
+            hazard == HeldItemKind.GrittyLitter ?
+                Mathf.Sin(clock * 13f) * 6.5f * hazardWeight :
+            hazard == HeldItemKind.Goooze ?
+                Mathf.Sin(clock * 8f) * 3.6f * hazardWeight :
+            hazard == HeldItemKind.Powder ?
+                Mathf.Sin(clock * 20f) * 2.8f * hazardWeight : 0f;
+        float hazardBounce = hazard == HeldItemKind.Trashcan ?
+            Mathf.Abs(Mathf.Sin(clock * 13f)) * 0.07f * hazardWeight :
+            hazard == HeldItemKind.Goooze ?
+                Mathf.Sin(clock * 7f) * 0.045f * hazardWeight : 0f;
         visual.localPosition = visualRestPosition +
             new Vector3(vibrationLateral * vibration * 0.65f,
                 bounce + boostLift + jumpHeight - landingCompression * 0.045f +
                 Mathf.Abs(celebration) * 0.07f - disappointment * 0.025f +
-                vibrationVertical * vibration, 0f);
+                vibrationVertical * vibration + hazardBounce, 0f);
         visual.localRotation = visualRestRotation * Quaternion.Euler(
             -visualSpeedRatio * 1.5f - visualBoost * 3.5f +
             accelerationLean * 1.6f + landingCompression * 2.5f +
             disappointment * 2f - Mathf.Abs(celebration) * 2f +
-            vibrationVertical * vibrationStrength * 0.55f,
+            vibrationVertical * vibrationStrength * 0.55f +
+            (hazard == HeldItemKind.Trashcan ? 4.5f * hazardWeight : 0f),
             0f, -visualSteer * visualSpeedRatio * (3.5f + slideWeight * 7f) + hitShake +
-            vibrationLateral * vibrationStrength * 0.65f);
+            vibrationLateral * vibrationStrength * 0.65f + hazardRoll);
 
         if (driver == null) return;
         bool firedBackward = itemHolder != null && itemHolder.LastUsedItemBackward;
@@ -223,10 +252,12 @@ public sealed class KartVisualAnimator : MonoBehaviour
             accelerationLean * 3f + landingCompression * 4f +
             (podium ? -13f * finishBlend - celebration * 7f : 0f) +
             disappointment * 26f +
+            (hazard == HeldItemKind.Trashcan ? 13f * hazardWeight :
+             hazard == HeldItemKind.Powder ? 8f * hazardWeight : 0f) +
             vibrationVertical * vibrationStrength * 0.5f,
             itemWeight * firingYaw + (podium ? celebration * 7f : 0f),
             -visualSteer * visualSpeedRatio * (10f + slideWeight * 8f) +
-            itemWeight * firingRoll + hitShake * 1.1f +
+            itemWeight * firingRoll + hitShake * 1.1f + hazardRoll * 1.3f +
             (podium ? celebration * 14f : 0f) +
             (disappointed ? Mathf.Sin(finishAge * 2.5f) * 2f : 0f));
         // Tiny squash and recovery make landings and impacts visible without
@@ -318,6 +349,11 @@ public sealed class KartVisualAnimator : MonoBehaviour
             sadBlueMaterial.EnableKeyword("_EMISSION");
             sadBlueMaterial.SetColor("_EmissionColor", new Color(0.07f, 0.22f, 0.38f));
         }
+        if (hazardMaterial == null)
+        {
+            hazardMaterial = new Material(Shader.Find("Standard"));
+            hazardMaterial.EnableKeyword("_EMISSION");
+        }
         // The reference has bright, tapering exhaust plumes rather than blue
         // exhaust balls. Keep the geometry small and shared across all parts.
         boostFlames = new Transform[4];
@@ -352,6 +388,10 @@ public sealed class KartVisualAnimator : MonoBehaviour
         for (int i = 0; i < sadDrops.Length; i++)
             sadDrops[i] = Effect(PrimitiveType.Sphere, "Disappointed Drop",
                 Vector3.zero, sadBlueMaterial);
+        hazardParticles = new Transform[6];
+        for (int i = 0; i < hazardParticles.Length; i++)
+            hazardParticles[i] = Effect(PrimitiveType.Cube,
+                "Placed Hazard Hit Particle", Vector3.zero, hazardMaterial);
         HideEffects();
     }
 
@@ -586,6 +626,47 @@ public sealed class KartVisualAnimator : MonoBehaviour
         }
     }
 
+    private void UpdateHazardEffects(HeldItemKind kind, float weight, float clock)
+    {
+        if (hazardParticles == null || hazardMaterial == null) return;
+        bool active = IsRearHazard(kind) && weight > 0.01f;
+        Color tint = kind == HeldItemKind.Trashcan ? new Color(1f, 0.76f, 0.26f) :
+            kind == HeldItemKind.GrittyLitter ? new Color(0.70f, 0.48f, 0.22f) :
+            kind == HeldItemKind.Goooze ? new Color(0.27f, 0.95f, 0.39f) :
+            new Color(0.91f, 0.96f, 1f);
+        if (active)
+        {
+            hazardMaterial.color = tint;
+            hazardMaterial.SetColor("_EmissionColor", tint * 0.55f);
+        }
+        for (int i = 0; i < hazardParticles.Length; i++)
+        {
+            Transform particle = hazardParticles[i];
+            if (particle == null) continue;
+            particle.gameObject.SetActive(active);
+            if (!active) continue;
+            float cycle = Mathf.Repeat(clock *
+                (kind == HeldItemKind.Goooze ? 1.7f : 2.8f) + i * 0.173f, 1f);
+            float angle = i * Mathf.PI * 2f / hazardParticles.Length +
+                clock * (kind == HeldItemKind.GrittyLitter ? 5.2f : 1.6f);
+            float radius = kind == HeldItemKind.Trashcan ? 0.88f :
+                kind == HeldItemKind.Goooze ? 0.74f : 0.96f;
+            float baseHeight = kind == HeldItemKind.Trashcan ? 0.83f :
+                kind == HeldItemKind.Goooze ? 0.32f : 0.20f;
+            particle.localPosition = new Vector3(
+                Mathf.Cos(angle) * radius,
+                baseHeight + cycle *
+                    (kind == HeldItemKind.Trashcan ? 0.78f : 0.46f),
+                Mathf.Sin(angle) * radius * 0.63f);
+            particle.localRotation = Quaternion.Euler(
+                clock * 180f + i * 27f, clock * 120f + i * 49f, i * 33f);
+            float size = (kind == HeldItemKind.Goooze ? 0.19f :
+                kind == HeldItemKind.Powder ? 0.17f : 0.13f) *
+                (1f - cycle * 0.65f) * weight;
+            particle.localScale = Vector3.one * size;
+        }
+    }
+
     private static bool IsRearHazard(HeldItemKind item) =>
         item == HeldItemKind.Powder || item == HeldItemKind.Trashcan ||
         item == HeldItemKind.GrittyLitter || item == HeldItemKind.Goooze;
@@ -605,6 +686,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
         if (flashMaterial != null) Destroy(flashMaterial);
         if (finishGoldMaterial != null) Destroy(finishGoldMaterial);
         if (sadBlueMaterial != null) Destroy(sadBlueMaterial);
+        if (hazardMaterial != null) Destroy(hazardMaterial);
     }
 
     private void HideEffects()
@@ -627,6 +709,9 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 if (part != null) part.gameObject.SetActive(false);
         if (sadDrops != null)
             foreach (Transform part in sadDrops)
+                if (part != null) part.gameObject.SetActive(false);
+        if (hazardParticles != null)
+            foreach (Transform part in hazardParticles)
                 if (part != null) part.gameObject.SetActive(false);
     }
 

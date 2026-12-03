@@ -149,11 +149,14 @@ public sealed class RearStatusHazard : MonoBehaviour
         // step, making a successful FIRE look like a canceled placement.
         if (spent || Time.time - bornAt < ArmingDelaySeconds) return;
         ItemHolder victim = other.GetComponentInParent<ItemHolder>();
-        if (victim == null || victim == Owner) return;
-        float duration = Kind == HeldItemKind.Trashcan ? 3.2f :
-            Kind == HeldItemKind.GrittyLitter ? 1.35f : 2.25f;
+        if (victim == null) return;
+        // Once armed, the placer can trigger their own trap by reversing or
+        // driving a loop back over it. The initial rear offset avoids an
+        // accidental self-hit at the placement frame.
+        float duration = Kind == HeldItemKind.Trashcan ? 3.8f :
+            Kind == HeldItemKind.GrittyLitter ? 1.7f : 3.0f;
         bool hit = victim.TryApplyStatus(Kind, duration);
-        if (Owner != null) Owner.RecordWeaponImpact(hit);
+        if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
         if (!hit) CoconutHitEffect.Spawn(victim.transform, false);
         spent = true;
         Destroy(gameObject);

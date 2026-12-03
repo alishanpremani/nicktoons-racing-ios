@@ -221,3 +221,13 @@ The next phone test showed the can appearing behind the kart but vanishing while
 **Next phone check:** collect trashcan and tap FIRE once. The item slot should clear immediately, `TRASHCAN PLACED` should appear, and the can should stay on the road until a rival hits it or its lifetime expires. Check FIRE BACK too, and compare powder or Goooze to confirm those paths still work. If the slot remains filled, capture a short recording and the phone's Unity console during the tap.
 
 **App Store counterpart note:** the collider-independent visual construction and placement state flow can carry into an original game; its can design and item identity need new art and naming.
+
+## Placed-item self-hit and stronger impacts
+
+Placed trashcan, gritty litter, Goooze, and powder now affect the racer who dropped them if that racer drives back over the trap after its 0.65-second arming delay. A self-hit does not add to successful weapon-hit counts. Shields and the existing short hit immunity still protect a racer, and a trap is consumed by a contact whether the effect is blocked or applied.
+
+The provisional phone-playtest tuning makes each item easier to feel: powder cuts top speed to 42% for 3.4 seconds; trashcan cuts top speed to 62% and steering to 48% for 3.8 seconds; gritty litter produces a faster spin for 1.7 seconds; Goooze cuts top speed to 38% with stronger alternating steering for 3 seconds. Each impact also reduces current speed immediately and causes a short stumble. Victim karts now have item-colored particles and distinct body, driver, or wheel reactions while affected. These numbers are prototype tuning, not measured PS1 values.
+
+**Next phone check:** place a trap, reverse over it after it arms, and confirm it affects your kart. Test all four placed items, both on yourself and an opponent. Compare the speed loss, steering response, spin, recovery time, and hit animation; check that shields block a trap and normal racing resumes afterward.
+
+**App Store counterpart note:** self-hit rules, bounded status timers, and visual state signals can support an original racing game. Replace licensed item identities and design new impact art and tuning for that game's feel.
