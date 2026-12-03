@@ -119,6 +119,12 @@ public sealed class MobileKartInput : MonoBehaviour
         }
 #endif
 
+        // Treat entry into an action button as a press too. A steering or
+        // boost thumb can slide onto FIRE without a new TouchPhase.Began,
+        // especially during a crowded multi-touch race.
+        itemPressed |= itemDown && !itemHeld;
+        rearFirePressed |= rearFireDown && !rearFireWasHeld;
+
         steer = (rightDown ? 1f : 0f) - (leftDown ? 1f : 0f);
         leftHeld = leftDown;
         rightHeld = rightDown;

@@ -5,6 +5,7 @@ public sealed class RearPowderHazard : MonoBehaviour
 {
     public ItemHolder Owner;
     public float LifetimeSeconds = 12f;
+    public float ArmingDelaySeconds = 0.65f;
     public float SlowSeconds = 2.5f;
     public float SpeedMultiplier = 0.65f;
 
@@ -18,7 +19,7 @@ public sealed class RearPowderHazard : MonoBehaviour
         if (owner == null) return null;
         GameObject patch = new GameObject("Talcum Powder Patch");
         patch.transform.position = owner.transform.position -
-            owner.transform.forward * 2.7f;
+            owner.transform.forward * 3.4f;
         patch.transform.rotation = owner.transform.rotation;
         BoxCollider trigger = patch.AddComponent<BoxCollider>();
         trigger.isTrigger = true;
@@ -71,7 +72,17 @@ public sealed class RearPowderHazard : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (spent) return;
+        TryTrigger(other);
+    }
+
+    private void OnTriggerStay(Collider other)
+    {
+        TryTrigger(other);
+    }
+
+    private void TryTrigger(Collider other)
+    {
+        if (spent || Time.time - bornAt < ArmingDelaySeconds) return;
         ItemHolder victim = other.GetComponentInParent<ItemHolder>();
         if (victim == null || victim == Owner) return;
         bool hit = victim.TryApplySlow(SlowSeconds, SpeedMultiplier);

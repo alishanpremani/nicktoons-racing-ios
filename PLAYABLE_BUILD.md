@@ -205,3 +205,11 @@ The 2026-12-03 iPhone screenshot shows that the held-item picture and name are t
 **Next phone check:** collect Totem Magic and a second item to compare their picture/name at race speed. Confirm the item readout stays clear of the map, the boost bar fills smoothly from zero to ten without segment jumps, the lap label updates on the minimap after crossing the line, and turbo effects read clearly behind both player and rival karts without obscuring the road.
 
 **App Store counterpart note:** the HUD layout, continuous meter, and turbo timing can carry into the public game, with new item identities, icon art, and effect styling matched to its original visual direction.
+
+## Rear trap release reliability
+
+After the HUD and turbo iteration, the player saw a trashcan appear briefly behind the kart and vanish instead of remaining on the track. In a packed race, the rear hazard trigger could be consumed on its first physics step by a close rival. Trashcan, gritty litter, Goooze, and powder now drop farther behind the kart and wait 0.65 seconds before their triggers arm. A rival still inside the trigger when it arms can still be hit. The trashcan and litter visuals also settle into place over a short drop motion. FIRE and FIRE BACK now accept a thumb sliding into their button areas, as well as a touch that begins there, so the action is not missed during multitouch steering.
+
+**Next phone check:** collect a trashcan, tap FIRE once while racing beside other karts, and confirm the item slot clears and the can remains visibly on the road after releasing the button. Repeat by sliding a thumb from BOOST into FIRE, then try FIRE BACK and a powder pickup. A rival crossing an armed trap should still receive the item effect.
+
+**App Store counterpart note:** placement timing, trigger arming, and touch-entry handling are reusable. The public counterpart needs an original trap identity, model, and effect art.
