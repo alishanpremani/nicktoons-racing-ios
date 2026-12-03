@@ -51,8 +51,11 @@ public sealed class ItemHolder : MonoBehaviour
     private float statusUntil;
     private float slowMultiplier = 1f;
     private Renderer[] shieldRings;
+    private Transform[] shieldBands;
     private Transform shieldRoot;
     private Material shieldMaterial;
+    private Mesh shieldBandMesh;
+    private float shieldActivatedAt;
     private GameObject statusVisual;
     private Material statusMaterial;
 
@@ -94,7 +97,33 @@ public sealed class ItemHolder : MonoBehaviour
         {
             bool visible = ShieldRemaining > 0f;
             foreach (Renderer segment in shieldRings) segment.enabled = visible;
-            if (visible) shieldRoot.Rotate(0f, 65f * Time.deltaTime, 0f, Space.Self);
+            if (visible)
+            {
+                float age = Time.time - shieldActivatedAt;
+                float appear = Mathf.Clamp01(age / 0.24f);
+                appear = 1f - (1f - appear) * (1f - appear);
+                float disappear = Mathf.Clamp01(ShieldRemaining / 0.30f);
+                float pulse = 1f + 0.045f * Mathf.Sin(Time.time * 9f);
+                shieldRoot.localScale = Vector3.one *
+                    Mathf.Max(0.001f, appear * disappear * pulse);
+                shieldRoot.localRotation = Quaternion.Euler(0f, age * 58f, 0f);
+                for (int i = 0; i < shieldBands.Length; i++)
+                {
+                    Transform band = shieldBands[i];
+                    band.localRotation = i == 3
+                        ? Quaternion.Euler(78f + Mathf.Sin(age * 2.8f) * 12f,
+                            age * 84f, 0f)
+                        : Quaternion.Euler(Mathf.Sin(age * 2.4f + i) * 7f,
+                            age * (i % 2 == 0 ? 18f : -22f),
+                            Mathf.Cos(age * 2.1f + i) * 7f);
+                    band.localPosition = new Vector3(0f,
+                        (i == 3 ? 0.64f : 0.18f + i * 0.44f) +
+                        Mathf.Sin(age * 5f + i * 1.7f) * 0.055f, 0f);
+                }
+                float glow = 0.68f + 0.32f * Mathf.Sin(Time.time * 9f);
+                shieldMaterial.SetColor("_EmissionColor",
+                    new Color(0.05f, 0.56f, 0.78f) * glow * disappear);
+            }
         }
     }
 
@@ -144,6 +173,7 @@ public sealed class ItemHolder : MonoBehaviour
         if (item == HeldItemKind.Shield)
         {
             ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds);
+            shieldActivatedAt = Time.time;
             EnsureShieldVisual();
             return;
         }
@@ -414,36 +444,63 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (shieldRings != null) return;
         shieldMaterial = new Material(Shader.Find("Standard"));
-        shieldMaterial.color = new Color(0.12f, 0.9f, 1f);
+        shieldMaterial.color = new Color(0.20f, 0.92f, 1f);
         shieldMaterial.EnableKeyword("_EMISSION");
-        shieldMaterial.SetColor("_EmissionColor", new Color(0.02f, 0.35f, 0.5f));
-        shieldRoot = new GameObject("Shield Rings").transform;
+        shieldMaterial.SetColor("_EmissionColor", new Color(0.05f, 0.56f, 0.78f));
+        shieldBandMesh = CreateShieldBandMesh();
+        shieldRoot = new GameObject("Animated Shield").transform;
         shieldRoot.SetParent(transform, false);
-        const int segments = 16;
-        const int rings = 3;
-        shieldRings = new Renderer[segments * rings];
-        for (int ring = 0; ring < rings; ring++)
+        shieldRings = new Renderer[4];
+        shieldBands = new Transform[4];
+        for (int ring = 0; ring < shieldBands.Length; ring++)
         {
-            float height = 0.15f + ring * 0.46f;
-            float radius = ring == 1 ? 1.35f : 1.2f;
-            for (int segment = 0; segment < segments; segment++)
+            GameObject band = new GameObject("Shield Energy Band " + ring);
+            band.transform.SetParent(shieldRoot, false);
+            band.transform.localPosition = new Vector3(0f,
+                ring == 3 ? 0.64f : 0.18f + ring * 0.44f, 0f);
+            float radius = ring == 1 ? 1.34f : ring == 3 ? 1.26f : 1.14f;
+            band.transform.localScale = new Vector3(radius, 1f, radius);
+            band.AddComponent<MeshFilter>().sharedMesh = shieldBandMesh;
+            shieldRings[ring] = band.AddComponent<MeshRenderer>();
+            shieldRings[ring].sharedMaterial = shieldMaterial;
+            shieldBands[ring] = band.transform;
+        }
+    }
+
+    private static Mesh CreateShieldBandMesh()
+    {
+        const int segments = 32;
+        const int tubeSides = 6;
+        Vector3[] vertices = new Vector3[segments * tubeSides];
+        int[] triangles = new int[segments * tubeSides * 6];
+        for (int segment = 0; segment < segments; segment++)
+        {
+            float angle = segment * Mathf.PI * 2f / segments;
+            float x = Mathf.Cos(angle);
+            float z = Mathf.Sin(angle);
+            for (int side = 0; side < tubeSides; side++)
             {
-                float angle = segment * Mathf.PI * 2f / segments;
-                GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                bar.name = "Shield Ring Segment";
-                bar.transform.SetParent(shieldRoot, false);
-                bar.transform.localPosition = new Vector3(Mathf.Sin(angle) * radius,
-                    height, Mathf.Cos(angle) * radius);
-                bar.transform.localRotation = Quaternion.Euler(0f,
-                    angle * Mathf.Rad2Deg + 90f, 0f);
-                bar.transform.localScale = new Vector3(0.055f, 0.055f,
-                    2f * radius * Mathf.Sin(Mathf.PI / segments) + 0.015f);
-                bar.GetComponent<Collider>().enabled = false;
-                Renderer segmentRenderer = bar.GetComponent<Renderer>();
-                segmentRenderer.sharedMaterial = shieldMaterial;
-                shieldRings[ring * segments + segment] = segmentRenderer;
+                float tube = side * Mathf.PI * 2f / tubeSides;
+                float radial = 1f + Mathf.Cos(tube) * 0.043f;
+                vertices[segment * tubeSides + side] = new Vector3(
+                    x * radial, Mathf.Sin(tube) * 0.043f, z * radial);
+                int nextSegment = (segment + 1) % segments;
+                int nextSide = (side + 1) % tubeSides;
+                int index = (segment * tubeSides + side) * 6;
+                triangles[index] = segment * tubeSides + side;
+                triangles[index + 1] = segment * tubeSides + nextSide;
+                triangles[index + 2] = nextSegment * tubeSides + side;
+                triangles[index + 3] = segment * tubeSides + nextSide;
+                triangles[index + 4] = nextSegment * tubeSides + nextSide;
+                triangles[index + 5] = nextSegment * tubeSides + side;
             }
         }
+        Mesh mesh = new Mesh { name = "Shield Smooth Energy Band" };
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
     private void OnDestroy()
@@ -452,6 +509,7 @@ public sealed class ItemHolder : MonoBehaviour
         if (Motor != null) Motor.ItemSteeringMultiplier = 1f;
         if (Motor != null) Motor.ItemSpinDegreesPerSecond = 0f;
         if (shieldMaterial != null) Destroy(shieldMaterial);
+        if (shieldBandMesh != null) Destroy(shieldBandMesh);
         if (statusMaterial != null) Destroy(statusMaterial);
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(Collider))]
 public sealed class ItemBox : MonoBehaviour
 {
-    public float RespawnSeconds = 7f;
+    public float RespawnSeconds = 3f;
     // None selects from the shared, rank-aware private-prototype item pool.
     // Explicit values keep older generated scenes compatible.
     public HeldItemKind Grant = HeldItemKind.None;

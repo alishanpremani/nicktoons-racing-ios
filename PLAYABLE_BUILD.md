@@ -231,3 +231,13 @@ The provisional phone-playtest tuning makes each item easier to feel: powder cut
 **Next phone check:** place a trap, reverse over it after it arms, and confirm it affects your kart. Test all four placed items, both on yourself and an opponent. Compare the speed loss, steering response, spin, recovery time, and hit animation; check that shields block a trap and normal racing resumes afterward.
 
 **App Store counterpart note:** self-hit rules, bounded status timers, and visual state signals can support an original racing game. Replace licensed item identities and design new impact art and tuning for that game's feel.
+
+## Boost absorption, shield motion, and faster pickup return
+
+Blue and red boost pickups now swell, spin, and move into the collecting kart over 0.38 seconds before disappearing. Their trigger disables at collection, and their art returns three seconds after collection. Gift item boxes also respawn after three seconds instead of seven. The new values are written into the generated scenes during Unity export, since existing scenes serialize their earlier respawn settings.
+
+The shield now appears as four smooth glowing bands rather than many separated cubes. The bands grow on activation, rotate and pulse while active, then shrink and dim near expiry. The visual uses no gameplay colliders; shield timing and protection still come from the existing item rules.
+
+**Next phone check:** collect blue and red boost pickups at speed and watch the absorption direction and respawn timing; collect a gift box and confirm it returns around three seconds later. Activate a shield and check its appearance, motion, expiry cue, and legibility around the driver and kart.
+
+**App Store counterpart note:** absorption timing, reusable pickup art motion, and shield lifecycle animation can carry over with original pickup symbols, shield design, and item identities.

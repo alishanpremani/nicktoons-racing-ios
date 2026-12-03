@@ -40,7 +40,7 @@ if git -C "$SCRIPT_DIR" diff --cached --quiet; then
     prototype/Assets/Editor prototype/Assets/Scenes prototype/Assets/Game \
     prototype/Assets/Game.meta prototype/Packages prototype/ProjectSettings
   if ! git -C "$SCRIPT_DIR" diff --cached --quiet; then
-    git -C "$SCRIPT_DIR" commit -m "Add self-hit and stronger placed item effects"
+    git -C "$SCRIPT_DIR" commit -m "Animate boost pickups and shield and shorten pickup respawn"
     if ! git -C "$SCRIPT_DIR" push origin main; then
       print -u2 "The local commit succeeded, but GitHub push did not. The race build is unaffected."
     fi
