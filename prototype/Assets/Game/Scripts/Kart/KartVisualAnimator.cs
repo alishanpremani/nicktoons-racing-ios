@@ -44,6 +44,9 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform[] finishSparkles;
     private Transform[] sadDrops;
     private Material boostMaterial;
+    private Material boostCoreMaterial;
+    private Material boostSparkMaterial;
+    private Mesh boostFlameMesh;
     private Material flashMaterial;
     private Material finishGoldMaterial;
     private Material sadBlueMaterial;
@@ -286,13 +289,16 @@ public sealed class KartVisualAnimator : MonoBehaviour
     {
         effectsRoot = new GameObject("Kart Visual Effects").transform;
         effectsRoot.SetParent(root, false);
+        if (boostFlameMesh == null) boostFlameMesh = CreateFlameMesh();
         if (boostMaterial == null)
-        {
-            boostMaterial = new Material(Shader.Find("Standard"));
-            boostMaterial.color = new Color(0.10f, 0.90f, 1f);
-            boostMaterial.EnableKeyword("_EMISSION");
-            boostMaterial.SetColor("_EmissionColor", new Color(0.04f, 0.75f, 1f));
-        }
+            boostMaterial = EmissiveMaterial(new Color(1f, 0.48f, 0.08f),
+                new Color(1f, 0.25f, 0.015f));
+        if (boostCoreMaterial == null)
+            boostCoreMaterial = EmissiveMaterial(new Color(1f, 0.96f, 0.57f),
+                new Color(1f, 0.78f, 0.25f));
+        if (boostSparkMaterial == null)
+            boostSparkMaterial = EmissiveMaterial(new Color(1f, 0.76f, 0.29f),
+                new Color(0.85f, 0.38f, 0.06f));
         if (flashMaterial == null)
         {
             flashMaterial = new Material(Shader.Find("Standard"));
@@ -312,17 +318,20 @@ public sealed class KartVisualAnimator : MonoBehaviour
             sadBlueMaterial.EnableKeyword("_EMISSION");
             sadBlueMaterial.SetColor("_EmissionColor", new Color(0.07f, 0.22f, 0.38f));
         }
-        boostFlames = new Transform[2];
+        // The reference has bright, tapering exhaust plumes rather than blue
+        // exhaust balls. Keep the geometry small and shared across all parts.
+        boostFlames = new Transform[4];
         boostStreaks = new Transform[4];
         for (int side = 0; side < 2; side++)
         {
             float x = side == 0 ? -0.52f : 0.52f;
-            boostFlames[side] = Effect(PrimitiveType.Sphere, "Boost Exhaust",
+            boostFlames[side * 2] = FlameEffect("Turbo Flame",
                 new Vector3(x, -0.04f, -1.14f), boostMaterial);
+            boostFlames[side * 2 + 1] = FlameEffect("Turbo Flame Core",
+                new Vector3(x, -0.04f, -1.16f), boostCoreMaterial);
             for (int streak = 0; streak < 2; streak++)
-                boostStreaks[side * 2 + streak] = Effect(PrimitiveType.Cube,
-                    "Boost Speed Streak", new Vector3(x + (side == 0 ? -0.28f : 0.28f),
-                    0.02f + streak * 0.10f, -1.75f - streak * 0.30f), boostMaterial);
+                boostStreaks[side * 2 + streak] = FlameEffect(
+                    "Turbo Spark", new Vector3(x, 0f, -1.7f), boostSparkMaterial);
         }
         itemFlash = Effect(PrimitiveType.Sphere, "Item Release Flash",
             new Vector3(0f, 0.40f, 1.32f), flashMaterial);
@@ -359,6 +368,70 @@ public sealed class KartVisualAnimator : MonoBehaviour
         return part.transform;
     }
 
+    private Transform FlameEffect(string name, Vector3 position, Material material)
+    {
+        GameObject part = new GameObject(name);
+        part.transform.SetParent(effectsRoot, false);
+        part.transform.localPosition = position;
+        part.AddComponent<MeshFilter>().sharedMesh = boostFlameMesh;
+        part.AddComponent<MeshRenderer>().sharedMaterial = material;
+        return part.transform;
+    }
+
+    private static Material EmissiveMaterial(Color color, Color emission)
+    {
+        Material material = new Material(Shader.Find("Standard"));
+        material.color = color;
+        material.EnableKeyword("_EMISSION");
+        material.SetColor("_EmissionColor", emission);
+        return material;
+    }
+
+    private static Mesh CreateFlameMesh()
+    {
+        // Seven small rings give a rounded nozzle and an irregular pointed
+        // tail. The same 56-vertex mesh is reused by every flame and spark.
+        const int sides = 8;
+        float[] depth = { 0f, -0.18f, -0.38f, -0.62f, -0.9f, -1.20f, -1.43f };
+        float[] radius = { 0.09f, 0.16f, 0.18f, 0.14f, 0.105f, 0.055f, 0.004f };
+        Vector3[] vertices = new Vector3[sides * depth.Length];
+        int[] triangles = new int[sides * (depth.Length - 1) * 6];
+        for (int ring = 0; ring < depth.Length; ring++)
+        {
+            for (int side = 0; side < sides; side++)
+            {
+                float angle = side * Mathf.PI * 2f / sides;
+                float r = radius[ring] * (side % 2 == 0 ? 1f : 0.94f);
+                vertices[ring * sides + side] = new Vector3(
+                    Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, depth[ring]);
+            }
+        }
+        int triangle = 0;
+        for (int ring = 0; ring < depth.Length - 1; ring++)
+        {
+            for (int side = 0; side < sides; side++)
+            {
+                int next = (side + 1) % sides;
+                int near = ring * sides + side;
+                int nearNext = ring * sides + next;
+                int far = (ring + 1) * sides + side;
+                int farNext = (ring + 1) * sides + next;
+                triangles[triangle++] = near;
+                triangles[triangle++] = far;
+                triangles[triangle++] = nearNext;
+                triangles[triangle++] = nearNext;
+                triangles[triangle++] = far;
+                triangles[triangle++] = farNext;
+            }
+        }
+        Mesh mesh = new Mesh { name = "Turbo tapered flame" };
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
     private void UpdateEffects(float boostWeight, float itemAge,
         HeldItemKind item, float clock)
     {
@@ -369,10 +442,13 @@ public sealed class KartVisualAnimator : MonoBehaviour
             boostFlames[i].gameObject.SetActive(showBoost);
             if (showBoost)
             {
-                float pulse = 0.82f + 0.18f * Mathf.Sin(clock * 34f + i * 1.7f);
-                boostFlames[i].localScale = new Vector3(0.34f * boostWeight,
-                    0.34f * boostWeight,
-                    (0.85f + pulse * 0.60f) * boostWeight);
+                bool core = (i & 1) == 1;
+                int side = i / 2;
+                float pulse = 0.84f + 0.16f * Mathf.Sin(clock * 31f + side * 2.1f);
+                float width = (core ? 0.58f : 1.15f) * boostWeight;
+                float length = (core ? 0.78f : 1.06f) *
+                    (0.85f + pulse * 0.35f) * boostWeight;
+                boostFlames[i].localScale = new Vector3(width, width, length);
             }
         }
         for (int i = 0; i < boostStreaks.Length; i++)
@@ -380,9 +456,16 @@ public sealed class KartVisualAnimator : MonoBehaviour
             boostStreaks[i].gameObject.SetActive(showBoost);
             if (showBoost)
             {
-                float pulse = 0.55f + 0.45f * Mathf.Sin(clock * 25f + i * 2.4f);
-                boostStreaks[i].localScale = new Vector3(0.06f, 0.035f,
-                    (0.55f + pulse * 1.05f) * boostWeight);
+                float travel = Mathf.Repeat(clock * 3.8f + i * 0.29f, 1f);
+                int side = i / 2;
+                float x = side == 0 ? -0.52f : 0.52f;
+                boostStreaks[i].localPosition = new Vector3(
+                    x + (side == 0 ? -1f : 1f) * (0.08f + travel * 0.17f),
+                    -0.03f + (i & 1) * 0.11f + travel * 0.08f,
+                    -1.48f - travel * 1.25f);
+                float fade = (1f - travel) * boostWeight;
+                boostStreaks[i].localScale = new Vector3(0.22f * fade,
+                    0.22f * fade, 0.42f + 0.47f * fade);
             }
         }
 
@@ -516,6 +599,9 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private void OnDestroy()
     {
         if (boostMaterial != null) Destroy(boostMaterial);
+        if (boostCoreMaterial != null) Destroy(boostCoreMaterial);
+        if (boostSparkMaterial != null) Destroy(boostSparkMaterial);
+        if (boostFlameMesh != null) Destroy(boostFlameMesh);
         if (flashMaterial != null) Destroy(flashMaterial);
         if (finishGoldMaterial != null) Destroy(finishGoldMaterial);
         if (sadBlueMaterial != null) Destroy(sadBlueMaterial);

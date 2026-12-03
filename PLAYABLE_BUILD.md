@@ -197,3 +197,11 @@ The top-left held-item line now pairs the item name with a distinct original 256
 **Next phone check:** collect several different items, including Bubble, Trashcan, Totem Magic, and Time Machine. Confirm each icon matches the item name, stays inside the top-left HUD, leaves the minimap unobstructed, and disappears when the item is used. Compare the [contact sheet](Docs/Art/item_icon_contact_sheet.png) with the phone size before approving any icon as final.
 
 **App Store counterpart note:** rename and redraw any Nicktoons-specific item concept before public release. The icon-loading and text fallback behavior can be reused with original item art.
+
+## Larger item readout and boost presentation
+
+The 2026-12-03 iPhone screenshot shows that the held-item picture and name are too small to read quickly during a race, the boost reserve is a narrow segmented strip, and the lap count sits away from the course trace. This iteration enlarges the item picture and label, presents boost as one continuous, thicker bar, and puts lap information with the minimap. The kart's turbo effect also gets a visual pass informed by the locally saved PS1 gameplay footage. These are presentation changes; item selection, boost spending, and lap counting remain governed by the existing race systems.
+
+**Next phone check:** collect Totem Magic and a second item to compare their picture/name at race speed. Confirm the item readout stays clear of the map, the boost bar fills smoothly from zero to ten without segment jumps, the lap label updates on the minimap after crossing the line, and turbo effects read clearly behind both player and rival karts without obscuring the road.
+
+**App Store counterpart note:** the HUD layout, continuous meter, and turbo timing can carry into the public game, with new item identities, icon art, and effect styling matched to its original visual direction.

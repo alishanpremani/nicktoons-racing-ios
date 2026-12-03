@@ -124,10 +124,10 @@ public sealed class RaceHud : MonoBehaviour
         centerStyle.fontSize = Mathf.RoundToInt(unit * 1.65f);
         centerStyle.normal.textColor = Color.white;
 
-        if (Director.State == RaceState.Countdown || Director.State == RaceState.Racing)
-            minimap.Draw(Director, safe, top);
-
         int currentLap = Mathf.Min(Player.LapsCompleted + 1, Director.TotalLaps);
+        if (Director.State == RaceState.Countdown || Director.State == RaceState.Racing)
+            minimap.Draw(Director, safe, top, currentLap);
+
         int speed = Motor == null ? 0 : Mathf.RoundToInt(Motor.SpeedMetersPerSecond * 3.6f);
         int place = Director.State == RaceState.Results && Director.PlayerFinishPlace > 0
             ? Director.PlayerFinishPlace : Director.GetPlace(Player);
@@ -144,22 +144,17 @@ public sealed class RaceHud : MonoBehaviour
             DrawRaceText(new Rect(safe.xMin + safe.width * 0.40f, top + 2f,
                 safe.width * 0.20f, hudUnit * 1.75f), placeText,
                 hudUnit * 1.55f, TextAnchor.MiddleCenter, true);
-            DrawRaceText(new Rect(safe.xMin + safe.width * 0.76f, top + 4f,
-                safe.width * 0.21f, hudUnit * 1.7f),
-                "LAP  " + currentLap + "/" + Director.TotalLaps,
-                hudUnit * 1.08f, TextAnchor.MiddleRight, true);
-
             float reserve = Boost == null ? 0f : Boost.Current;
             float capacity = Boost == null ? 10f : Mathf.Max(1f, Boost.Capacity);
-            Rect boostPanel = new Rect(safe.xMin + safe.width * 0.67f,
-                top + hudUnit * 1.65f, safe.width * 0.30f, hudUnit * 1.9f);
+            Rect boostPanel = new Rect(safe.xMin + safe.width * 0.70f,
+                top + hudUnit * 1.65f, safe.width * 0.27f, hudUnit * 2.40f);
             string boostText = "BOOST " + reserve.ToString("0.0") + "/" + capacity.ToString("0");
             if (Time.time < boostPickupNoticeUntil)
                 boostText += "  +" + boostPickupAmount;
             DrawRaceText(new Rect(boostPanel.x, boostPanel.y,
                 boostPanel.width, hudUnit * 1.05f), boostText,
                 hudUnit * 0.78f, TextAnchor.MiddleCenter, false);
-            DrawBoostSegments(boostPanel, reserve, capacity);
+            DrawBoostBar(boostPanel, reserve, capacity);
 
             string itemText = Director.Mode == RaceMode.TimeTrial
                 ? "BEST LAP: " + (Director.BestLapSeconds > 0f
@@ -175,8 +170,8 @@ public sealed class RaceHud : MonoBehaviour
                     itemText = "POWDERED " + Item.SlowRemaining.ToString("0.0") + "s";
             }
             Rect itemRow = new Rect(safe.xMin + safe.width * 0.025f,
-                top + hudUnit * 1.80f, safe.width * 0.33f,
-                hudUnit * 1.20f);
+                top + hudUnit * 1.56f, safe.width * 0.36f,
+                hudUnit * 2.20f);
             if (Item != null && Item.HasItem && Director.Mode != RaceMode.TimeTrial)
             {
                 // Resource textures are newly drawn prototype pictograms keyed by item enum.
@@ -189,7 +184,7 @@ public sealed class RaceHud : MonoBehaviour
                 }
                 if (cachedItemIcon != null)
                 {
-                    float size = hudUnit * 1.30f;
+                    float size = hudUnit * 2.05f;
                     Rect icon = new Rect(itemRow.x, itemRow.center.y - size * 0.5f,
                         size, size);
                     Color beforeIcon = GUI.color;
@@ -204,7 +199,7 @@ public sealed class RaceHud : MonoBehaviour
                 }
             }
             DrawRaceText(itemRow, itemText,
-                hudUnit * 0.77f, TextAnchor.MiddleLeft, false);
+                hudUnit * 1.02f, TextAnchor.MiddleLeft, false);
             if (Item != null && Director.State == RaceState.Racing &&
                 (Item.StatusRemaining > 0f || Item.FlashRemaining > 0f))
             {
@@ -213,10 +208,10 @@ public sealed class RaceHud : MonoBehaviour
                 float remaining = Item.FlashRemaining > 0f ?
                     Item.FlashRemaining : Item.StatusRemaining;
                 DrawRaceText(new Rect(safe.xMin + safe.width * 0.025f,
-                    top + hudUnit * 3.1f, safe.width * 0.33f,
-                    hudUnit * 1.15f),
+                    top + hudUnit * 3.80f, safe.width * 0.33f,
+                    hudUnit * 0.60f),
                     status + " " + remaining.ToString("0.0") + "s",
-                    hudUnit * 0.66f, TextAnchor.MiddleLeft, false);
+                    hudUnit * 0.59f, TextAnchor.MiddleLeft, false);
             }
             if (Director.State == RaceState.Racing)
             {
@@ -433,31 +428,22 @@ public sealed class RaceHud : MonoBehaviour
         GUI.Label(rect, content, raceTextStyle);
     }
 
-    private void DrawBoostSegments(Rect panel, float reserve, float capacity)
+    private void DrawBoostBar(Rect panel, float reserve, float capacity)
     {
-        // The PS1 display uses blue segmented speed storage. These ten crisp
-        // segments make the same one-token steps readable at iPhone resolution.
-        const int segments = 10;
-        float gap = Mathf.Max(2f, panel.width * 0.008f);
+        // A continuous fill exposes partial reserve, including the last fraction.
         float margin = Mathf.Max(9f, panel.width * 0.025f);
-        float width = (panel.width - 2f * margin - gap * (segments - 1)) / segments;
-        float height = Mathf.Max(6f, panel.height * 0.16f);
+        float width = panel.width - 2f * margin;
+        float height = Mathf.Max(12f, panel.height * 0.30f);
         float y = panel.yMax - height - margin;
         Color old = GUI.color;
-        for (int i = 0; i < segments; i++)
+        float x = panel.x + margin;
+        GUI.color = new Color(0.08f, 0.2f, 0.34f, 0.88f);
+        GUI.DrawTexture(new Rect(x, y, width, height), Texture2D.whiteTexture);
+        float filledWidth = width * Mathf.Clamp01(reserve / capacity);
+        if (filledWidth > 0.5f)
         {
-            float fill = Mathf.Clamp01(reserve - i * capacity / segments);
-            GUI.color = fill > 0.01f
-                ? new Color(0.13f, 0.77f, 1f, 0.92f)
-                : new Color(0.08f, 0.2f, 0.34f, 0.88f);
-            GUI.DrawTexture(new Rect(panel.x + margin + i * (width + gap),
-                y, width, height), Texture2D.whiteTexture);
-        }
-        if (Time.time < boostPickupNoticeUntil && boostPickupAmount == 5)
-        {
-            GUI.color = new Color(1f, 0.22f, 0.18f, 0.9f);
-            GUI.DrawTexture(new Rect(panel.xMax - margin - height,
-                panel.y + margin * 0.5f, height, height), Texture2D.whiteTexture);
+            GUI.color = new Color(0.13f, 0.77f, 1f, 0.96f);
+            GUI.DrawTexture(new Rect(x, y, filledWidth, height), Texture2D.whiteTexture);
         }
         GUI.color = old;
     }

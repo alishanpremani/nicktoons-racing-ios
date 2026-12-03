@@ -14,7 +14,14 @@ public sealed class RaceMinimap
         rivalDot = null;
     }
 
-    public void Draw(RaceDirector director, Rect safe, float top)
+    public static Rect PanelRect(Rect safe, float top)
+    {
+        return new Rect(safe.xMin + safe.width * 0.022f,
+            top + safe.height * 0.135f, safe.width * 0.155f,
+            safe.height * 0.255f);
+    }
+
+    public void Draw(RaceDirector director, Rect safe, float top, int currentLap)
     {
         if (director == null || director.Racers == null || director.Racers.Length == 0)
             return;
@@ -23,9 +30,7 @@ public sealed class RaceMinimap
         EnsureArt();
 
         // The two existing top-left information bars end above this panel.
-        Rect panel = new Rect(safe.xMin + safe.width * 0.022f,
-            top + safe.height * 0.135f, safe.width * 0.155f,
-            safe.height * 0.255f);
+        Rect panel = PanelRect(safe, top);
         Color old = GUI.color;
         GUI.color = new Color(0.07f, 0.15f, 0.22f, 0.66f);
         GUI.DrawTexture(panel, Texture2D.whiteTexture);
@@ -35,8 +40,15 @@ public sealed class RaceMinimap
 
         float titleHeight = Mathf.Max(14f, panel.height * 0.13f);
         legendStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(panel.height * 0.095f), 12, 24);
-        GUI.Label(new Rect(panel.x + 4f, panel.y + 2f,
-            panel.width - 8f, titleHeight), "TRACK", legendStyle);
+        legendStyle.alignment = TextAnchor.MiddleLeft;
+        legendStyle.normal.textColor = Color.white;
+        GUI.Label(new Rect(panel.x + 12f, panel.y + 2f,
+            panel.width * 0.40f, titleHeight), "TRACK", legendStyle);
+        legendStyle.alignment = TextAnchor.MiddleRight;
+        legendStyle.normal.textColor = new Color(1f, 0.82f, 0.22f);
+        GUI.Label(new Rect(panel.x + panel.width * 0.40f, panel.y + 2f,
+            panel.width * 0.57f, titleHeight),
+            "LAP " + currentLap + "/" + director.TotalLaps, legendStyle);
         Rect map = new Rect(panel.x + panel.width * 0.12f,
             panel.y + titleHeight + panel.height * 0.035f,
             panel.width * 0.76f, panel.height - titleHeight - panel.height * 0.12f);
