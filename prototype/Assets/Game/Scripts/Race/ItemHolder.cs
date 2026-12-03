@@ -281,9 +281,11 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (statusVisual != null) Destroy(statusVisual);
         if (statusMaterial != null) Destroy(statusMaterial);
-        PrimitiveType shape = kind == HeldItemKind.Trashcan ? PrimitiveType.Cylinder :
-            kind == HeldItemKind.Goooze ? PrimitiveType.Sphere : PrimitiveType.Cube;
-        statusVisual = GameObject.CreatePrimitive(shape);
+        PrimitiveType shape = kind == HeldItemKind.Goooze ?
+            PrimitiveType.Sphere : PrimitiveType.Cube;
+        statusVisual = kind == HeldItemKind.Trashcan
+            ? RearStatusHazard.CreateTrashcanVisual(kind + " Impact Status")
+            : GameObject.CreatePrimitive(shape);
         statusVisual.name = kind + " Impact Status";
         statusVisual.transform.SetParent(transform, false);
         statusVisual.transform.localPosition = kind == HeldItemKind.Goooze ?
@@ -293,7 +295,8 @@ public sealed class ItemHolder : MonoBehaviour
             kind == HeldItemKind.Goooze ?
                 new Vector3(1.6f, 0.16f, 1.6f) :
                 new Vector3(0.5f, 0.4f, 0.5f);
-        Destroy(statusVisual.GetComponent<Collider>());
+        Collider statusCollider = statusVisual.GetComponent<Collider>();
+        if (statusCollider != null) Destroy(statusCollider);
         statusMaterial = new Material(Shader.Find("Standard"));
         statusMaterial.color = kind == HeldItemKind.Trashcan ?
             new Color(0.43f, 0.50f, 0.55f) :

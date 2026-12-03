@@ -12,6 +12,61 @@ public sealed class RearStatusHazard : MonoBehaviour
     private Transform visual;
     private float bornAt;
     private bool spent;
+    private static Mesh trashcanMesh;
+
+    // The runtime Cylinder primitive requires a CapsuleCollider. The iOS
+    // player can strip that component when scene cylinders are visual-only;
+    // the old build then threw while creating a trashcan and never cleared
+    // the held item. This visual has no collider because the root trigger
+    // handles gameplay collision.
+    public static GameObject CreateTrashcanVisual(string name)
+    {
+        if (trashcanMesh == null) trashcanMesh = BuildTrashcanMesh();
+        GameObject art = new GameObject(name);
+        art.AddComponent<MeshFilter>().sharedMesh = trashcanMesh;
+        art.AddComponent<MeshRenderer>();
+        return art;
+    }
+
+    private static Mesh BuildTrashcanMesh()
+    {
+        const int sides = 12;
+        Vector3[] vertices = new Vector3[sides * 2 + 2];
+        int[] triangles = new int[sides * 12];
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.PI * 2f / sides;
+            float x = Mathf.Cos(angle);
+            float z = Mathf.Sin(angle);
+            vertices[i] = new Vector3(x * 0.44f, -0.5f, z * 0.44f);
+            vertices[sides + i] = new Vector3(x * 0.5f, 0.5f, z * 0.5f);
+        }
+        vertices[sides * 2] = new Vector3(0f, -0.5f, 0f);
+        vertices[sides * 2 + 1] = new Vector3(0f, 0.5f, 0f);
+        for (int i = 0; i < sides; i++)
+        {
+            int next = (i + 1) % sides;
+            int t = i * 12;
+            triangles[t] = i;
+            triangles[t + 1] = sides + i;
+            triangles[t + 2] = next;
+            triangles[t + 3] = next;
+            triangles[t + 4] = sides + i;
+            triangles[t + 5] = sides + next;
+            triangles[t + 6] = sides * 2;
+            triangles[t + 7] = i;
+            triangles[t + 8] = next;
+            triangles[t + 9] = sides * 2 + 1;
+            triangles[t + 10] = sides + next;
+            triangles[t + 11] = sides + i;
+        }
+        Mesh mesh = new Mesh { name = "Trashcan Visual Mesh" };
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
 
     public static RearStatusHazard Spawn(ItemHolder owner, HeldItemKind kind)
     {
@@ -31,14 +86,16 @@ public sealed class RearStatusHazard : MonoBehaviour
 
     private void Build()
     {
+        bornAt = Time.time;
         material = new Material(Shader.Find("Standard"));
         material.color = Kind == HeldItemKind.Trashcan ?
             new Color(0.38f, 0.46f, 0.51f) :
             Kind == HeldItemKind.GrittyLitter ?
                 new Color(0.75f, 0.66f, 0.40f) :
                 new Color(0.22f, 0.80f, 0.29f);
-        GameObject art = GameObject.CreatePrimitive(
-            Kind == HeldItemKind.Trashcan ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
+        GameObject art = Kind == HeldItemKind.Trashcan
+            ? CreateTrashcanVisual(Kind + " Art")
+            : GameObject.CreatePrimitive(PrimitiveType.Sphere);
         art.name = Kind + " Art";
         art.transform.SetParent(transform, false);
         art.transform.localPosition = new Vector3(0f, -0.24f, 0f);
@@ -46,11 +103,13 @@ public sealed class RearStatusHazard : MonoBehaviour
             new Vector3(0.66f, 0.54f, 0.66f) :
             new Vector3(1.45f, 0.28f, 1.45f);
         Collider artCollider = art.GetComponent<Collider>();
-        artCollider.enabled = false;
-        Destroy(artCollider);
+        if (artCollider != null)
+        {
+            artCollider.enabled = false;
+            Destroy(artCollider);
+        }
         art.GetComponent<Renderer>().sharedMaterial = material;
         visual = art.transform;
-        bornAt = Time.time;
     }
 
     private void Update()

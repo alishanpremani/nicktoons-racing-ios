@@ -213,3 +213,11 @@ After the HUD and turbo iteration, the player saw a trashcan appear briefly behi
 **Next phone check:** collect a trashcan, tap FIRE once while racing beside other karts, and confirm the item slot clears and the can remains visibly on the road after releasing the button. Repeat by sliding a thumb from BOOST into FIRE, then try FIRE BACK and a powder pickup. A rival crossing an armed trap should still receive the item effect.
 
 **App Store counterpart note:** placement timing, trigger arming, and touch-entry handling are reusable. The public counterpart needs an original trap identity, model, and effect art.
+
+## Trashcan-specific release fix
+
+The next phone test showed the can appearing behind the kart but vanishing while the trashcan stayed in inventory. This distinguishes it from a successful placement consumed by a rival: `ItemHolder.UseHeldItem` only clears the item after `RearStatusHazard.Spawn` returns. The trashcan uses a runtime Cylinder primitive, while the other rear hazards use Spheres. Its build code dereferenced the primitive's collider before returning. If the iPhone player omits that optional `CapsuleCollider`, the art can appear but the exception prevents the slot from clearing. The can now uses a small procedural mesh with a renderer and no visual collider; gameplay collision remains on the rear hazard's root trigger. The shared rear-hazard code also guards optional primitive colliders, and the victim status display uses the same trashcan visual.
+
+**Next phone check:** collect trashcan and tap FIRE once. The item slot should clear immediately, `TRASHCAN PLACED` should appear, and the can should stay on the road until a rival hits it or its lifetime expires. Check FIRE BACK too, and compare powder or Goooze to confirm those paths still work. If the slot remains filled, capture a short recording and the phone's Unity console during the tap.
+
+**App Store counterpart note:** the collider-independent visual construction and placement state flow can carry into an original game; its can design and item identity need new art and naming.
