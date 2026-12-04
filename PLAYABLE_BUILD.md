@@ -301,3 +301,11 @@ When the player finishes, the result place and time still freeze and the win/los
 **Next phone check:** finish a race in a podium and non-podium position, and confirm the player and AI karts keep driving behind the stable result panel. Leave the panel up for a full extra circuit and check that place/time stay unchanged and no kart becomes stuck or falls without recovering. Check Home, Restart, and Cup continuation still work.
 
 **App Store counterpart note:** continued race motion behind a fixed results panel is reusable presentation behavior for an original racing game.
+
+## Speed display and slide slowdown
+
+The former HUD reading of about 81 was **km/h**, matching the unchanged 22.47 m/s (about 50 mph) normal top speed. The 75 mph boosted ceiling remains 33.528 m/s. The HUD now labels speed in mph so these values are directly comparable. Holding JUMP/SLIDE while steering now targets at most 92% of the speed at slide entry and cannot increase horizontal speed while the slide remains held, even if boost or a pad is active. Releasing JUMP/SLIDE restores normal acceleration. Steering grip and the kart speed ceiling are otherwise unchanged.
+
+**Next phone check:** reach about 50 mph without boost and up to 75 mph with stacked boosts. Enter a drift at either speed and check the displayed speed eases downward instead of climbing; release the button and confirm it accelerates again. Test with and without boost held.
+
+**App Store counterpart note:** the mph display and small drift speed tradeoff are generic racing choices; tune them to the original counterpart handling and interface.

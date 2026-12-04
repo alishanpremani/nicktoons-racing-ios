@@ -117,7 +117,7 @@ public sealed class RaceHud : MonoBehaviour
         if (Director.State == RaceState.Countdown || Director.State == RaceState.Racing)
             minimap.Draw(Director, safe, top, currentLap);
 
-        int speed = Motor == null ? 0 : Mathf.RoundToInt(Motor.SpeedMetersPerSecond * 3.6f);
+        int speed = Motor == null ? 0 : Mathf.RoundToInt(Motor.SpeedMetersPerSecond * 2.236936f);
         int place = Director.State == RaceState.Results && Director.PlayerFinishPlace > 0
             ? Director.PlayerFinishPlace : Director.GetPlace(Player);
         if (Director.State != RaceState.Results)
@@ -207,7 +207,7 @@ public sealed class RaceHud : MonoBehaviour
                 DrawRaceText(new Rect(safe.xMin + safe.width * 0.39f,
                     top + hudUnit * 1.80f, safe.width * 0.22f,
                     hudUnit * 1.20f),
-                    speed + " km/h  ·  " + Player.CurrentLapSeconds.ToString("0.0") + "s",
+                    speed + " mph  ·  " + Player.CurrentLapSeconds.ToString("0.0") + "s",
                     hudUnit * 0.72f, TextAnchor.MiddleCenter, false);
             }
     #if UNITY_EDITOR

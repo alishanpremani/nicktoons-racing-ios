@@ -337,6 +337,7 @@ public static class PlayableRaceBootstrap
             motor.LateralGrip = 52f;
             motor.TurnRateAtSpeed = 75f;
             motor.SlideGripFraction = 0.35f;
+            motor.SlideSpeedRetention = 0.92f;
             KartRespawn recovery = kart.AddComponent<KartRespawn>();
             recovery.Director = director;
             recovery.Waypoints = waypoints;

@@ -21,6 +21,7 @@ public sealed class KartMotor : MonoBehaviour
     [Min(0f)] public float JumpCooldownSeconds = 0.25f;
     [Min(0f)] public float JumpVisualHeightMeters = 0.42f;
     [Range(0f, 1f)] public float SlideGripFraction = 0.35f;
+    [Range(0f, 1f)] public float SlideSpeedRetention = 0.92f;
     [Min(1f)] public float SlideTurnMultiplier = 1.22f;
     [Min(0f)] public float SlideMinimumSpeed = 3f;
 
@@ -37,6 +38,8 @@ public sealed class KartMotor : MonoBehaviour
     private bool jumpHeld;
     private float jumpElapsed = -1f;
     private float jumpCooldown;
+    private bool wasSliding;
+    private float slideEntrySpeed;
 
     public float SpeedMetersPerSecond => body == null ? 0f :
         new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
@@ -142,12 +145,15 @@ public sealed class KartMotor : MonoBehaviour
             }
         }
         Vector3 velocity = body.linearVelocity;
+        float horizontalSpeed = new Vector2(velocity.x, velocity.z).magnitude;
         float forwardSpeed = Vector3.Dot(velocity, transform.forward);
         float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / Mathf.Max(TopSpeed, 0.01f));
         float turnRate = stunRemaining > 0f ? 0f :
             Mathf.Lerp(TurnRateAtRest, TurnRateAtSpeed, speedFraction) *
             Mathf.Max(0f, ItemSteeringMultiplier);
         bool sliding = IsSliding;
+        if (sliding && !wasSliding) slideEntrySpeed = horizontalSpeed;
+        wasSliding = sliding;
         if (sliding) turnRate *= SlideTurnMultiplier;
         float reverseSteering = forwardSpeed < -0.3f ? -1f : 1f;
         // Wall and kart contacts must not leave a persistent yaw spin. Player
@@ -185,6 +191,9 @@ public sealed class KartMotor : MonoBehaviour
         }
 
         targetSpeed = Mathf.Clamp(targetSpeed, -MaximumHorizontalSpeed, MaximumHorizontalSpeed);
+        if (sliding && targetSpeed > 0f)
+            targetSpeed = Mathf.Min(targetSpeed,
+                slideEntrySpeed * SlideSpeedRetention);
         float nextSpeed = Mathf.MoveTowards(forwardSpeed, targetSpeed, changeRate * dt);
         Vector3 nextForward = nextRotation * Vector3.forward;
         // Keep a portion of momentum along the previous heading when turning.
@@ -194,8 +203,13 @@ public sealed class KartMotor : MonoBehaviour
             Vector3.Dot(velocity, nextForward) - Vector3.up * velocity.y;
         lateralVelocity = Vector3.MoveTowards(lateralVelocity, Vector3.zero,
             LateralGrip * (sliding ? SlideGripFraction : 1f) * dt);
+        // A slide trades speed for rotation. Sideways momentum must not make
+        // its total horizontal speed rise while the button is held.
+        float horizontalLimit = sliding
+            ? Mathf.Min(MaximumHorizontalSpeed, horizontalSpeed)
+            : MaximumHorizontalSpeed;
         Vector3 horizontalVelocity = Vector3.ClampMagnitude(
-            nextForward * nextSpeed + lateralVelocity, MaximumHorizontalSpeed);
+            nextForward * nextSpeed + lateralVelocity, horizontalLimit);
         body.linearVelocity = horizontalVelocity + Vector3.up * velocity.y;
         // Add downforce without changing projectile gravity or other scene physics.
         body.AddForce(Vector3.down * AdditionalGravity, ForceMode.Acceleration);
