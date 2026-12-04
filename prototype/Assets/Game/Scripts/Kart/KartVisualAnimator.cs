@@ -107,7 +107,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
             1f - Mathf.Exp(-dt * 5f));
         float slideWeight = motor.IsSliding ? visualSpeedRatio : 0f;
         bool racing = progress != null && progress.Director != null &&
-            progress.Director.State == RaceState.Racing;
+            progress.Director.RaceMotionActive;
         bool finished = progress != null && progress.Finished;
         float clock = Time.time;
         bool rankedPlayerFinish = finished && progress.IsPlayer &&

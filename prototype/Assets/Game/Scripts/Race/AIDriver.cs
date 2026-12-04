@@ -10,6 +10,7 @@ public sealed class AIDriver : MonoBehaviour
     public Transform[] Waypoints;
     public float PreferredSpeed = 19.47f;
     public float WaypointReachDistance = 7f;
+    public bool ResultsOnly;
 
     private Rigidbody body;
     private float stuckTime;
@@ -29,13 +30,15 @@ public sealed class AIDriver : MonoBehaviour
     private void FixedUpdate()
     {
         if (Motor == null || Waypoints == null || Waypoints.Length < 3) return;
-        if (Director != null && !Director.RaceActive)
+        if (ResultsOnly && (Director == null || Director.State != RaceState.Results))
+            return;
+        if (Director != null && !Director.RaceMotionActive)
         {
             Motor.SetCommand(0f, 0f, 0f, false);
             return;
         }
 
-        HandleItems();
+        if (Director == null || Director.RaceActive) HandleItems();
 
         int nearest = FindNearestWaypoint();
         if (nearest < 0) return;
@@ -52,7 +55,8 @@ public sealed class AIDriver : MonoBehaviour
         Vector3 offset = target.position - transform.position;
         // Pull into an available item lane when the box is just ahead. The
         // normal route remains authoritative after pickup or a missed box.
-        if (Items != null && Items.FlashRemaining <= 0f &&
+        if ((Director == null || Director.RaceActive) &&
+            Items != null && Items.FlashRemaining <= 0f &&
             !Items.HasItem && targetItemBox != null &&
             targetItemBox.isActiveAndEnabled &&
             targetItemBox.GetComponent<Collider>().enabled)
@@ -99,7 +103,8 @@ public sealed class AIDriver : MonoBehaviour
 
         float throttle = horizontalSpeed < targetSpeed ? 1f : 0f;
         float brake = horizontalSpeed > targetSpeed + 2f ? 0.45f : 0f;
-        bool boosting = Boost != null && turn < 12f && horizontalSpeed > 7f &&
+        bool boosting = (Director == null || Director.RaceActive) &&
+                        Boost != null && turn < 12f && horizontalSpeed > 7f &&
                         Boost.TrySpend(Time.fixedDeltaTime);
         Motor.SetCommand(steer, throttle, brake, boosting);
 

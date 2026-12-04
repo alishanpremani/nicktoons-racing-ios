@@ -293,3 +293,11 @@ Normal lateral grip increases from 18 to 52 m/s² so the kart's travel direction
 **Next phone check:** take a tight turn at normal and boosted speed without JUMP/SLIDE, then repeat while holding it. The normal turn should track the kart's nose promptly; the deliberate slide should remain wider. Watch for excessive spin or AI steering changes.
 
 **App Store counterpart note:** these generic handling values can be re-tuned for the original counterpart vehicles and course widths.
+
+## Moving finish-screen background
+
+When the player finishes, the result place and time still freeze and the win/lose panel stays on screen. The player kart switches to an automatic route follower, while AI karts continue following the course, so the track keeps moving behind the result screen. No kart can score more laps or use items after the result is recorded. Recovery remains active in case a post-finish kart leaves the road; the player camera keeps following. The same behavior works in solo time trial.
+
+**Next phone check:** finish a race in a podium and non-podium position, and confirm the player and AI karts keep driving behind the stable result panel. Leave the panel up for a full extra circuit and check that place/time stay unchanged and no kart becomes stuck or falls without recovering. Check Home, Restart, and Cup continuation still work.
+
+**App Store counterpart note:** continued race motion behind a fixed results panel is reusable presentation behavior for an original racing game.

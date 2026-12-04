@@ -359,6 +359,13 @@ public static class PlayableRaceBootstrap
                 input.BoostReserve = boost;
                 input.ItemHolder = heldItem;
                 input.RaceDirector = director;
+                AIDriver finishCruise = kart.AddComponent<AIDriver>();
+                finishCruise.Motor = motor;
+                finishCruise.Director = director;
+                finishCruise.Boost = boost;
+                finishCruise.Waypoints = waypoints;
+                finishCruise.PreferredSpeed = 20f;
+                finishCruise.ResultsOnly = true;
                 playerKart = motor;
                 playerBoost = boost;
                 playerProgress = progress;

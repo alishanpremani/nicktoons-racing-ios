@@ -24,7 +24,7 @@ public sealed class KartRespawn : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (Director == null || !Director.RaceActive || Waypoints == null ||
+        if (Director == null || !Director.RaceMotionActive || Waypoints == null ||
             Waypoints.Length < 3) return;
 
         if (!FindClosestRoutePoint(out Vector3 center, out Vector3 forward,

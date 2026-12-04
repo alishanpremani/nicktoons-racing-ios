@@ -178,6 +178,9 @@ public sealed class MobileKartInput : MonoBehaviour
 
     private void FixedUpdate()
     {
+        // Post-finish route following owns the motor while the results panel
+        // is up. Do not overwrite its commands with a stop command.
+        if (RaceDirector != null && RaceDirector.State == RaceState.Results) return;
         if (RaceDirector != null && !RaceDirector.RaceActive)
         {
             Motor.SetCommand(0f, 0f, 0f, false);

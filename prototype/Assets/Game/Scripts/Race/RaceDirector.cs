@@ -33,6 +33,9 @@ public sealed class RaceDirector : MonoBehaviour
     public float BestLapSeconds { get; private set; }
     public int PlayerFinishPlace { get; private set; }
     public bool RaceActive => State == RaceState.Racing;
+    // Results freeze scoring and controls, while the karts keep circulating.
+    public bool RaceMotionActive => State == RaceState.Racing ||
+        State == RaceState.Results;
     public int ActiveRacerCount => Mode == RaceMode.TimeTrial ? 1 : Racers == null ? 0 : Racers.Length;
     public int CupRaceNumber => CupProgression.RaceIndex + 1;
 
