@@ -24,7 +24,8 @@ public sealed class ItemHolder : MonoBehaviour
     public HeldItemKind HeldItem { get; private set; }
     public bool HasItem => HeldItem != HeldItemKind.None;
     public bool CanFireBackward => HeldItem == HeldItemKind.Coconut ||
-        HeldItem == HeldItemKind.Bubble || HeldItem == HeldItemKind.Powder ||
+        HeldItem == HeldItemKind.Bubble || HeldItem == HeldItemKind.Crouton ||
+        HeldItem == HeldItemKind.Powder ||
         HeldItem == HeldItemKind.Trashcan || HeldItem == HeldItemKind.GrittyLitter ||
         HeldItem == HeldItemKind.Goooze;
     public HeldItemKind LastUsedItemKind { get; private set; }
@@ -169,9 +170,10 @@ public sealed class ItemHolder : MonoBehaviour
         HeldItemKind stolen = HeldItemKind.None;
         bool stoleItem = item == HeldItemKind.TotemMagic && TrySteal(out stolen);
         HeldItem = HeldItemKind.None;
-        // Only the two straight projectiles can use the optional rear aim.
+        // Moving projectiles use rear aim when the dedicated button is pressed.
         bool aimBackward = fireBackward &&
-            (item == HeldItemKind.Coconut || item == HeldItemKind.Bubble);
+            (item == HeldItemKind.Coconut || item == HeldItemKind.Bubble ||
+             item == HeldItemKind.Crouton);
         LastUsedItemKind = item;
         LastUsedItemTime = Time.time;
         LastUsedItemBackward = aimBackward;
@@ -201,7 +203,7 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (item == HeldItemKind.Crouton)
         {
-            ArcCroutonProjectile.Spawn(this);
+            ArcCroutonProjectile.Spawn(this, aimBackward);
             return;
         }
         if (item == HeldItemKind.Trashcan || item == HeldItemKind.GrittyLitter ||
@@ -245,12 +247,12 @@ public sealed class ItemHolder : MonoBehaviour
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.useGravity = false;
         projectile.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
-        // Do not inherit forward kart velocity on a rear shot: at boost speed
-        // it could make the projectile appear to launch forward instead.
-        body.linearVelocity = direction * 25f +
-            (!aimBackward && Motor != null ? GetComponent<Rigidbody>().linearVelocity : Vector3.zero);
+        // Use the same world speed in either direction. Inheriting kart speed
+        // would make a forward shot too fast and a rear shot appear to go forward.
+        body.linearVelocity = direction * Motor.ProjectileSpeedMetersPerSecond;
         CoconutProjectile coconut = projectile.AddComponent<CoconutProjectile>();
         coconut.Owner = this;
+        coconut.Speed = Motor.ProjectileSpeedMetersPerSecond;
         Collider projectileCollider = projectile.GetComponent<Collider>();
         foreach (Collider ownerCollider in GetComponentsInChildren<Collider>())
             Physics.IgnoreCollision(projectileCollider, ownerCollider);

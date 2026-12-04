@@ -5,7 +5,7 @@ public sealed class CoconutProjectile : MonoBehaviour
     public ItemHolder Owner;
     public float HitDuration = 1.2f;
     public float Lifetime = 5f;
-    public float Speed = 28f;
+    public float Speed;
 
     private Rigidbody body;
     private Vector3 travelDirection;

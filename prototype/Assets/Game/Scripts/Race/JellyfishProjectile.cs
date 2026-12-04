@@ -5,10 +5,10 @@ using UnityEngine;
 public sealed class JellyfishProjectile : MonoBehaviour
 {
     public ItemHolder Owner;
-    public float Speed = 23f;
+    public float Speed;
     public float Lifetime = 4f;
     public float ShockSeconds = 1f;
-    public float TurnDegreesPerSecond = 155f;
+    public float TurnDegreesPerSecond = 240f;
     public float TargetRange = 38f;
 
     private Rigidbody body;
@@ -47,6 +47,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
             RigidbodyConstraints.FreezeRotation;
         JellyfishProjectile projectile = jellyfish.AddComponent<JellyfishProjectile>();
         projectile.Owner = owner;
+        projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
         body.linearVelocity = owner.transform.forward * projectile.Speed;
         Collider collider = jellyfish.GetComponent<Collider>();
         foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())

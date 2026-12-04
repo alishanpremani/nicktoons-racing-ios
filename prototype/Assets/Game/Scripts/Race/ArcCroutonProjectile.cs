@@ -14,19 +14,27 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
     private Material material;
     private bool landed;
 
-    public static ArcCroutonProjectile Spawn(ItemHolder owner)
+    public static ArcCroutonProjectile Spawn(ItemHolder owner,
+        bool fireBackward = false)
     {
         if (owner == null) return null;
+        Vector3 direction = fireBackward ? -owner.transform.forward : owner.transform.forward;
+        direction.y = 0f;
+        direction.Normalize();
         GameObject art = GameObject.CreatePrimitive(PrimitiveType.Cube);
         art.name = "Crouton Launcher Projectile";
         art.transform.localScale = Vector3.one * 0.65f;
         Destroy(art.GetComponent<Collider>());
         ArcCroutonProjectile projectile = art.AddComponent<ArcCroutonProjectile>();
         projectile.Owner = owner;
-        projectile.origin = owner.transform.position + owner.transform.forward * 1.8f;
-        projectile.landing = owner.transform.position + owner.transform.forward * 17f;
+        projectile.origin = owner.transform.position + direction * 1.8f;
+        projectile.landing = owner.transform.position + direction * 17f;
         projectile.origin.y += 0.4f;
         projectile.landing.y += 0.3f;
+        Vector3 horizontalFlight = projectile.landing - projectile.origin;
+        horizontalFlight.y = 0f;
+        projectile.FlightSeconds = horizontalFlight.magnitude /
+            owner.Motor.ProjectileSpeedMetersPerSecond;
         projectile.transform.position = projectile.origin;
         projectile.bornAt = Time.time;
         projectile.material = new Material(Shader.Find("Standard"));

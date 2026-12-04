@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 public sealed class BubbleProjectile : MonoBehaviour
 {
     public ItemHolder Owner;
-    public float Speed = 22f;
+    public float Speed;
     public float Lifetime = 3.5f;
     public float TrapSeconds = 1.4f;
 
@@ -34,6 +34,7 @@ public sealed class BubbleProjectile : MonoBehaviour
             RigidbodyConstraints.FreezeRotation;
         BubbleProjectile projectile = bubble.AddComponent<BubbleProjectile>();
         projectile.Owner = owner;
+        projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
         body.linearVelocity = direction * projectile.Speed;
         Collider collider = bubble.GetComponent<Collider>();
         foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())

@@ -277,3 +277,11 @@ All player and AI karts now remember a safe point near the route center. Falling
 **Next phone check:** steer off an open beach/roadside, fall toward the water, and confirm recovery to the road with the camera and spiral together. Repeat with an AI kart if possible. Confirm the jump/slide tire sound is quieter and loops smoothly, and check normal ramps do not cause unwanted recovery.
 
 **App Store counterpart note:** the recovery logic, generic arrival effect, and synthesized tire audio can be used in an original racer; tune recovery boundaries to its own courses.
+
+## Moving item speed
+
+Coconut, bubble, jellyfish, and crouton projectiles now read the firing kart's maximum horizontal speed when launched and travel horizontally 5 mph faster. At the current 75 mph kart cap, that is 80 mph (35.7632 m/s). Forward and backward coconut launches use that speed directly, without adding the kart's velocity. The crouton's arcing flight time is calculated from its travel distance so its horizontal speed follows the same setting; FIRE BACK can now throw it behind the kart, and AI racers can use that rear throw. Jellyfish turn rate increases to keep roughly the same turning radius at the higher speed. Placed and instant-effect items are unchanged.
+
+**Next phone check:** fire the four moving items at a boosted kart, including backward bubble, coconut, and crouton. Check that each travels ahead of a 75 mph kart, that the jellyfish still homes into turns, and that the crouton impact remains visible at its shorter flight time.
+
+**App Store counterpart note:** the shared speed offset is generic racing balance; tune it with the original counterpart weapons and vehicle cap.

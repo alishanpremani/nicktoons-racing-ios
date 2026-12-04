@@ -164,6 +164,8 @@ public sealed class AIDriver : MonoBehaviour
         {
             if (heldSeconds > 0.5f && HasRivalAhead(28f, 0.4f))
                 Items.UseHeldItem();
+            else if (heldSeconds > 1.5f && HasRivalBehind(24f, -0.4f))
+                Items.UseHeldItem(true);
         }
         else if (Items.HeldItem == HeldItemKind.Trashcan ||
                  Items.HeldItem == HeldItemKind.GrittyLitter ||

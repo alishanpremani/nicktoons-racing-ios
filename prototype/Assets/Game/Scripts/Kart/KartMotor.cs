@@ -40,6 +40,8 @@ public sealed class KartMotor : MonoBehaviour
 
     public float SpeedMetersPerSecond => body == null ? 0f :
         new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
+    // Moving weapons stay 5 mph faster than this kart's boosted speed ceiling.
+    public float ProjectileSpeedMetersPerSecond => MaximumHorizontalSpeed + 2.2352f;
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
         Vector3.Dot(body.linearVelocity, transform.forward);
     public bool IsStunned => stunRemaining > 0f;
