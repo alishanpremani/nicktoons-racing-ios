@@ -285,3 +285,11 @@ Coconut, bubble, jellyfish, and crouton projectiles now read the firing kart's m
 **Next phone check:** fire the four moving items at a boosted kart, including backward bubble, coconut, and crouton. Check that each travels ahead of a 75 mph kart, that the jellyfish still homes into turns, and that the crouton impact remains visible at its shorter flight time.
 
 **App Store counterpart note:** the shared speed offset is generic racing balance; tune it with the original counterpart weapons and vehicle cap.
+
+## Steering grip adjustment
+
+Normal lateral grip increases from 18 to 52 m/s² so the kart's travel direction follows steering at the current boosted speed instead of sliding wide. Steering rate at speed increases from 65 to 75 degrees per second for sharper control. Holding JUMP/SLIDE still deliberately lowers grip, now to 35% of the new normal value (18.2 m/s²), keeping a visible, controllable drift. Acceleration, gravity, and the 75 mph speed ceiling are unchanged.
+
+**Next phone check:** take a tight turn at normal and boosted speed without JUMP/SLIDE, then repeat while holding it. The normal turn should track the kart's nose promptly; the deliberate slide should remain wider. Watch for excessive spin or AI steering changes.
+
+**App Store counterpart note:** these generic handling values can be re-tuned for the original counterpart vehicles and course widths.

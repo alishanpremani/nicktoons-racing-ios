@@ -12,15 +12,15 @@ public sealed class KartMotor : MonoBehaviour
     [Min(0.1f)] public float BrakeDeceleration = 14f;
     [Min(0f)] public float ReverseSpeed = 6f;
     [Min(0f)] public float CoastDeceleration = 4f;
-    [Min(0f)] public float LateralGrip = 18f;
+    [Min(0f)] public float LateralGrip = 52f;
     [Min(1f)] public float TurnRateAtRest = 115f;
-    [Min(1f)] public float TurnRateAtSpeed = 65f;
+    [Min(1f)] public float TurnRateAtSpeed = 75f;
     [Min(1f)] public float BoostSpeedMultiplier = 1.35f;
     [Header("Jump and slide")]
     [Min(0.1f)] public float JumpDurationSeconds = 0.35f;
     [Min(0f)] public float JumpCooldownSeconds = 0.25f;
     [Min(0f)] public float JumpVisualHeightMeters = 0.42f;
-    [Range(0f, 1f)] public float SlideGripFraction = 0.55f;
+    [Range(0f, 1f)] public float SlideGripFraction = 0.35f;
     [Min(1f)] public float SlideTurnMultiplier = 1.22f;
     [Min(0f)] public float SlideMinimumSpeed = 3f;
 

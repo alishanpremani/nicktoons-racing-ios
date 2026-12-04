@@ -334,6 +334,9 @@ public static class PlayableRaceBootstrap
             motor.MaximumHorizontalSpeed = 33.528f;
             motor.Acceleration = 26f;
             motor.AdditionalGravity = 4.905f;
+            motor.LateralGrip = 52f;
+            motor.TurnRateAtSpeed = 75f;
+            motor.SlideGripFraction = 0.35f;
             KartRespawn recovery = kart.AddComponent<KartRespawn>();
             recovery.Director = director;
             recovery.Waypoints = waypoints;
