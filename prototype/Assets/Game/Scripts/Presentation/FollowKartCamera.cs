@@ -20,7 +20,11 @@ public sealed class FollowKartCamera : MonoBehaviour
         Vector3 desiredPosition = Target.position - Target.forward * FollowDistance +
             Vector3.up * Height;
         bool changedView = LookBehind != previousLookBehind;
-        if (Time.frameCount < 3) transform.position = desiredPosition;
+        // A recovery teleports the kart back to the road; follow immediately
+        // so the camera does not linger over the ocean after respawn.
+        if (Time.frameCount < 3 ||
+            Vector3.Distance(transform.position, desiredPosition) > 18f)
+            transform.position = desiredPosition;
         else transform.position = Vector3.Lerp(transform.position, desiredPosition,
             1f - Mathf.Exp(-PositionSharpness * Time.deltaTime));
         Quaternion desiredRotation = Quaternion.LookRotation(

@@ -80,7 +80,7 @@ public sealed class RaceAudio : MonoBehaviour
         if (paused) return;
         drift.volume = Mathf.MoveTowards(drift.volume,
             Director.State == RaceState.Racing && Motor != null && Motor.IsSliding
-                ? 0.20f : 0f, Time.deltaTime * 1.8f);
+                ? 0.10f : 0f, Time.deltaTime * 0.65f);
 
         if (Director.State == RaceState.Countdown)
         {
@@ -160,22 +160,25 @@ public sealed class RaceAudio : MonoBehaviour
 
     private static AudioClip MakeDriftNoise()
     {
-        // Original synthesized tire scrub, looped while JUMP/SLIDE is held
-        // through a turn. Deterministic noise avoids a runtime generator.
-        const int count = SampleRate / 3;
+        // A soft tire brush with a low squeal. The old short, bright-noise loop
+        // sounded raspy; this longer filtered loop sits beneath the music.
+        const int count = SampleRate;
         float[] samples = new float[count];
         float filtered = 0f;
+        uint noiseState = 0x6C8E9CF5u;
         for (int i = 0; i < count; i++)
         {
             float t = i / (float)SampleRate;
-            float hash = Mathf.Sin(i * 12.9898f + 78.233f) * 43758.5453f;
-            float noise = (hash - Mathf.Floor(hash)) * 2f - 1f;
-            filtered = filtered * 0.72f + noise * 0.28f;
-            float loopFade = Mathf.Min(1f, i / 200f, (count - i) / 200f);
-            samples[i] = (filtered * 0.55f +
-                Mathf.Sin(2f * Mathf.PI * 165f * t) * 0.18f) * loopFade;
+            noiseState = noiseState * 1664525u + 1013904223u;
+            float noise = ((noiseState >> 8) / 16777216f) * 2f - 1f;
+            filtered = filtered * 0.85f + noise * 0.15f;
+            float brush = filtered * (0.48f + 0.09f *
+                Mathf.Sin(2f * Mathf.PI * 3f * t));
+            float squeal = Mathf.Sin(2f * Mathf.PI * 290f * t) * 0.07f;
+            float loopFade = Mathf.Min(1f, i / 300f, (count - i) / 300f);
+            samples[i] = (brush + squeal) * loopFade;
         }
-        AudioClip clip = AudioClip.Create("Original Drift Tire Scrub", count,
+        AudioClip clip = AudioClip.Create("Soft Kart Tire Scrub", count,
             1, SampleRate, false);
         clip.SetData(samples, 0);
         return clip;

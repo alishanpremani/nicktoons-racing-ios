@@ -269,3 +269,11 @@ Unity's project gravity is still 9.81 m/s² downward. Each kart now adds 4.905 m
 **Next phone check:** compare jump airtime and landing against the prior build; hold manual boost over a strong pad with a shield to check the HUD does not exceed about 121 km/h. Check that ordinary launch and corner recovery still feel responsive at the unchanged 26 m/s² acceleration.
 
 **App Store counterpart note:** the 1.5× kart gravity and 75 mph ceiling are generic handling values. Re-tune them against the original counterpart tracks and kart designs before release.
+
+## Off-track recovery and slide audio
+
+All player and AI karts now remember a safe point near the route center. Falling below the road triggers prompt recovery; going well beyond the open roadside for 0.7 seconds does the same. Recovery stops the kart, places it above the last safe road point facing forward, briefly delays movement, and plays a short cyan and gold spiral with sparks and a light pulse. The camera snaps to the recovered player instead of lingering at the fall location. Lap and checkpoint progress remain unchanged. The slide sound has been replaced by a longer, softer tire brush and its volume is halved.
+
+**Next phone check:** steer off an open beach/roadside, fall toward the water, and confirm recovery to the road with the camera and spiral together. Repeat with an AI kart if possible. Confirm the jump/slide tire sound is quieter and loops smoothly, and check normal ramps do not cause unwanted recovery.
+
+**App Store counterpart note:** the recovery logic, generic arrival effect, and synthesized tire audio can be used in an original racer; tune recovery boundaries to its own courses.
