@@ -261,3 +261,11 @@ The first ramp build increased the motor acceleration number from 8 to 12 m/s²,
 **Next phone check:** compare the launch from standstill and recovery after a bend or hit with the prior build. Check that the kart accelerates strongly on flat road, still brakes and reverses deliberately, and does not snag or lose excessive speed on ramp approaches.
 
 **App Store counterpart note:** the motor/contact separation is reusable in an original racing game. Tune acceleration and road grip against that game's own tracks and vehicles.
+
+## Kart gravity and speed cap
+
+Unity's project gravity is still 9.81 m/s² downward. Each kart now adds 4.905 m/s² of downward acceleration during physics updates, for an effective 14.715 m/s² (1.5 times the previous value). This is a handling choice for quicker landings; projectiles and other objects retain the project gravity. Base kart top speed remains 22.47 m/s (about 50.3 mph). The previous 1.35× manual boost, 1.3× strong pad, and 1.18× shield speed effects could stack to about 104 mph. A new horizontal speed ceiling of 33.528 m/s (75 mph, about 121 km/h) applies after all boosts and during slides. Vertical jump velocity is preserved, and the HUD speedometer now measures horizontal driving speed.
+
+**Next phone check:** compare jump airtime and landing against the prior build; hold manual boost over a strong pad with a shield to check the HUD does not exceed about 121 km/h. Check that ordinary launch and corner recovery still feel responsive at the unchanged 26 m/s² acceleration.
+
+**App Store counterpart note:** the 1.5× kart gravity and 75 mph ceiling are generic handling values. Re-tune them against the original counterpart tracks and kart designs before release.

@@ -331,7 +331,9 @@ public static class PlayableRaceBootstrap
 
             KartMotor motor = kart.AddComponent<KartMotor>();
             motor.TopSpeed = 22.47f;
+            motor.MaximumHorizontalSpeed = 33.528f;
             motor.Acceleration = 26f;
+            motor.AdditionalGravity = 4.905f;
             BoostReserve boost = kart.AddComponent<BoostReserve>();
             // Scene files serialize component values. Set this explicitly so
             // rebuilding every track clears the old 0.12/sec reserve leak.

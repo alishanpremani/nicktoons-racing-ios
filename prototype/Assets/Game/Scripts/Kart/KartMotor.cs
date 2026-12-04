@@ -6,7 +6,9 @@ public sealed class KartMotor : MonoBehaviour
 {
     [Header("Tuning")]
     [Min(1f)] public float TopSpeed = 22.47f;
+    [Min(1f)] public float MaximumHorizontalSpeed = 33.528f; // 75 mph
     [Min(0.1f)] public float Acceleration = 26f;
+    [Min(0f)] public float AdditionalGravity = 4.905f; // 1.5x Unity's 9.81 m/s² gravity
     [Min(0.1f)] public float BrakeDeceleration = 14f;
     [Min(0f)] public float ReverseSpeed = 6f;
     [Min(0f)] public float CoastDeceleration = 4f;
@@ -36,7 +38,8 @@ public sealed class KartMotor : MonoBehaviour
     private float jumpElapsed = -1f;
     private float jumpCooldown;
 
-    public float SpeedMetersPerSecond => body == null ? 0f : body.linearVelocity.magnitude;
+    public float SpeedMetersPerSecond => body == null ? 0f :
+        new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
         Vector3.Dot(body.linearVelocity, transform.forward);
     public bool IsStunned => stunRemaining > 0f;
@@ -179,6 +182,7 @@ public sealed class KartMotor : MonoBehaviour
             changeRate = CoastDeceleration;
         }
 
+        targetSpeed = Mathf.Clamp(targetSpeed, -MaximumHorizontalSpeed, MaximumHorizontalSpeed);
         float nextSpeed = Mathf.MoveTowards(forwardSpeed, targetSpeed, changeRate * dt);
         Vector3 nextForward = nextRotation * Vector3.forward;
         // Keep a portion of momentum along the previous heading when turning.
@@ -188,8 +192,11 @@ public sealed class KartMotor : MonoBehaviour
             Vector3.Dot(velocity, nextForward) - Vector3.up * velocity.y;
         lateralVelocity = Vector3.MoveTowards(lateralVelocity, Vector3.zero,
             LateralGrip * (sliding ? SlideGripFraction : 1f) * dt);
-        body.linearVelocity = nextForward * nextSpeed + lateralVelocity +
-            Vector3.up * velocity.y;
+        Vector3 horizontalVelocity = Vector3.ClampMagnitude(
+            nextForward * nextSpeed + lateralVelocity, MaximumHorizontalSpeed);
+        body.linearVelocity = horizontalVelocity + Vector3.up * velocity.y;
+        // Add downforce without changing projectile gravity or other scene physics.
+        body.AddForce(Vector3.down * AdditionalGravity, ForceMode.Acceleration);
     }
 
     private void OnDestroy()
