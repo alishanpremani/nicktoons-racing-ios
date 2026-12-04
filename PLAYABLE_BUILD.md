@@ -253,3 +253,11 @@ Every course is 20% wider, has two raised launch lips and two shallow bumps, and
 **Next phone check:** test BRAKE versus the new reverse arrow, FIRE BACK and LOOK BACK positions, and an instant rear-view flip with no camera translation. Fire Camera Flash from an AI opponent and verify one second of complete black followed by a two-second fade; check that items stay held during recovery. Drive both ramps and a sharp bend on each course, watch for airtime, missed checkpoints, AI corner cutting, road seams, and falls through the road. Compare drift smoke/noise and recovery after a slide.
 
 **App Store counterpart note:** physics, control separation, status lockout, blackout timing, and drift feedback can support an original racer. Redesign the licensed track identities and landmarks, item fiction, UI styling, and course geometry for a public game.
+
+## Acceleration correction after enabling ramp gravity
+
+The first ramp build increased the motor acceleration number from 8 to 12 m/s², but enabling gravity also introduced default kart/road contact friction. That friction opposed the script-driven motor and made launch feel sluggish. The kart collider now uses a zero-friction contact material while the motor continues to provide its own lateral grip and braking. Base acceleration is raised to 26 m/s² for player and AI karts; all regenerated scenes serialize that value. Top speed remains 22.47 m/s, and gravity/vertical momentum remain enabled for ramp airtime.
+
+**Next phone check:** compare the launch from standstill and recovery after a bend or hit with the prior build. Check that the kart accelerates strongly on flat road, still brakes and reverses deliberately, and does not snag or lose excessive speed on ramp approaches.
+
+**App Store counterpart note:** the motor/contact separation is reusable in an original racing game. Tune acceleration and road grip against that game's own tracks and vehicles.

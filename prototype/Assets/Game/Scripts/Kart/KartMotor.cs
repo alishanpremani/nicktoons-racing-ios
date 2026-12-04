@@ -6,7 +6,7 @@ public sealed class KartMotor : MonoBehaviour
 {
     [Header("Tuning")]
     [Min(1f)] public float TopSpeed = 22.47f;
-    [Min(0.1f)] public float Acceleration = 12f;
+    [Min(0.1f)] public float Acceleration = 26f;
     [Min(0.1f)] public float BrakeDeceleration = 14f;
     [Min(0f)] public float ReverseSpeed = 6f;
     [Min(0f)] public float CoastDeceleration = 4f;
@@ -23,6 +23,7 @@ public sealed class KartMotor : MonoBehaviour
     [Min(0f)] public float SlideMinimumSpeed = 3f;
 
     private Rigidbody body;
+    private PhysicsMaterial roadContactMaterial;
     private float steerCommand;
     private float throttleCommand;
     private float brakeCommand;
@@ -86,6 +87,20 @@ public sealed class KartMotor : MonoBehaviour
         body.useGravity = true;
         body.constraints &= ~RigidbodyConstraints.FreezePositionY;
         body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        // Gravity made the default road/kart friction cancel much of the
+        // scripted drive acceleration. The motor already supplies grip, so
+        // contact friction should not act as an extra brake on flat roads or
+        // ramp approaches.
+        Collider kartCollider = GetComponent<Collider>();
+        if (kartCollider != null)
+        {
+            roadContactMaterial = new PhysicsMaterial("Kart Road Contact");
+            roadContactMaterial.dynamicFriction = 0f;
+            roadContactMaterial.staticFriction = 0f;
+            roadContactMaterial.frictionCombine = PhysicsMaterialCombine.Minimum;
+            roadContactMaterial.bounciness = 0f;
+            kartCollider.material = roadContactMaterial;
+        }
     }
 
     /// <summary>Call every physics tick. Steer is -1..1; throttle and brake are 0..1.</summary>
@@ -175,5 +190,10 @@ public sealed class KartMotor : MonoBehaviour
             LateralGrip * (sliding ? SlideGripFraction : 1f) * dt);
         body.linearVelocity = nextForward * nextSpeed + lateralVelocity +
             Vector3.up * velocity.y;
+    }
+
+    private void OnDestroy()
+    {
+        if (roadContactMaterial != null) Destroy(roadContactMaterial);
     }
 }
