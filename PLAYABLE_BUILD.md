@@ -241,3 +241,15 @@ The shield now appears as four smooth glowing bands rather than many separated c
 **Next phone check:** collect blue and red boost pickups at speed and watch the absorption direction and respawn timing; collect a gift box and confirm it returns around three seconds later. Activate a shield and check its appearance, motion, expiry cue, and legibility around the driver and kart.
 
 **App Store counterpart note:** absorption timing, reusable pickup art motion, and shield lifecycle animation can carry over with original pickup symbols, shield design, and item identities.
+
+## Ramps, drift, flash, and revised controls
+
+This pass moves FIRE BACK above the left/right steering arrows, adds a separate reverse arrow beneath them, moves LOOK BACK to the right, and leaves the right face button as BRAKE only. BRAKE now slows toward a stop without reversing; the lower arrow deliberately engages reverse. LOOK BACK flips the camera rotation instantly from the same chase position, so it no longer crosses around the kart.
+
+Affected racers cannot use held items during an item stun, active item status, powder slow, or flash blindness. Camera Flash now fully blacks out the player's screen for one second and fades vision back over the next two seconds. Flashed AI ignores item-lane guidance and wanders with reduced speed, then regains route guidance over the same two-second fade.
+
+Every course is 20% wider, has two raised launch lips and two shallow bumps, and exposes open roadside sections with spaced physical berms instead of uninterrupted collision walls. Kart bodies now use gravity and preserve vertical velocity so the ramp lips can produce real airtime; checkpoint triggers are taller for airborne crossings. The available PS1 footage confirms some tighter turns but does not establish exact overhead coordinates, so the new sharper bend points are **provisional course shaping**, not verified replicas. The player and AI top speed increase by about 10 mph, acceleration is faster, and AI lookahead shortens on tight bends. Holding JUMP/SLIDE while steering produces more chassis lean, tire smoke, and an original synthesized tire-scrub loop.
+
+**Next phone check:** test BRAKE versus the new reverse arrow, FIRE BACK and LOOK BACK positions, and an instant rear-view flip with no camera translation. Fire Camera Flash from an AI opponent and verify one second of complete black followed by a two-second fade; check that items stay held during recovery. Drive both ramps and a sharp bend on each course, watch for airtime, missed checkpoints, AI corner cutting, road seams, and falls through the road. Compare drift smoke/noise and recovery after a slide.
+
+**App Store counterpart note:** physics, control separation, status lockout, blackout timing, and drift feedback can support an original racer. Redesign the licensed track identities and landmarks, item fiction, UI styling, and course geometry for a public game.

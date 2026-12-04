@@ -44,6 +44,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform[] finishSparkles;
     private Transform[] sadDrops;
     private Transform[] hazardParticles;
+    private Transform[] driftPuffs;
     private Material boostMaterial;
     private Material boostCoreMaterial;
     private Material boostSparkMaterial;
@@ -52,6 +53,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Material finishGoldMaterial;
     private Material sadBlueMaterial;
     private Material hazardMaterial;
+    private Material driftMaterial;
     private float finishStartedAt = -1f;
     private int recordedFinishPlace;
 
@@ -185,6 +187,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
         landingCompression *= Mathf.Exp(-dt * 11f);
         float boostLift = visualBoost * 0.065f;
         UpdateEffects(visualBoost, itemAge, lastItem, clock);
+        UpdateDriftEffects(racing && motor.IsSliding, clock);
         UpdateHazardEffects(hazard, hazardWeight, clock);
         UpdateFinishEffects(podium, disappointed, finishAge);
         float hitShake = hitWeight * Mathf.Sin(hitAge * 41f) * 8f;
@@ -212,7 +215,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
             vibrationVertical * vibrationStrength * 0.55f +
             (hazard == HeldItemKind.Trashcan ? 4.5f * hazardWeight : 0f),
             0f, -visualSteer * visualSpeedRatio * (3.5f + slideWeight * 7f) + hitShake +
-            vibrationLateral * vibrationStrength * 0.65f + hazardRoll);
+            vibrationLateral * vibrationStrength * 0.65f + hazardRoll +
+            (motor.IsSliding ? -visualSteer * 3.5f : 0f));
 
         if (driver == null) return;
         bool firedBackward = itemHolder != null && itemHolder.LastUsedItemBackward;
@@ -354,6 +358,11 @@ public sealed class KartVisualAnimator : MonoBehaviour
             hazardMaterial = new Material(Shader.Find("Standard"));
             hazardMaterial.EnableKeyword("_EMISSION");
         }
+        if (driftMaterial == null)
+        {
+            driftMaterial = new Material(Shader.Find("Standard"));
+            driftMaterial.color = new Color(0.78f, 0.86f, 0.88f, 0.72f);
+        }
         // The reference has bright, tapering exhaust plumes rather than blue
         // exhaust balls. Keep the geometry small and shared across all parts.
         boostFlames = new Transform[4];
@@ -392,6 +401,10 @@ public sealed class KartVisualAnimator : MonoBehaviour
         for (int i = 0; i < hazardParticles.Length; i++)
             hazardParticles[i] = Effect(PrimitiveType.Cube,
                 "Placed Hazard Hit Particle", Vector3.zero, hazardMaterial);
+        driftPuffs = new Transform[4];
+        for (int i = 0; i < driftPuffs.Length; i++)
+            driftPuffs[i] = Effect(PrimitiveType.Sphere, "Drift Tire Smoke",
+                Vector3.zero, driftMaterial);
         HideEffects();
     }
 
@@ -667,6 +680,26 @@ public sealed class KartVisualAnimator : MonoBehaviour
         }
     }
 
+    private void UpdateDriftEffects(bool sliding, float clock)
+    {
+        if (driftPuffs == null) return;
+        for (int i = 0; i < driftPuffs.Length; i++)
+        {
+            Transform puff = driftPuffs[i];
+            if (puff == null) continue;
+            puff.gameObject.SetActive(sliding);
+            if (!sliding) continue;
+            float cycle = Mathf.Repeat(clock * 3.4f + i * 0.27f, 1f);
+            float side = i < 2 ? -1f : 1f;
+            puff.localPosition = new Vector3(
+                side * (0.66f + cycle * 0.22f),
+                -0.26f + cycle * 0.32f,
+                -0.85f - cycle * 1.25f);
+            float size = (0.13f + cycle * 0.24f) * (1f - cycle * 0.78f);
+            puff.localScale = Vector3.one * size;
+        }
+    }
+
     private static bool IsRearHazard(HeldItemKind item) =>
         item == HeldItemKind.Powder || item == HeldItemKind.Trashcan ||
         item == HeldItemKind.GrittyLitter || item == HeldItemKind.Goooze;
@@ -687,6 +720,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
         if (finishGoldMaterial != null) Destroy(finishGoldMaterial);
         if (sadBlueMaterial != null) Destroy(sadBlueMaterial);
         if (hazardMaterial != null) Destroy(hazardMaterial);
+        if (driftMaterial != null) Destroy(driftMaterial);
     }
 
     private void HideEffects()
@@ -712,6 +746,9 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 if (part != null) part.gameObject.SetActive(false);
         if (hazardParticles != null)
             foreach (Transform part in hazardParticles)
+                if (part != null) part.gameObject.SetActive(false);
+        if (driftPuffs != null)
+            foreach (Transform part in driftPuffs)
                 if (part != null) part.gameObject.SetActive(false);
     }
 

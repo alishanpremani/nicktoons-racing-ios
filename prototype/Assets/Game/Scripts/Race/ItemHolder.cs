@@ -137,6 +137,12 @@ public sealed class ItemHolder : MonoBehaviour
     private bool CanUseItem()
     {
         if (Time.timeScale <= 0f || !isActiveAndEnabled) return false;
+        // A racer cannot counterfire during the impact/recovery animation or
+        // while an item status is still affecting their kart.
+        if ((Motor != null && (Motor.IsStunned ||
+            Time.time - Motor.LastHitTime < 0.7f)) ||
+            StatusRemaining > 0f || SlowRemaining > 0f || FlashRemaining > 0f)
+            return false;
         RacerProgress racer = GetComponent<RacerProgress>();
         return racer == null || racer.Director == null || racer.Director.RaceActive;
     }
@@ -366,7 +372,7 @@ public sealed class ItemHolder : MonoBehaviour
             ItemHolder victim = racer.GetComponent<ItemHolder>();
             if (victim == null) continue;
             bool hit = kind == HeldItemKind.CameraFlash ?
-                victim.TryApplyFlash(1.25f) :
+                victim.TryApplyFlash(3f) :
                 victim.TryApplyStatus(HeldItemKind.Stumpy, 1.5f);
             RecordWeaponImpact(hit);
             if (!hit) CoconutHitEffect.Spawn(victim.transform, false);

@@ -5,8 +5,8 @@ using UnityEngine;
 public sealed class KartMotor : MonoBehaviour
 {
     [Header("Tuning")]
-    [Min(1f)] public float TopSpeed = 18f;
-    [Min(0.1f)] public float Acceleration = 8f;
+    [Min(1f)] public float TopSpeed = 22.47f;
+    [Min(0.1f)] public float Acceleration = 12f;
     [Min(0.1f)] public float BrakeDeceleration = 14f;
     [Min(0f)] public float ReverseSpeed = 6f;
     [Min(0f)] public float CoastDeceleration = 4f;
@@ -26,6 +26,7 @@ public sealed class KartMotor : MonoBehaviour
     private float steerCommand;
     private float throttleCommand;
     private float brakeCommand;
+    private bool reverseCommand;
     private bool boostCommand;
     private float stunRemaining;
     private float trackBoostUntil;
@@ -80,20 +81,22 @@ public sealed class KartMotor : MonoBehaviour
         body.mass = 180f;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        // The first course is flat. Holding the vertical axis prevents cube-kart
-        // collisions from launching racers into the air while driving is tuned.
-        body.useGravity = false;
-        body.constraints |= RigidbodyConstraints.FreezePositionY |
-            RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        // Course ramps use real vertical momentum; keep only the pitch/roll
+        // constraints so the arcade steering stays readable in the air.
+        body.useGravity = true;
+        body.constraints &= ~RigidbodyConstraints.FreezePositionY;
+        body.constraints |= RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
     }
 
     /// <summary>Call every physics tick. Steer is -1..1; throttle and brake are 0..1.</summary>
-    public void SetCommand(float steer, float throttle, float brake, bool boost)
+    public void SetCommand(float steer, float throttle, float brake, bool boost,
+        bool reverse = false)
     {
         steerCommand = Mathf.Clamp(steer, -1f, 1f);
         throttleCommand = Mathf.Clamp01(throttle);
         brakeCommand = Mathf.Clamp01(brake);
         boostCommand = boost;
+        reverseCommand = reverse;
     }
 
     public void SetJumpHeld(bool held)
@@ -145,7 +148,7 @@ public sealed class KartMotor : MonoBehaviour
         }
         else if (brakeCommand > 0.01f)
         {
-            targetSpeed = -ReverseSpeed * brakeCommand;
+            targetSpeed = reverseCommand ? -ReverseSpeed * brakeCommand : 0f;
             changeRate = BrakeDeceleration;
         }
         else if (throttleCommand > 0.01f)
@@ -170,6 +173,7 @@ public sealed class KartMotor : MonoBehaviour
             Vector3.Dot(velocity, nextForward) - Vector3.up * velocity.y;
         lateralVelocity = Vector3.MoveTowards(lateralVelocity, Vector3.zero,
             LateralGrip * (sliding ? SlideGripFraction : 1f) * dt);
-        body.linearVelocity = nextForward * nextSpeed + lateralVelocity;
+        body.linearVelocity = nextForward * nextSpeed + lateralVelocity +
+            Vector3.up * velocity.y;
     }
 }

@@ -17,7 +17,7 @@ public static class PlayableRaceBootstrap
     private const string GeneratedFolder = "Assets/Game/Generated";
     // The PS1 course has broad open sand and grass, not a narrow marked road.
     // Keep a generous driving corridor even where its collision edges are hidden.
-    private const float RoadHalfWidth = 10f;
+    private const float RoadHalfWidth = 12f;
     private const int RoadSegments = 256;
     private const int WaypointCount = 64;
     private const int GateCount = 12;
@@ -32,9 +32,9 @@ public static class PlayableRaceBootstrap
         new Vector3(53f, 0f, -34f),
         new Vector3(68f, 0f, -16f),
         new Vector3(68f, 0f, 7f),
-        new Vector3(47f, 0f, 20f),
-        new Vector3(24f, 0f, 28f),
-        new Vector3(13f, 0f, 34f),
+        new Vector3(45f, 0f, 18f),
+        new Vector3(32f, 0f, 37f),
+        new Vector3(10f, 0f, 28f),
         new Vector3(0f, 0f, 50f),
         new Vector3(-28f, 0f, 48f),
         new Vector3(-43f, 0f, 28f),
@@ -50,8 +50,8 @@ public static class PlayableRaceBootstrap
     {
         new Vector3(-9f, 0f, -48f), new Vector3(19f, 0f, -46f),
         new Vector3(49f, 0f, -39f), new Vector3(66f, 0f, -23f),
-        new Vector3(69f, 0f, -1f), new Vector3(60f, 0f, 16f),
-        new Vector3(52f, 0f, 32f), new Vector3(40f, 0f, 48f),
+        new Vector3(69f, 0f, -1f), new Vector3(44f, 0f, 10f),
+        new Vector3(65f, 0f, 31f), new Vector3(40f, 0f, 48f),
         new Vector3(20f, 0f, 60f), new Vector3(-1f, 0f, 52f),
         new Vector3(-26f, 0f, 40f), new Vector3(-46f, 0f, 47f),
         new Vector3(-66f, 0f, 28f), new Vector3(-66f, 0f, 2f),
@@ -63,8 +63,8 @@ public static class PlayableRaceBootstrap
     {
         new Vector3(-4f, 0f, -56f), new Vector3(24f, 0f, -57f),
         new Vector3(49f, 0f, -48f), new Vector3(67f, 0f, -29f),
-        new Vector3(70f, 0f, -4f), new Vector3(59f, 0f, 15f),
-        new Vector3(69f, 0f, 34f), new Vector3(51f, 0f, 53f),
+        new Vector3(70f, 0f, -4f), new Vector3(48f, 0f, 14f),
+        new Vector3(70f, 0f, 37f), new Vector3(51f, 0f, 53f),
         new Vector3(24f, 0f, 55f), new Vector3(7f, 0f, 42f),
         new Vector3(-14f, 0f, 51f), new Vector3(-39f, 0f, 48f),
         new Vector3(-62f, 0f, 33f), new Vector3(-69f, 0f, 5f),
@@ -74,8 +74,8 @@ public static class PlayableRaceBootstrap
     {
         new Vector3(0f, 0f, -53f), new Vector3(28f, 0f, -57f),
         new Vector3(54f, 0f, -43f), new Vector3(67f, 0f, -19f),
-        new Vector3(60f, 0f, 5f), new Vector3(42f, 0f, 18f),
-        new Vector3(51f, 0f, 41f), new Vector3(30f, 0f, 60f),
+        new Vector3(50f, 0f, 0f), new Vector3(37f, 0f, 18f),
+        new Vector3(58f, 0f, 44f), new Vector3(30f, 0f, 60f),
         new Vector3(4f, 0f, 64f), new Vector3(-22f, 0f, 54f),
         new Vector3(-44f, 0f, 55f), new Vector3(-67f, 0f, 39f),
         new Vector3(-72f, 0f, 12f), new Vector3(-60f, 0f, -12f),
@@ -279,12 +279,12 @@ public static class PlayableRaceBootstrap
             gate.transform.SetParent(gateRoot.transform);
             gate.transform.position = Center(angle) +
                 Normal(angle) * ((rightEdge - leftEdge) * 0.5f) +
-                Vector3.up * 1.5f;
+                Vector3.up * 3f;
             gate.transform.rotation = Quaternion.LookRotation(Tangent(angle));
             BoxCollider trigger = gate.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
             float gateWidth = leftEdge + rightEdge + 1f;
-            trigger.size = new Vector3(gateWidth, 3f, 2f);
+            trigger.size = new Vector3(gateWidth, 8f, 3f);
             gate.AddComponent<CheckpointGate>().Index = i;
             gates[i] = gate.transform;
         }
@@ -325,10 +325,13 @@ public static class PlayableRaceBootstrap
             Rigidbody body = kart.AddComponent<Rigidbody>();
             body.mass = 320f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.constraints = RigidbodyConstraints.FreezePositionY |
-                RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            body.useGravity = true;
+            body.constraints = RigidbodyConstraints.FreezeRotationX |
+                RigidbodyConstraints.FreezeRotationZ;
 
             KartMotor motor = kart.AddComponent<KartMotor>();
+            motor.TopSpeed = 22.47f;
+            motor.Acceleration = 12f;
             BoostReserve boost = kart.AddComponent<BoostReserve>();
             // Scene files serialize component values. Set this explicitly so
             // rebuilding every track clears the old 0.12/sec reserve leak.
@@ -358,7 +361,7 @@ public static class PlayableRaceBootstrap
                 ai.Director = director;
                 ai.Boost = boost;
                 ai.Waypoints = waypoints;
-                ai.PreferredSpeed = 15f + (i % 3) * 0.6f;
+                ai.PreferredSpeed = 19.47f + (i % 3) * 0.6f;
             }
         }
         // The race still has six physical karts. Additional roster entries are
@@ -680,10 +683,33 @@ public static class PlayableRaceBootstrap
                     wall.transform.localScale = new Vector3(0.9f, 0.56f,
                         Vector3.Distance(first, second) + 0.3f);
                 }
-                // The original has open sandy and grassy aprons. Keep the
-                // physical edge at visible hazards and move hidden boundaries
-                // out into the cliff or far across the open fairground.
-                renderer.enabled = visibleSeaEdge;
+                // Open grassy/sandy sections have spaced, physical scenery
+                // instead of a continuous invisible wall. Cliff and tunnel
+                // segments retain their guard edges.
+                bool openLandscape = (route >= 0.07f && route < 0.19f) ||
+                    (route >= 0.57f && route < 0.75f);
+                if (buildingTrack == TrackKind.Bikini)
+                    openLandscape = (route >= 0.03f && route < 0.12f) ||
+                        (route >= 0.58f && route < 0.73f);
+                if (openLandscape)
+                {
+                    renderer.enabled = false;
+                    wall.GetComponent<Collider>().enabled = false;
+                    if (i % 3 == 0)
+                    {
+                        GameObject berm = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        berm.name = "Natural Roadside Berm";
+                        berm.transform.SetParent(walls.transform);
+                        berm.transform.position = Center(angle) +
+                            Normal(angle) * side * (RoadHalfWidth + 2.2f) +
+                            Vector3.up * 0.45f;
+                        berm.transform.localScale = new Vector3(3.6f,
+                            1.55f + (i % 2) * 0.35f, 4.4f);
+                        berm.GetComponent<MeshRenderer>().sharedMaterial =
+                            bikiniEdge ? bikiniSandCurb : grassRoad;
+                    }
+                }
+                else renderer.enabled = visibleSeaEdge;
             }
         }
     }
@@ -2212,6 +2238,37 @@ public static class PlayableRaceBootstrap
     }
 
     private static float Angle(int index, int count) => -Mathf.PI / 2f + index * Mathf.PI * 2f / count;
+
+    private static float RoadElevation(float route)
+    {
+        // Two launch lips and two shallow bumps per course. The short descent
+        // after each lip lets a gravity-driven kart leave the road briefly.
+        float offset = buildingTrack switch
+        {
+            TrackKind.Dam => 0.025f,
+            TrackKind.Rancid => 0.05f,
+            TrackKind.Bikini => 0.075f,
+            _ => 0f
+        };
+        return RampProfile(route, 0.20f + offset, 1.7f) +
+            RampProfile(route, 0.58f + offset, 1.45f) +
+            BumpProfile(route, 0.36f + offset) +
+            BumpProfile(route, 0.78f + offset);
+    }
+
+    private static float RampProfile(float route, float start, float height)
+    {
+        float rise = Mathf.Clamp01((route - start) / 0.018f);
+        float descent = 1f - Mathf.Clamp01((route - start - 0.018f) / 0.007f);
+        return Mathf.Min(rise, descent) * height;
+    }
+
+    private static float BumpProfile(float route, float start)
+    {
+        float t = (route - start) / 0.024f;
+        return t > 0f && t < 1f ? Mathf.Sin(t * Mathf.PI) * 0.42f : 0f;
+    }
+
     private static Vector3 Center(float angle)
     {
         float route = Mathf.Repeat((angle + Mathf.PI / 2f) / (Mathf.PI * 2f), 1f);
@@ -2226,7 +2283,7 @@ public static class PlayableRaceBootstrap
         Vector3 point = 1.65f * 0.5f * ((2f * p1) + (-p0 + p2) * t +
             (2f * p0 - 5f * p1 + 4f * p2 - p3) * t * t +
             (-p0 + 3f * p1 - 3f * p2 + p3) * t * t * t);
-        return new Vector3(point.x, point.y, -point.z);
+        return new Vector3(point.x, point.y + RoadElevation(route), -point.z);
     }
 
     private static Vector3 Tangent(float angle) =>

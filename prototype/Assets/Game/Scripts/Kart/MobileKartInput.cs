@@ -15,6 +15,7 @@ public sealed class MobileKartInput : MonoBehaviour
     private float brake;
     private bool boostHeld;
     private bool jumpHeld;
+    private bool reverseHeld;
     private bool rearFireWasHeld;
     private bool leftHeld;
     private bool rightHeld;
@@ -51,20 +52,22 @@ public sealed class MobileKartInput : MonoBehaviour
             CameraRig = Camera.main.GetComponent<FollowKartCamera>();
         Rect left = LeftRect();
         Rect right = RightRect();
-        // This direct rear attack sits beneath the paired steering arrows.
+        // Rear fire is above steering; reverse is below the arrows.
         Rect rearFireButton = RearFireRect();
+        Rect reverseButton = ReverseRect();
         Rect brakeButton = BrakeRect();
         Rect jumpButton = JumpRect();
         Rect itemButton = FireRect();
         Rect boostButton = BoostRect();
-        // LOOK BACK sits above steering, clear of the road apex and top HUD.
+        // LOOK BACK sits above the face buttons on the right.
         Rect lookButton = LookRect();
 
         // Steering reads current touches directly. IMGUI's mouse-style repeat
         // control can remain held after fingers swap during multi-touch play.
         bool leftDown = Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow);
         bool rightDown = Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow);
-        bool brakeDown = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+        bool brakeDown = Input.GetKey(KeyCode.S);
+        bool reverseDown = Input.GetKey(KeyCode.DownArrow);
         bool boostDown = Input.GetKey(KeyCode.Space);
         bool jumpDown = Input.GetKey(KeyCode.LeftShift) ||
             Input.GetKey(KeyCode.RightShift) ||
@@ -89,6 +92,7 @@ public sealed class MobileKartInput : MonoBehaviour
             leftDown |= left.Contains(point);
             rightDown |= right.Contains(point);
             brakeDown |= brakeButton.Contains(point);
+            reverseDown |= reverseButton.Contains(point);
             boostDown |= boostButton.Contains(point);
             jumpDown |= jumpButton.Contains(point);
             itemDown |= itemButton.Contains(point);
@@ -104,6 +108,7 @@ public sealed class MobileKartInput : MonoBehaviour
             leftDown |= left.Contains(point);
             rightDown |= right.Contains(point);
             brakeDown |= brakeButton.Contains(point);
+            reverseDown |= reverseButton.Contains(point);
             boostDown |= boostButton.Contains(point);
             jumpDown |= jumpButton.Contains(point);
             itemDown |= itemButton.Contains(point);
@@ -129,8 +134,9 @@ public sealed class MobileKartInput : MonoBehaviour
         leftHeld = leftDown;
         rightHeld = rightDown;
         itemHeld = itemDown;
-        brake = RaceAllowsDrive && brakeDown ? 1f : 0f;
-        throttle = RaceAllowsDrive && !brakeDown ? 1f : 0f;
+        reverseHeld = RaceAllowsDrive && reverseDown;
+        brake = RaceAllowsDrive && (brakeDown || reverseDown) ? 1f : 0f;
+        throttle = RaceAllowsDrive && !brakeDown && !reverseDown ? 1f : 0f;
         boostHeld = boostDown;
         jumpHeld = jumpDown && RaceAllowsDrive && Time.timeScale > 0f;
         Motor.SetJumpHeld(jumpHeld);
@@ -159,6 +165,7 @@ public sealed class MobileKartInput : MonoBehaviour
         rightHeld = false;
         itemHeld = false;
         jumpHeld = false;
+        reverseHeld = false;
         if (Motor != null) Motor.SetJumpHeld(false);
         if (CameraRig != null) CameraRig.LookBehind = false;
     }
@@ -179,7 +186,8 @@ public sealed class MobileKartInput : MonoBehaviour
         }
         bool boosting = brake < 0.5f && boostHeld && BoostReserve != null &&
             BoostReserve.TrySpend(Time.fixedDeltaTime);
-        Motor.SetCommand(steer, brake > 0f ? 0f : 1f, brake, boosting);
+        Motor.SetCommand(steer, brake > 0f ? 0f : 1f, brake, boosting,
+            reverseHeld);
     }
 
     private void OnGUI()
@@ -192,6 +200,7 @@ public sealed class MobileKartInput : MonoBehaviour
         // Passive drawing keeps iOS touch polling authoritative during multi-touch.
         DrawTextControl(LeftRect(), "◀", leftHeld);
         DrawTextControl(RightRect(), "▶", rightHeld);
+        DrawTextControl(ReverseRect(), "▼ REVERSE", reverseHeld);
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.025f));
         DrawTextControl(LookRect(), "LOOK BACK", LookBehindHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
@@ -202,7 +211,7 @@ public sealed class MobileKartInput : MonoBehaviour
         DrawFaceControl(JumpRect(), "JUMP\nSLIDE", jumpHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
             DrawFaceControl(FireRect(), "FIRE", itemHeld);
-        DrawFaceControl(BrakeRect(), "BRAKE\nREVERSE", brake > 0f);
+        DrawFaceControl(BrakeRect(), "BRAKE", brake > 0f && !reverseHeld);
         DrawFaceControl(BoostRect(), "BOOST", boostHeld);
     }
 
@@ -316,8 +325,9 @@ public sealed class MobileKartInput : MonoBehaviour
 
     private static Rect LeftRect() => ControlRect(0.03f, 0.72f, 0.12f, 0.12f);
     private static Rect RightRect() => ControlRect(0.16f, 0.72f, 0.12f, 0.12f);
-    private static Rect LookRect() => ControlRect(0.03f, 0.60f, 0.25f, 0.09f);
-    private static Rect RearFireRect() => ControlRect(0.03f, 0.86f, 0.25f, 0.09f);
+    private static Rect LookRect() => ControlRect(0.70f, 0.41f, 0.18f, 0.08f);
+    private static Rect RearFireRect() => ControlRect(0.03f, 0.60f, 0.25f, 0.09f);
+    private static Rect ReverseRect() => ControlRect(0.03f, 0.86f, 0.25f, 0.09f);
     private static Rect JumpRect() => FaceRect(0.79f, 0.605f);
     private static Rect FireRect() => FaceRect(0.79f, 0.915f);
     private static Rect BrakeRect() => FaceRect(0.70f, 0.76f);

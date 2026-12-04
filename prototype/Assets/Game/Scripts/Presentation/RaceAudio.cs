@@ -12,6 +12,7 @@ public sealed class RaceAudio : MonoBehaviour
     private const int SampleRate = 22050;
     private AudioSource music;
     private AudioSource effects;
+    private AudioSource drift;
     private AudioClip musicClip;
     private AudioClip tickClip;
     private AudioClip goClip;
@@ -21,6 +22,7 @@ public sealed class RaceAudio : MonoBehaviour
     private AudioClip hitClip;
     private AudioClip blockedClip;
     private AudioClip finishClip;
+    private AudioClip driftClip;
     private RaceState previousState = RaceState.Menu;
     private int previousCount = -1;
     private int previousLaps;
@@ -43,6 +45,11 @@ public sealed class RaceAudio : MonoBehaviour
         effects.playOnAwake = false;
         effects.spatialBlend = 0f;
         effects.volume = 0.42f;
+        drift = gameObject.AddComponent<AudioSource>();
+        drift.playOnAwake = false;
+        drift.loop = true;
+        drift.spatialBlend = 0f;
+        drift.volume = 0f;
 
         musicClip = MakeMusic();
         tickClip = MakeTone("Countdown Tick", 660f, 0.13f, 0.50f);
@@ -53,6 +60,9 @@ public sealed class RaceAudio : MonoBehaviour
         hitClip = MakeTone("Weapon Hit", 180f, 0.30f, 0.68f);
         blockedClip = MakeTone("Shield Block", 930f, 0.26f, 0.56f);
         finishClip = MakeTone("Race Finish", 590f, 0.68f, 0.70f);
+        driftClip = MakeDriftNoise();
+        drift.clip = driftClip;
+        drift.Play();
         music.clip = musicClip;
         music.Play();
     }
@@ -63,11 +73,14 @@ public sealed class RaceAudio : MonoBehaviour
         bool paused = Time.timeScale < 0.01f;
         if (paused != wasPaused)
         {
-            if (paused) { music.Pause(); effects.Pause(); }
-            else { music.UnPause(); effects.UnPause(); }
+            if (paused) { music.Pause(); effects.Pause(); drift.Pause(); }
+            else { music.UnPause(); effects.UnPause(); drift.UnPause(); }
             wasPaused = paused;
         }
         if (paused) return;
+        drift.volume = Mathf.MoveTowards(drift.volume,
+            Director.State == RaceState.Racing && Motor != null && Motor.IsSliding
+                ? 0.20f : 0f, Time.deltaTime * 1.8f);
 
         if (Director.State == RaceState.Countdown)
         {
@@ -145,6 +158,29 @@ public sealed class RaceAudio : MonoBehaviour
         return clip;
     }
 
+    private static AudioClip MakeDriftNoise()
+    {
+        // Original synthesized tire scrub, looped while JUMP/SLIDE is held
+        // through a turn. Deterministic noise avoids a runtime generator.
+        const int count = SampleRate / 3;
+        float[] samples = new float[count];
+        float filtered = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)SampleRate;
+            float hash = Mathf.Sin(i * 12.9898f + 78.233f) * 43758.5453f;
+            float noise = (hash - Mathf.Floor(hash)) * 2f - 1f;
+            filtered = filtered * 0.72f + noise * 0.28f;
+            float loopFade = Mathf.Min(1f, i / 200f, (count - i) / 200f);
+            samples[i] = (filtered * 0.55f +
+                Mathf.Sin(2f * Mathf.PI * 165f * t) * 0.18f) * loopFade;
+        }
+        AudioClip clip = AudioClip.Create("Original Drift Tire Scrub", count,
+            1, SampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
     private static AudioClip MakeMusic()
     {
         // Four original two-second bars: a simple arcade motif with bass,
@@ -182,5 +218,6 @@ public sealed class RaceAudio : MonoBehaviour
         Destroy(musicClip); Destroy(tickClip); Destroy(goClip);
         Destroy(lapClip); Destroy(pickupClip); Destroy(itemClip);
         Destroy(hitClip); Destroy(blockedClip); Destroy(finishClip);
+        Destroy(driftClip);
     }
 }

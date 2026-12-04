@@ -107,17 +107,6 @@ public sealed class RaceHud : MonoBehaviour
         InitializeStyles();
         Rect safe = Screen.safeArea;
         float top = Screen.height - safe.yMax;
-        if (Director.State == RaceState.Racing && Item != null &&
-            Item.FlashRemaining > 0f)
-        {
-            // Reduced flash: briefly dim the road and keep controls visible.
-            Color beforeFlash = GUI.color;
-            GUI.color = new Color(0.12f, 0.14f, 0.28f,
-                Mathf.Min(0.34f, Item.FlashRemaining * 0.3f));
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height),
-                Texture2D.whiteTexture);
-            GUI.color = beforeFlash;
-        }
         float unit = Mathf.Max(16f, Screen.height * 0.045f);
         float hudUnit = Mathf.Max(18f, Screen.height * 0.027f);
         labelStyle.fontSize = Mathf.RoundToInt(hudUnit);
@@ -344,6 +333,21 @@ public sealed class RaceHud : MonoBehaviour
                 panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
             if (GUI.Button(menu, "HOME", buttonStyle))
                 Director.ReturnToMenu();
+        }
+        if (Director.State == RaceState.Racing && Item != null &&
+            Item.FlashRemaining > 0f)
+        {
+            // Complete blackout for one second; restore sight over the next
+            // two. GUI.depth keeps the effect above HUD and touch controls.
+            float opacity = Mathf.Clamp01(Item.FlashRemaining * 0.5f);
+            int oldDepth = GUI.depth;
+            Color oldColor = GUI.color;
+            GUI.depth = -1000;
+            GUI.color = new Color(0f, 0f, 0f, opacity);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height),
+                Texture2D.whiteTexture);
+            GUI.color = oldColor;
+            GUI.depth = oldDepth;
         }
     }
 

@@ -8,7 +8,7 @@ public sealed class AIDriver : MonoBehaviour
     public BoostReserve Boost;
     public ItemHolder Items;
     public Transform[] Waypoints;
-    public float PreferredSpeed = 15f;
+    public float PreferredSpeed = 19.47f;
     public float WaypointReachDistance = 7f;
 
     private Rigidbody body;
@@ -40,15 +40,20 @@ public sealed class AIDriver : MonoBehaviour
         int nearest = FindNearestWaypoint();
         if (nearest < 0) return;
 
-        // A point two markers ahead is much less likely to be missed after a
-        // collision than a single fixed marker, and makes smooth wide turns.
-        int targetIndex = (nearest + 2) % Waypoints.Length;
+        // Look one marker ahead through tighter bends so the faster AI does
+        // not cut across the widened road's inside edge.
+        int next = (nearest + 1) % Waypoints.Length;
+        int far = (nearest + 2) % Waypoints.Length;
+        float upcomingBend = Vector3.Angle(Waypoints[next].forward,
+            Waypoints[far].forward);
+        int targetIndex = upcomingBend > 19f ? next : far;
         Transform target = Waypoints[targetIndex];
         if (target == null) return;
         Vector3 offset = target.position - transform.position;
         // Pull into an available item lane when the box is just ahead. The
         // normal route remains authoritative after pickup or a missed box.
-        if (Items != null && !Items.HasItem && targetItemBox != null &&
+        if (Items != null && Items.FlashRemaining <= 0f &&
+            !Items.HasItem && targetItemBox != null &&
             targetItemBox.isActiveAndEnabled &&
             targetItemBox.GetComponent<Collider>().enabled)
         {
@@ -63,12 +68,23 @@ public sealed class AIDriver : MonoBehaviour
 
         float angle = Vector3.SignedAngle(transform.forward, offset.normalized, Vector3.up);
         float steer = Mathf.Clamp(angle / 35f, -1f, 1f);
+        // A flashed AI loses route guidance for one second, then regains it
+        // gradually over two. Wobble is deterministic and bounded.
+        float blind = Items == null ? 0f :
+            Mathf.Clamp01(Items.FlashRemaining * 0.5f);
+        if (blind > 0f)
+        {
+            float wander = Mathf.Sin(Time.time * 3.7f + GetInstanceID() * 0.1f) *
+                0.8f;
+            steer = Mathf.Lerp(steer, wander, blind);
+        }
         float turn = Mathf.Abs(angle);
         float cupPace = Director != null && Director.Mode == RaceMode.Cup ?
             (CupProgression.Difficulty == 0 ? 0.90f :
              CupProgression.Difficulty == 2 ? 1.10f : 1f) : 1f;
         float targetSpeed = PreferredSpeed * cupPace *
             Mathf.Lerp(1f, 0.58f, Mathf.InverseLerp(15f, 65f, turn));
+        targetSpeed *= Mathf.Lerp(1f, 0.72f, blind);
         float horizontalSpeed = body == null ? Motor.SpeedMetersPerSecond :
             new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
 
@@ -76,7 +92,8 @@ public sealed class AIDriver : MonoBehaviour
         {
             reverseTime -= Time.fixedDeltaTime;
             // Back out of contact instead of repeatedly teleporting upward.
-            Motor.SetCommand(-Mathf.Sign(angle == 0f ? 1f : angle), 0f, 1f, false);
+            Motor.SetCommand(-Mathf.Sign(angle == 0f ? 1f : angle), 0f, 1f, false,
+                true);
             return;
         }
 

@@ -15,15 +15,16 @@ public sealed class FollowKartCamera : MonoBehaviour
     {
         if (Target == null) return;
         Vector3 viewingDirection = LookBehind ? -Target.forward : Target.forward;
-        Vector3 desiredPosition = Target.position - viewingDirection * FollowDistance + Vector3.up * Height;
-        Vector3 lookAt = Target.position + viewingDirection * 6f + Vector3.up * 1.3f;
-        // A quick rear glance must not orbit through the kart or hide the road
-        // while the camera crosses from one side to the other.
+        // Keep the camera on the same side of the kart. LOOK BACK changes only
+        // its rotation, so there is no orbit or sideways translation.
+        Vector3 desiredPosition = Target.position - Target.forward * FollowDistance +
+            Vector3.up * Height;
         bool changedView = LookBehind != previousLookBehind;
-        if (Time.frameCount < 3 || changedView) transform.position = desiredPosition;
+        if (Time.frameCount < 3) transform.position = desiredPosition;
         else transform.position = Vector3.Lerp(transform.position, desiredPosition,
             1f - Mathf.Exp(-PositionSharpness * Time.deltaTime));
-        Quaternion desiredRotation = Quaternion.LookRotation(lookAt - transform.position, Vector3.up);
+        Quaternion desiredRotation = Quaternion.LookRotation(
+            viewingDirection * 12f + Vector3.down * (Height - 1.3f), Vector3.up);
         if (Time.frameCount < 3 || changedView) transform.rotation = desiredRotation;
         else transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation,
             1f - Mathf.Exp(-RotationSharpness * Time.deltaTime));
