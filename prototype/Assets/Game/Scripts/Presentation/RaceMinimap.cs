@@ -17,7 +17,7 @@ public sealed class RaceMinimap
     public static Rect PanelRect(Rect safe, float top)
     {
         return new Rect(safe.xMin + safe.width * 0.022f,
-            top + safe.height * 0.135f, safe.width * 0.155f,
+            top + safe.height * 0.205f, safe.width * 0.155f,
             safe.height * 0.255f);
     }
 

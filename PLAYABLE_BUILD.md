@@ -309,3 +309,13 @@ The former HUD reading of about 81 was **km/h**, matching the unchanged 22.47 m/
 **Next phone check:** reach about 50 mph without boost and up to 75 mph with stacked boosts. Enter a drift at either speed and check the displayed speed eases downward instead of climbing; release the button and confirm it accelerates again. Test with and without boost held.
 
 **App Store counterpart note:** the mph display and small drift speed tradeoff are generic racing choices; tune them to the original counterpart handling and interface.
+
+## Item reveal, difficulty speeds, and camera flash
+
+Weapon-box pickups now reserve their rank-weighted result, cycle through the item pictures for two seconds, and reveal the selected item only when the cycle ends. An item cannot be fired or stolen while it is shuffling. The held-item picture is roughly twice its prior size, the name remains beside it, and the minimap sits lower to leave room. In Cup races, the player normal and boosted speed caps are 5 mph above AI on Easy, equal on Medium, and 5 mph below AI on Hard; other race modes use equal speeds. AI straight-line targets now match their base speed setting, with corner slowdowns retained. The Cup selector labels the speed difference.
+
+Camera Flash now fully blacks out the world for 0.25 seconds, then fades to clear over three seconds. A short gold and white spark burst appears at the beginning. The controls, minimap, and HUD remain visible above the blackout. AI route blindness follows the same timing.
+
+**Next phone check:** collect a weapon box and watch the icon cycle for a full two seconds; press FIRE during the shuffle and confirm the final item stays reserved. Check icon and minimap spacing on iPhone. Compare Easy, Medium, and Hard straight-line speed caps with boost, and test that Camera Flash darkens only the course and karts while controls remain readable.
+
+**App Store counterpart note:** the item reveal timing, larger HUD layout, difficulty speed offsets, and world-only flash effect can be adapted to an original racer with new items, UI art, and track presentation.

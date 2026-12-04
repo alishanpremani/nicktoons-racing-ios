@@ -73,6 +73,7 @@ public sealed class RaceDirector : MonoBehaviour
         ElapsedRaceSeconds = 0f;
         PlayerFinishPlace = 0;
         CountdownRemaining = Mathf.Max(0f, CountdownSeconds);
+        ConfigurePlayerSpeed(mode);
         if (Racers != null)
         {
             foreach (RacerProgress racer in Racers)
@@ -86,6 +87,30 @@ public sealed class RaceDirector : MonoBehaviour
         foreach (ItemBox box in FindObjectsByType<ItemBox>(FindObjectsSortMode.None))
             box.gameObject.SetActive(mode != RaceMode.TimeTrial);
         State = RaceState.Countdown;
+    }
+
+    private void ConfigurePlayerSpeed(RaceMode mode)
+    {
+        if (Racers == null) return;
+        KartMotor player = null;
+        KartMotor opponent = null;
+        foreach (RacerProgress racer in Racers)
+        {
+            if (racer == null) continue;
+            KartMotor motor = racer.GetComponent<KartMotor>();
+            if (racer.IsPlayer) player = motor;
+            else if (opponent == null) opponent = motor;
+        }
+        if (player == null || opponent == null) return;
+        // Easy is five mph faster, Hard five mph slower; the AI baseline is
+        // unchanged. Non-cup races use Medium's equal-speed setting.
+        int step = mode == RaceMode.Cup
+            ? (CupProgression.Difficulty == 0 ? 1 :
+               CupProgression.Difficulty == 2 ? -1 : 0) : 0;
+        const float fiveMilesPerHour = 2.2352f;
+        player.TopSpeed = opponent.TopSpeed + step * fiveMilesPerHour;
+        player.MaximumHorizontalSpeed = opponent.MaximumHorizontalSpeed +
+            step * fiveMilesPerHour;
     }
 
     public void RestartCurrentRace()

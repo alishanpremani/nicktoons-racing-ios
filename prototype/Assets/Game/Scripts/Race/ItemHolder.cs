@@ -22,7 +22,9 @@ public sealed class ItemHolder : MonoBehaviour
 {
     public KartMotor Motor;
     public HeldItemKind HeldItem { get; private set; }
-    public bool HasItem => HeldItem != HeldItemKind.None;
+    public bool IsShuffling => pendingItem != HeldItemKind.None;
+    public HeldItemKind DisplayItem => IsShuffling ? previewItem : HeldItem;
+    public bool HasItem => HeldItem != HeldItemKind.None || IsShuffling;
     public bool CanFireBackward => HeldItem == HeldItemKind.Coconut ||
         HeldItem == HeldItemKind.Bubble || HeldItem == HeldItemKind.Crouton ||
         HeldItem == HeldItemKind.Powder ||
@@ -36,6 +38,7 @@ public sealed class ItemHolder : MonoBehaviour
     public float HitImmunitySeconds = 1f;
     public float ShieldDurationSeconds = 4f;
     public float ShieldTopSpeedMultiplier = 1.18f;
+    public float ItemShuffleSeconds = 2f;
     public float ShieldRemaining { get; private set; }
     public float SlowRemaining => Mathf.Max(0f, slowUntil - Time.time);
     public float FlashRemaining => Mathf.Max(0f, flashUntil - Time.time);
@@ -59,6 +62,13 @@ public sealed class ItemHolder : MonoBehaviour
     private float shieldActivatedAt;
     private GameObject statusVisual;
     private Material statusMaterial;
+    private HeldItemKind pendingItem;
+    private HeldItemKind previewItem;
+    private float shuffleStartedAt;
+    private float shuffleEndsAt;
+    private float nextPreviewAt;
+    private int previewIndex;
+    private const int ItemKindCount = (int)HeldItemKind.TimeMachine;
 
     private void Awake()
     {
@@ -67,6 +77,7 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void Update()
     {
+        UpdateItemShuffle();
         if (ShieldRemaining > 0f)
             ShieldRemaining = Mathf.Max(0f, ShieldRemaining - Time.deltaTime);
         if (Motor != null)
@@ -135,9 +146,43 @@ public sealed class ItemHolder : MonoBehaviour
         return true;
     }
 
+    /// <summary>Reserve a box item now, revealing it after a two-second roulette.</summary>
+    public bool BeginItemShuffle(HeldItemKind item)
+    {
+        if (HasItem || item == HeldItemKind.None) return false;
+        pendingItem = item;
+        shuffleStartedAt = Time.time;
+        shuffleEndsAt = shuffleStartedAt + Mathf.Max(0.01f, ItemShuffleSeconds);
+        previewIndex = Random.Range(0, ItemKindCount);
+        previewItem = (HeldItemKind)(previewIndex + 1);
+        nextPreviewAt = shuffleStartedAt + 0.07f;
+        return true;
+    }
+
+    private void UpdateItemShuffle()
+    {
+        if (!IsShuffling) return;
+        float now = Time.time;
+        if (now >= shuffleEndsAt)
+        {
+            HeldItem = pendingItem;
+            pendingItem = HeldItemKind.None;
+            previewItem = HeldItem;
+            return;
+        }
+        if (now < nextPreviewAt) return;
+        previewIndex = (previewIndex + 1) % ItemKindCount;
+        previewItem = (HeldItemKind)(previewIndex + 1);
+        float elapsedFraction = Mathf.Clamp01((now - shuffleStartedAt) /
+            Mathf.Max(0.01f, ItemShuffleSeconds));
+        nextPreviewAt = now + Mathf.Lerp(0.07f, 0.22f,
+            elapsedFraction * elapsedFraction);
+    }
+
     private bool CanUseItem()
     {
-        if (Time.timeScale <= 0f || !isActiveAndEnabled) return false;
+        if (IsShuffling || Time.timeScale <= 0f || !isActiveAndEnabled)
+            return false;
         // A racer cannot counterfire during the impact/recovery animation or
         // while an item status is still affecting their kart.
         if ((Motor != null && (Motor.IsStunned ||
@@ -374,7 +419,7 @@ public sealed class ItemHolder : MonoBehaviour
             ItemHolder victim = racer.GetComponent<ItemHolder>();
             if (victim == null) continue;
             bool hit = kind == HeldItemKind.CameraFlash ?
-                victim.TryApplyFlash(3f) :
+                victim.TryApplyFlash(3.25f) :
                 victim.TryApplyStatus(HeldItemKind.Stumpy, 1.5f);
             RecordWeaponImpact(hit);
             if (!hit) CoconutHitEffect.Spawn(victim.transform, false);
@@ -396,7 +441,8 @@ public sealed class ItemHolder : MonoBehaviour
             if (racer == null || racer.gameObject == gameObject ||
                 !racer.gameObject.activeInHierarchy) continue;
             ItemHolder candidate = racer.GetComponent<ItemHolder>();
-            if (candidate == null || !candidate.HasItem || candidate.ShieldRemaining > 0f) continue;
+            if (candidate == null || candidate.HeldItem == HeldItemKind.None ||
+                candidate.ShieldRemaining > 0f) continue;
             Vector3 offset = candidate.transform.position - transform.position;
             offset.y = 0f;
             if (offset.sqrMagnitude >= best) continue;

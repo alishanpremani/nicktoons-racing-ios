@@ -37,7 +37,7 @@ public sealed class ItemBox : MonoBehaviour
     {
         if (!available) return;
         ItemHolder holder = other.GetComponentInParent<ItemHolder>();
-        if (holder == null || !holder.TryCollect(
+        if (holder == null || holder.HasItem || !holder.BeginItemShuffle(
             Grant == HeldItemKind.None ? DrawItem(holder) : Grant)) return;
         StartCoroutine(PickupBurst());
         StartCoroutine(Respawn());

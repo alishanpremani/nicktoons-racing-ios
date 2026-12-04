@@ -378,7 +378,7 @@ public static class PlayableRaceBootstrap
                 ai.Director = director;
                 ai.Boost = boost;
                 ai.Waypoints = waypoints;
-                ai.PreferredSpeed = 19.47f + (i % 3) * 0.6f;
+                ai.PreferredSpeed = motor.TopSpeed;
             }
         }
         // The race still has six physical karts. Additional roster entries are

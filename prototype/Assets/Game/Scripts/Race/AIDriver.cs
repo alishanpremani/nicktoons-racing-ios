@@ -72,10 +72,10 @@ public sealed class AIDriver : MonoBehaviour
 
         float angle = Vector3.SignedAngle(transform.forward, offset.normalized, Vector3.up);
         float steer = Mathf.Clamp(angle / 35f, -1f, 1f);
-        // A flashed AI loses route guidance for one second, then regains it
-        // gradually over two. Wobble is deterministic and bounded.
+        // A flashed AI loses route guidance for 0.25 seconds, then regains
+        // it gradually over three. Wobble is deterministic and bounded.
         float blind = Items == null ? 0f :
-            Mathf.Clamp01(Items.FlashRemaining * 0.5f);
+            Mathf.Clamp01(Items.FlashRemaining / 3f);
         if (blind > 0f)
         {
             float wander = Mathf.Sin(Time.time * 3.7f + GetInstanceID() * 0.1f) *
@@ -83,10 +83,7 @@ public sealed class AIDriver : MonoBehaviour
             steer = Mathf.Lerp(steer, wander, blind);
         }
         float turn = Mathf.Abs(angle);
-        float cupPace = Director != null && Director.Mode == RaceMode.Cup ?
-            (CupProgression.Difficulty == 0 ? 0.90f :
-             CupProgression.Difficulty == 2 ? 1.10f : 1f) : 1f;
-        float targetSpeed = PreferredSpeed * cupPace *
+        float targetSpeed = PreferredSpeed *
             Mathf.Lerp(1f, 0.58f, Mathf.InverseLerp(15f, 65f, turn));
         targetSpeed *= Mathf.Lerp(1f, 0.72f, blind);
         float horizontalSpeed = body == null ? Motor.SpeedMetersPerSecond :
@@ -101,11 +98,15 @@ public sealed class AIDriver : MonoBehaviour
             return;
         }
 
-        float throttle = horizontalSpeed < targetSpeed ? 1f : 0f;
-        float brake = horizontalSpeed > targetSpeed + 2f ? 0.45f : 0f;
         bool boosting = (Director == null || Director.RaceActive) &&
                         Boost != null && turn < 12f && horizontalSpeed > 7f &&
+                        horizontalSpeed < targetSpeed * Motor.BoostSpeedMultiplier &&
                         Boost.TrySpend(Time.fixedDeltaTime);
+        if (boosting)
+            targetSpeed = Mathf.Min(Motor.MaximumHorizontalSpeed,
+                targetSpeed * Motor.BoostSpeedMultiplier);
+        float throttle = horizontalSpeed < targetSpeed ? 1f : 0f;
+        float brake = horizontalSpeed > targetSpeed + 2f ? 0.45f : 0f;
         Motor.SetCommand(steer, throttle, brake, boosting);
 
         if (horizontalSpeed < 0.75f && throttle > 0f) stuckTime += Time.fixedDeltaTime;

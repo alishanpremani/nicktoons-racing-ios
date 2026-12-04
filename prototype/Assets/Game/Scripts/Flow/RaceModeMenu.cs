@@ -126,8 +126,8 @@ public sealed class RaceModeMenu : MonoBehaviour
         GUI.Label(new Rect(rightX + rightWidth * 0.30f,
             bodyY + bodyHeight * 0.59f,
             rightWidth * 0.40f, bodyHeight * 0.12f),
-            cupInProgress ? CupProgression.DifficultyName :
-                cupDifficulty == 0 ? "EASY" : cupDifficulty == 1 ? "MEDIUM" : "HARD", detailStyle);
+            cupInProgress ? DifficultySpeedLabel(CupProgression.Difficulty) :
+                DifficultySpeedLabel(cupDifficulty), detailStyle);
         if (!cupInProgress && GUI.Button(new Rect(rightX + rightWidth * 0.70f,
             bodyY + bodyHeight * 0.59f,
             rightWidth * 0.30f, bodyHeight * 0.12f), "▶", buttonStyle))
@@ -157,6 +157,12 @@ public sealed class RaceModeMenu : MonoBehaviour
         GUI.Label(new Rect(panel.x + panel.width * 0.04f,
             panel.yMax - panel.height * 0.11f,
             panel.width * 0.92f, panel.height * 0.07f), records, detailStyle);
+    }
+
+    private static string DifficultySpeedLabel(int difficulty)
+    {
+        return difficulty == 0 ? "EASY  +5 MPH" :
+            difficulty == 2 ? "HARD  -5 MPH" : "MEDIUM  EVEN";
     }
 
     private void InitializeStyles()

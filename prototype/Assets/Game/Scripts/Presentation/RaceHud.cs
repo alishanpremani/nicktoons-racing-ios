@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class RaceHud : MonoBehaviour
@@ -30,8 +31,8 @@ public sealed class RaceHud : MonoBehaviour
     private float previousBestRace;
     private WrongWayDetector wrongWay;
     private readonly RaceMinimap minimap = new RaceMinimap();
-    private HeldItemKind cachedIconKind = HeldItemKind.None;
-    private Texture2D cachedItemIcon;
+    private readonly Dictionary<HeldItemKind, Texture2D> itemIcons =
+        new Dictionary<HeldItemKind, Texture2D>();
 
     private void OnDestroy()
     {
@@ -99,6 +100,9 @@ public sealed class RaceHud : MonoBehaviour
         wrongWay = gameObject.AddComponent<WrongWayDetector>();
         wrongWay.Director = Director;
         wrongWay.Player = Player;
+        CameraFlashOverlay flashOverlay = gameObject.AddComponent<CameraFlashOverlay>();
+        flashOverlay.Director = Director;
+        flashOverlay.Item = Item;
     }
 
     private void OnGUI()
@@ -151,7 +155,9 @@ public sealed class RaceHud : MonoBehaviour
                 : "ITEM: EMPTY";
             if (Item != null && Director.Mode != RaceMode.TimeTrial)
             {
-                if (Item.HasItem)
+                if (Item.IsShuffling)
+                    itemText = "SHUFFLING...";
+                else if (Item.HasItem)
                     itemText = "ITEM: " + Item.HeldItem.ToString().ToUpperInvariant();
                 else if (Item.ShieldRemaining > 0f)
                     itemText = "SHIELD " + Item.ShieldRemaining.ToString("0.0") + "s";
@@ -159,21 +165,24 @@ public sealed class RaceHud : MonoBehaviour
                     itemText = "POWDERED " + Item.SlowRemaining.ToString("0.0") + "s";
             }
             Rect itemRow = new Rect(safe.xMin + safe.width * 0.025f,
-                top + hudUnit * 1.56f, safe.width * 0.36f,
-                hudUnit * 2.20f);
-            if (Item != null && Item.HasItem && Director.Mode != RaceMode.TimeTrial)
+                top + hudUnit * 1.85f, safe.width * 0.36f,
+                hudUnit * 4.35f);
+            HeldItemKind displayItem = Item == null ? HeldItemKind.None :
+                Item.DisplayItem;
+            if (displayItem != HeldItemKind.None &&
+                Director.Mode != RaceMode.TimeTrial)
             {
-                // Resource textures are newly drawn prototype pictograms keyed by item enum.
-                // Cache the lookup because OnGUI runs for multiple GUI event types.
-                if (cachedIconKind != Item.HeldItem)
+                // The pickup preview changes rapidly during the two-second
+                // shuffle, so keep each loaded pictogram for later frames.
+                if (!itemIcons.TryGetValue(displayItem, out Texture2D iconTexture))
                 {
-                    cachedIconKind = Item.HeldItem;
-                    cachedItemIcon = Resources.Load<Texture2D>(
-                        "ItemIcons/" + cachedIconKind);
+                    iconTexture = Resources.Load<Texture2D>(
+                        "ItemIcons/" + displayItem);
+                    itemIcons.Add(displayItem, iconTexture);
                 }
-                if (cachedItemIcon != null)
+                if (iconTexture != null)
                 {
-                    float size = hudUnit * 2.05f;
+                    float size = hudUnit * 4.25f;
                     Rect icon = new Rect(itemRow.x, itemRow.center.y - size * 0.5f,
                         size, size);
                     Color beforeIcon = GUI.color;
@@ -181,7 +190,7 @@ public sealed class RaceHud : MonoBehaviour
                     GUI.DrawTexture(new Rect(icon.x - 2f, icon.y - 2f,
                         size + 4f, size + 4f), Texture2D.whiteTexture);
                     GUI.color = beforeIcon;
-                    GUI.DrawTexture(icon, cachedItemIcon, ScaleMode.ScaleToFit, true);
+                    GUI.DrawTexture(icon, iconTexture, ScaleMode.ScaleToFit, true);
                     float inset = size + hudUnit * 0.20f;
                     itemRow.x += inset;
                     itemRow.width -= inset;
@@ -197,7 +206,7 @@ public sealed class RaceHud : MonoBehaviour
                 float remaining = Item.FlashRemaining > 0f ?
                     Item.FlashRemaining : Item.StatusRemaining;
                 DrawRaceText(new Rect(safe.xMin + safe.width * 0.025f,
-                    top + hudUnit * 3.80f, safe.width * 0.33f,
+                    top + hudUnit * 6.25f, safe.width * 0.33f,
                     hudUnit * 0.60f),
                     status + " " + remaining.ToString("0.0") + "s",
                     hudUnit * 0.59f, TextAnchor.MiddleLeft, false);
@@ -333,21 +342,6 @@ public sealed class RaceHud : MonoBehaviour
                 panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
             if (GUI.Button(menu, "HOME", buttonStyle))
                 Director.ReturnToMenu();
-        }
-        if (Director.State == RaceState.Racing && Item != null &&
-            Item.FlashRemaining > 0f)
-        {
-            // Complete blackout for one second; restore sight over the next
-            // two. GUI.depth keeps the effect above HUD and touch controls.
-            float opacity = Mathf.Clamp01(Item.FlashRemaining * 0.5f);
-            int oldDepth = GUI.depth;
-            Color oldColor = GUI.color;
-            GUI.depth = -1000;
-            GUI.color = new Color(0f, 0f, 0f, opacity);
-            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height),
-                Texture2D.whiteTexture);
-            GUI.color = oldColor;
-            GUI.depth = oldDepth;
         }
     }
 
