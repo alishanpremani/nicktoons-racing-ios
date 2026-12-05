@@ -367,10 +367,11 @@ public sealed class RaceHud : MonoBehaviour
 
         float rowY = panel.y + unit * 1.85f;
         float rowHeight = unit * 0.62f;
-        for (int rank = 1; rank <= 6; rank++)
+        int standingsCount = Mathf.Min(Director.ActiveRacerCount, CupProgression.RacerSlots);
+        for (int rank = 1; rank <= standingsCount; rank++)
         {
             int slot = 0;
-            for (int candidate = 0; candidate < 6; candidate++)
+            for (int candidate = 0; candidate < standingsCount; candidate++)
                 if (CupProgression.OverallRank(candidate) == rank) { slot = candidate; break; }
             RacerVisualIdentity identity = Director.Racers != null &&
                 slot < Director.Racers.Length && Director.Racers[slot] != null

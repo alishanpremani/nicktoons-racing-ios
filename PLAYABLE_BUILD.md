@@ -331,3 +331,11 @@ The PS1 manual says Time Machine warps ahead of the racer directly in front but 
 **Next phone check:** collect a box and confirm its larger icon cycles for two seconds with no label. Check the minimap remains clear. From a saved Hard Cup, change the selector to Easy and start a new Cup; then resume an older Cup and confirm its saved difficulty remains. In first place, collect several boxes and confirm Time Machine is not drawn. If already holding Time Machine when taking the lead, confirm FIRE explains why it remains held.
 
 **App Store counterpart note:** the menu choice, roulette layout, and conditional item distribution can be retained as mechanics for original items. Rename and redesign all licensed item identities and art for a public game.
+
+## Eight-racer starting grid
+
+All four playable tracks now start eight karts in four rows of two. The two additional active racers use Arnold and Helga visuals, while the full character roster remains available for player selection. Race place, minimap, AI targeting, and Cup results use the active racer count. The Cup table now displays all eight racers. Existing Cup awards for places 1–6 remain 10, 7, 5, 3, 1, 0 points; places 7 and 8 receive zero, with their placements retained for tie breaking.
+
+**Next phone check:** start each track and verify the fourth grid row appears, eight racers show in place and results, and the minimap marks all eight. Finish a Cup race and confirm the standings display all eight names without clipping.
+
+**App Store counterpart note:** an eight-kart field, grid layout, and Cup standings are generic racing systems. Replace licensed character identities and course art for a public counterpart.

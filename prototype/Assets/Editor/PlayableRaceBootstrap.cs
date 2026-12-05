@@ -294,7 +294,8 @@ public static class PlayableRaceBootstrap
         {
             new Color(0.95f, 0.27f, 0.19f), new Color(0.2f, 0.55f, 1f),
             new Color(0.98f, 0.8f, 0.18f), new Color(0.58f, 0.34f, 0.89f),
-            new Color(0.15f, 0.78f, 0.48f), new Color(0.98f, 0.49f, 0.14f)
+            new Color(0.15f, 0.78f, 0.48f), new Color(0.98f, 0.49f, 0.14f),
+            new Color(0.94f, 0.42f, 0.64f), new Color(0.16f, 0.69f, 0.73f)
         };
         RacerProgress[] racers = new RacerProgress[kartColors.Length];
         RacerVisualIdentity[] selectableVisuals =
@@ -381,7 +382,7 @@ public static class PlayableRaceBootstrap
                 ai.PreferredSpeed = motor.TopSpeed;
             }
         }
-        // The race still has six physical karts. Additional roster entries are
+        // The race has eight physical karts. Additional roster entries are
         // inactive art donors that the selector can swap onto the player kart.
         GameObject artLibrary = new GameObject("Selectable Racer Art Library");
         for (int i = kartColors.Length; i < selectableVisuals.Length; i++)

@@ -4,11 +4,14 @@ using UnityEngine;
 public static class CupProgression
 {
     private const string Prefix = "nicktoons_private.cup1.";
+    public const int RacerSlots = 8;
     public static readonly string[] Scenes =
         { "PlayableRace", "DamPrix", "RancidRaceway", "BikiniBottomBlowout" };
     public static readonly string[] TrackNames =
         { "REPTAR RACEWAY", "DAM PRIX", "RANCID RACEWAY", "BIKINI BOTTOM BLOWOUT" };
-    private static readonly int[] Awards = { 10, 7, 5, 3, 1, 0 };
+    // Keep the established points for the first six places; the two new slots
+    // still participate in the standings and tie breakers.
+    private static readonly int[] Awards = { 10, 7, 5, 3, 1, 0, 0, 0 };
 
     public static bool Active => PlayerPrefs.GetInt(Prefix + "active", 0) == 1;
     public static int RaceIndex => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "race", 0), 0, Scenes.Length - 1);
@@ -42,7 +45,7 @@ public static class CupProgression
         PlayerPrefs.SetInt(Prefix + "recorded", -1);
         PlayerPrefs.SetInt(Prefix + "difficulty", Mathf.Clamp(difficulty, 0, 2));
         PlayerPrefs.SetInt(Prefix + "qualified", 0);
-        for (int slot = 0; slot < 6; slot++)
+        for (int slot = 0; slot < RacerSlots; slot++)
         {
             PlayerPrefs.SetInt(Prefix + "points." + slot, 0);
             PlayerPrefs.SetInt(Prefix + "place." + slot, 0);
@@ -87,7 +90,7 @@ public static class CupProgression
     public static int OverallRank(int slot)
     {
         int rank = 1;
-        for (int other = 0; other < 6; other++)
+        for (int other = 0; other < RacerSlots; other++)
         {
             if (other == slot) continue;
             if (Points(other) > Points(slot) ||
