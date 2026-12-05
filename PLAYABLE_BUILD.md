@@ -339,3 +339,11 @@ All four playable tracks now start eight karts in four rows of two. The two addi
 **Next phone check:** start each track and verify the fourth grid row appears, eight racers show in place and results, and the minimap marks all eight. Finish a Cup race and confirm the standings display all eight names without clipping.
 
 **App Store counterpart note:** an eight-kart field, grid layout, and Cup standings are generic racing systems. Replace licensed character identities and course art for a public counterpart.
+
+## Wider roads and four-box pickup rows
+
+The shared road half-width rises from 12 m to 14 m, widening all four drivable tracks from 24 m to 28 m. Road mesh, curbs, boundary placement, checkpoint width, start line, and recovery corridor all use that shared value. Every gift-box row now has four boxes at lateral offsets −9, −3, +3, and +9 m. The five row positions on each track are unchanged.
+
+**Next phone check:** drive through the widened bends on all four tracks, including the open edge sections and Bikini Bottom caves. Confirm all four boxes in each row are reachable, curbs align with the road, and no widened section cuts across a nearby bend.
+
+**App Store counterpart note:** road width and pickup spacing are generic track tuning values. Adapt them to the geometry and art of the original counterpart courses.

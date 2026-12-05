@@ -17,7 +17,7 @@ public static class PlayableRaceBootstrap
     private const string GeneratedFolder = "Assets/Game/Generated";
     // The PS1 course has broad open sand and grass, not a narrow marked road.
     // Keep a generous driving corridor even where its collision edges are hidden.
-    private const float RoadHalfWidth = 12f;
+    private const float RoadHalfWidth = 14f;
     private const int RoadSegments = 256;
     private const int WaypointCount = 64;
     private const int GateCount = 12;
@@ -415,14 +415,13 @@ public static class PlayableRaceBootstrap
             BuildBoostPickup(pickups.transform, Angle(375 + i * 25, 1000),
                 0f, false, blue, red, tokenCore, tokenSpark);
 
-        // The PS1 recording shows three boxes across the road near the coast
-        // and again near the fairground. Other rows are provisional playability
-        // placements; each package respawns independently.
+        // Four boxes across each widened road section give eight racers more
+        // routes into a pickup. Each package respawns independently.
         int[] rowPositions = { 75, 260, 570, 760, 930 };
         for (int row = 0; row < rowPositions.Length; row++)
         {
             float angle = Angle(rowPositions[row], 1000);
-            for (int column = -1; column <= 1; column++)
+            for (int column = 0; column < 4; column++)
                 BuildGiftBox(pickups.transform, row, column, angle,
                     giftGold, giftEdge, giftMark);
         }
@@ -551,7 +550,7 @@ public static class PlayableRaceBootstrap
         box.name = "Gift Row " + row.ToString("00") + " Lane " + column;
         box.transform.SetParent(parent);
         box.transform.position = Center(angle) + Normal(angle) *
-            (column * 4.2f) + Vector3.up * 1.1f;
+            ((column - 1.5f) * 6f) + Vector3.up * 1.1f;
         box.GetComponent<MeshRenderer>().enabled = false;
         BoxCollider trigger = box.GetComponent<BoxCollider>();
         trigger.size = new Vector3(1.25f, 1.25f, 1.25f);
