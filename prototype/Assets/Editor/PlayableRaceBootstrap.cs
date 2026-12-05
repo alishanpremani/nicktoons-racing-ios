@@ -168,8 +168,8 @@ public static class PlayableRaceBootstrap
         Material landmarkGreen = MaterialAsset("Landmark Green", new Color(0.17f, 0.68f, 0.28f));
         Material landmarkDark = MaterialAsset("Landmark Dark", new Color(0.12f, 0.36f, 0.24f));
         Material landmarkPink = MaterialAsset("Landmark Pink", new Color(0.98f, 0.37f, 0.66f));
-        Material blue = MaterialAsset("Blue Token", new Color(0.15f, 0.72f, 1f));
-        Material red = MaterialAsset("Red Token", new Color(1f, 0.21f, 0.22f));
+        Material boostYellow = MaterialAsset("Boost Token Sun Yellow", new Color(1f, 0.82f, 0.08f));
+        Material boostOrange = MaterialAsset("Boost Token Fire Orange", new Color(1f, 0.36f, 0.04f));
         Material giftGold = MaterialAsset("Gift Gold", new Color(1f, 0.74f, 0.08f));
         Material giftEdge = MaterialAsset("Gift Orange Edge", new Color(0.94f, 0.25f, 0.05f));
         Material giftMark = MaterialAsset("Gift Dark Mark", new Color(0.46f, 0.09f, 0.05f));
@@ -219,19 +219,19 @@ public static class PlayableRaceBootstrap
         {
             BuildDamRoadMarkings(stripe);
             BuildDamPrixScenery();
-            BuildBoostPads(teal, coral);
+            BuildBoostPads();
         }
         else if (rancid)
         {
             BuildDamRoadMarkings(stripe);
             BuildRancidScenery();
-            BuildBoostPads(teal, coral);
+            BuildBoostPads();
         }
         else if (bikini)
         {
             BuildDamRoadMarkings(stripe);
             BuildBikiniScenery();
-            BuildBoostPads(teal, coral);
+            BuildBoostPads();
         }
         else
         {
@@ -239,7 +239,7 @@ public static class PlayableRaceBootstrap
             BuildProvisionalLandmarks(landmarkGreen, landmarkDark, landmarkPink, stripe);
             BuildTrackDressing(coral, cream, teal, landmarkGreen, bark);
             BuildReferenceSections();
-            BuildBoostPads(teal, coral);
+            BuildBoostPads();
         }
         BuildDistantClouds(kind);
 
@@ -402,18 +402,34 @@ public static class PlayableRaceBootstrap
         selection.Karts = selectableVisuals;
 
         GameObject pickups = new GameObject("Pickups");
-        for (int i = 0; i < 24; i++)
+        // Small boost diamonds form clear single and double trails along the
+        // racing path. Full-charge orange diamonds sit alone between trails.
+        int[] trailStarts = { 120, 310, 620, 810 };
+        for (int trail = 0; trail < trailStarts.Length; trail++)
         {
-            float angle = Angle(i, 24) + 0.025f;
-            bool isRed = i == 7 || i == 18;
-            float lane = isRed ? 3.5f : (i % 2 == 0 ? -1.8f : 1.8f);
-            BuildBoostPickup(pickups.transform, angle, lane, isRed,
-                blue, red, tokenCore, tokenSpark);
+            bool doubleLine = trail % 2 == 1;
+            int length = doubleLine ? 3 : 4;
+            for (int step = 0; step < length; step++)
+            {
+                float angle = Angle(trailStarts[trail] + step * 14, 1000);
+                if (doubleLine)
+                {
+                    BuildBoostPickup(pickups.transform, angle, -3f, false,
+                        boostYellow, boostOrange, tokenCore, tokenSpark);
+                    BuildBoostPickup(pickups.transform, angle, 3f, false,
+                        boostYellow, boostOrange, tokenCore, tokenSpark);
+                }
+                else BuildBoostPickup(pickups.transform, angle, 0f, false,
+                    boostYellow, boostOrange, tokenCore, tokenSpark);
+            }
         }
-        // Several luminous pickups run longitudinally through the underpass.
+        foreach (int route in new[] { 550, 880 })
+            BuildBoostPickup(pickups.transform, Angle(route, 1000), 0f, true,
+                boostYellow, boostOrange, tokenCore, tokenSpark);
+        // Keep the underpass pickups in one readable longitudinal line.
         for (int i = 0; i < 6; i++)
             BuildBoostPickup(pickups.transform, Angle(375 + i * 25, 1000),
-                0f, false, blue, red, tokenCore, tokenSpark);
+                0f, false, boostYellow, boostOrange, tokenCore, tokenSpark);
 
         // Four boxes across each widened road section give eight racers more
         // routes into a pickup. Each package respawns independently.
@@ -511,36 +527,36 @@ public static class PlayableRaceBootstrap
     }
 
     private static void BuildBoostPickup(Transform parent, float angle, float lane,
-        bool isRed, Material blue, Material red, Material white, Material spark)
+        bool isFull, Material yellow, Material orange, Material white, Material spark)
     {
         GameObject token = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        token.name = isRed ? "Red Boost Diamond" : "Blue Boost Diamond";
+        token.name = isFull ? "Full Orange Boost Diamond" : "Yellow Boost Diamond";
         token.transform.SetParent(parent);
         token.transform.position = Center(angle) + Normal(angle) * lane +
-            Vector3.up * 0.85f;
+            Vector3.up * 0.72f;
         token.GetComponent<MeshRenderer>().enabled = false;
         SphereCollider trigger = token.GetComponent<SphereCollider>();
-        trigger.radius = 0.9f;
+        trigger.radius = 0.78f;
         trigger.isTrigger = true;
 
         GameObject art = new GameObject("Token Art");
         art.transform.SetParent(token.transform, false);
-        Material color = isRed ? red : blue;
+        Material color = isFull ? orange : yellow;
         AddVisual(PrimitiveType.Cube, "Faceted Diamond", art.transform,
-            Vector3.zero, new Vector3(0.7f, 0.7f, 0.7f),
+            Vector3.zero, new Vector3(0.54f, 0.54f, 0.54f),
             Quaternion.Euler(24f, 45f, 45f), color);
         AddVisual(PrimitiveType.Cube, "Light Core", art.transform,
-            new Vector3(0f, 0f, -0.32f), new Vector3(0.24f, 0.24f, 0.06f),
+            new Vector3(0f, 0f, -0.25f), new Vector3(0.18f, 0.18f, 0.05f),
             Quaternion.Euler(0f, 0f, 45f), white);
         for (int i = 0; i < 4; i++)
         {
             float a = i * Mathf.PI * 0.5f;
             AddVisual(PrimitiveType.Cube, "Gold Spark Arc", art.transform,
-                new Vector3(Mathf.Sin(a) * 0.56f, Mathf.Cos(a) * 0.56f, 0f),
-                new Vector3(0.08f, 0.26f, 0.08f),
+                new Vector3(Mathf.Sin(a) * 0.41f, Mathf.Cos(a) * 0.41f, 0f),
+                new Vector3(0.06f, 0.20f, 0.06f),
                 Quaternion.Euler(0f, 0f, i * 90f + 25f), spark);
         }
-        token.AddComponent<BoostToken>().Amount = isRed ? 5f : 1f;
+        token.AddComponent<BoostToken>().Amount = isFull ? 5f : 1f;
     }
 
     private static void BuildGiftBox(Transform parent, int row, int column,
@@ -1435,9 +1451,12 @@ public static class PlayableRaceBootstrap
             Quaternion.identity, yellow);
     }
 
-    private static void BuildBoostPads(Material light, Material strong)
+    private static void BuildBoostPads()
     {
         GameObject pads = new GameObject("Provisional Track Boost Arrows");
+        Material sun = MaterialAsset("Boost Pad Sun Yellow", new Color(1f, 0.91f, 0.12f));
+        Material amber = MaterialAsset("Boost Pad Amber", new Color(1f, 0.62f, 0.05f));
+        Material flame = MaterialAsset("Boost Pad Flame Orange", new Color(1f, 0.31f, 0.03f));
         int[] routeSegments = { 2, 5, 8, 11, 14 };
         for (int i = 0; i < routeSegments.Length; i++)
         {
@@ -1459,14 +1478,16 @@ public static class PlayableRaceBootstrap
             for (int stripe = 0; stripe < 3; stripe++)
             {
                 float z = -0.8f + stripe * 0.8f;
+                Material stripeColor = isStrong ? (stripe == 1 ? sun : flame) :
+                    (stripe == 1 ? sun : amber);
                 AddVisual(PrimitiveType.Cube, "Left Arrow", pad.transform,
                     new Vector3(-0.7f, -0.02f, z),
                     new Vector3(0.3f, 0.03f, 1.55f),
-                    Quaternion.Euler(0f, -45f, 0f), isStrong ? strong : light);
+                    Quaternion.Euler(0f, -45f, 0f), stripeColor);
                 AddVisual(PrimitiveType.Cube, "Right Arrow", pad.transform,
                     new Vector3(0.7f, -0.02f, z),
                     new Vector3(0.3f, 0.03f, 1.55f),
-                    Quaternion.Euler(0f, 45f, 0f), isStrong ? strong : light);
+                    Quaternion.Euler(0f, 45f, 0f), stripeColor);
             }
         }
     }

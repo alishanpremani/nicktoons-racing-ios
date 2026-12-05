@@ -40,7 +40,7 @@ if git -C "$SCRIPT_DIR" diff --cached --quiet; then
     prototype/Assets/Editor prototype/Assets/Scenes prototype/Assets/Game \
     prototype/Assets/Game.meta prototype/Packages prototype/ProjectSettings
   if ! git -C "$SCRIPT_DIR" diff --cached --quiet; then
-    git -C "$SCRIPT_DIR" commit -m "Widen all four tracks and add fourth gift box per row"
+    git -C "$SCRIPT_DIR" commit -m "Refresh boost pickup trails and launch menu layout"
     if ! git -C "$SCRIPT_DIR" push origin main; then
       print -u2 "The local commit succeeded, but GitHub push did not. The race build is unaffected."
     fi

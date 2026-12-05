@@ -347,3 +347,19 @@ The shared road half-width rises from 12 m to 14 m, widening all four drivable t
 **Next phone check:** drive through the widened bends on all four tracks, including the open edge sections and Bikini Bottom caves. Confirm all four boxes in each row are reachable, curbs align with the road, and no widened section cuts across a nearby bend.
 
 **App Store counterpart note:** road width and pickup spacing are generic track tuning values. Adapt them to the geometry and art of the original counterpart courses.
+
+## Boost pickup art and routes
+
+Smaller yellow boost diamonds now form single and double trails along the driving path. The full-charge pickup is orange and sits alone between trails. Road turbo arrows use sun yellow and amber, with orange accents on the strong pad.
+
+**Next phone check:** verify that both lanes of each double trail are reachable, the orange pickup appears by itself, and warm arrow colors remain readable on each road surface.
+
+**App Store counterpart note:** warm pickup colors and trail spacing are reusable for original boost art; redesign any shapes or placement that need to differ from licensed references before public release.
+
+## Launch menu legibility
+
+The home menu now has a darker backdrop that obscures the track behind its labels, with an additional near-opaque area under the mode controls. The track selector, mode buttons, difficulty caption, arrows, Cup buttons, and Cup status have more deliberate vertical spacing. The difficulty value gets more horizontal room, while the Cup button font is slightly smaller.
+
+**Next phone check:** inspect the menu on iPhone in all four tracks, with short and long racer names, both active and inactive Cups, and each difficulty value. Confirm every control is readable and no text overlaps.
+
+**App Store counterpart note:** the menu spacing and contrast can carry over with original title, character, and course names.

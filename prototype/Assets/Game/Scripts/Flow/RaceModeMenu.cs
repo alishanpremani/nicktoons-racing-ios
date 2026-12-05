@@ -35,6 +35,10 @@ public sealed class RaceModeMenu : MonoBehaviour
 
         Rect panel = new Rect(safe.x + safe.width * 0.08f,
             top + safe.height * 0.07f, safe.width * 0.84f, safe.height * 0.86f);
+        Color previousColor = GUI.color;
+        GUI.color = new Color(0.035f, 0.085f, 0.15f, 0.82f);
+        GUI.DrawTexture(panel, Texture2D.whiteTexture);
+        GUI.color = previousColor;
         GUI.Box(panel, GUIContent.none);
 
         Rect title = new Rect(panel.x + panel.width * 0.04f,
@@ -48,6 +52,12 @@ public sealed class RaceModeMenu : MonoBehaviour
         float rightWidth = panel.width * 0.395f;
         float bodyY = panel.y + panel.height * 0.15f;
         float bodyHeight = panel.height * 0.69f;
+        Rect modeBackdrop = new Rect(rightX - 12f * scale,
+            bodyY - 10f * scale, rightWidth + 24f * scale,
+            bodyHeight * 0.98f);
+        GUI.color = new Color(0.045f, 0.12f, 0.20f, 0.88f);
+        GUI.DrawTexture(modeBackdrop, Texture2D.whiteTexture);
+        GUI.color = previousColor;
 
         if (Selector != null)
         {
@@ -87,7 +97,7 @@ public sealed class RaceModeMenu : MonoBehaviour
         string scene = SceneManager.GetActiveScene().name;
         int trackIndex = System.Array.IndexOf(CupProgression.Scenes, scene);
         if (trackIndex < 0) trackIndex = 0;
-        float trackY = bodyY + bodyHeight * 0.035f;
+        float trackY = bodyY + bodyHeight * 0.015f;
         float trackArrowWidth = rightWidth * 0.14f;
         if (GUI.Button(new Rect(rightX, trackY, trackArrowWidth,
             bodyHeight * 0.12f), "◀", buttonStyle))
@@ -110,32 +120,33 @@ public sealed class RaceModeMenu : MonoBehaviour
                 (trackIndex + 1) % CupProgression.Scenes.Length]);
             return;
         }
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.17f,
-            rightWidth, bodyHeight * 0.07f),
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.155f,
+            rightWidth, bodyHeight * 0.055f),
             "TRACK " + (trackIndex + 1) + " / 4  •  SELECT A MODE", detailStyle);
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.28f,
-            rightWidth, bodyHeight * 0.13f), "RACE FOR FUN", buttonStyle))
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.235f,
+            rightWidth, bodyHeight * 0.115f), "RACE FOR FUN", buttonStyle))
             Director.BeginRace(RaceMode.RaceForFun);
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.43f,
-            rightWidth, bodyHeight * 0.12f), "TIME TRIAL", buttonStyle))
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.375f,
+            rightWidth, bodyHeight * 0.115f), "TIME TRIAL", buttonStyle))
             Director.BeginRace(RaceMode.TimeTrial);
         bool cupInProgress = CupProgression.Active && !CupProgression.CupFinished;
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.555f,
-            rightWidth, bodyHeight * 0.035f),
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.535f,
+            rightWidth, bodyHeight * 0.055f),
             "RACE/CUP DIFFICULTY", detailStyle);
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.59f,
-            rightWidth * 0.30f, bodyHeight * 0.12f), "◀", buttonStyle))
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.61f,
+            rightWidth * 0.26f, bodyHeight * 0.105f), "◀", buttonStyle))
             ChangeDifficulty(-1);
-        GUI.Label(new Rect(rightX + rightWidth * 0.30f,
-            bodyY + bodyHeight * 0.59f,
-            rightWidth * 0.40f, bodyHeight * 0.12f),
+        GUI.Label(new Rect(rightX + rightWidth * 0.26f,
+            bodyY + bodyHeight * 0.61f,
+            rightWidth * 0.48f, bodyHeight * 0.105f),
             DifficultySpeedLabel(cupDifficulty), detailStyle);
-        if (GUI.Button(new Rect(rightX + rightWidth * 0.70f,
-            bodyY + bodyHeight * 0.59f,
-            rightWidth * 0.30f, bodyHeight * 0.12f), "▶", buttonStyle))
+        if (GUI.Button(new Rect(rightX + rightWidth * 0.74f,
+            bodyY + bodyHeight * 0.61f,
+            rightWidth * 0.26f, bodyHeight * 0.105f), "▶", buttonStyle))
             ChangeDifficulty(1);
-        Rect cupButton = new Rect(rightX, bodyY + bodyHeight * 0.72f,
-            rightWidth, bodyHeight * 0.13f);
+        Rect cupButton = new Rect(rightX, bodyY + bodyHeight * 0.755f,
+            rightWidth, bodyHeight * 0.115f);
+        buttonStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(33f * scale, 20f, 48f));
         if (cupInProgress)
         {
             // Changing the selection prepares a new Cup without silently
@@ -164,8 +175,8 @@ public sealed class RaceModeMenu : MonoBehaviour
             RaceDirector.LaunchRace(CupProgression.Scenes[0], RaceMode.Cup);
             return;
         }
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.86f,
-            rightWidth, bodyHeight * 0.08f),
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.895f,
+            rightWidth, bodyHeight * 0.06f),
             cupInProgress ? "CURRENT CUP: " + CupProgression.DifficultyName :
                 CupProgression.EverQualified ? "CUP 1 QUALIFIED" :
                 "CUP 1: " + CupProgression.UnlockedTrackCount + "/4 TRACKS UNLOCKED", detailStyle);
