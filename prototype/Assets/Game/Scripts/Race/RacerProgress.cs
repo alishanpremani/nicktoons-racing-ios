@@ -17,6 +17,8 @@ public sealed class RacerProgress : MonoBehaviour
 
     private int lastCheckpoint;
     private float lapStartedAt;
+    private float warpProgressFloor;
+    private bool warpProgressFloorActive;
 
     public void ResetProgress()
     {
@@ -27,6 +29,8 @@ public sealed class RacerProgress : MonoBehaviour
         FinishTime = 0f;
         lapStartedAt = 0f;
         LastLapSeconds = 0f;
+        warpProgressFloor = 0f;
+        warpProgressFloorActive = false;
         LapTimes = new float[Mathf.Max(1, Director == null ? 3 : Director.TotalLaps)];
     }
 
@@ -37,6 +41,7 @@ public sealed class RacerProgress : MonoBehaviour
         if (index != NextCheckpoint) return;
 
         lastCheckpoint = index;
+        warpProgressFloorActive = false;
         NextCheckpoint = (index + 1) % checkpointCount;
         if (index != 0) return;
 
@@ -55,6 +60,21 @@ public sealed class RacerProgress : MonoBehaviour
         }
     }
 
+    // A Time Machine can skip gates, so its destination needs the same lap and
+    // checkpoint state as the racer it passed. The score floor stays until
+    // the next gate, covering bends where straight-line projection is wrong.
+    public void WarpAheadOf(RacerProgress rival, float rivalScore)
+    {
+        if (rival == null || rival.Finished || Director == null) return;
+        if (rival.LapsCompleted > LapsCompleted)
+            lapStartedAt = Director.ElapsedRaceSeconds;
+        LapsCompleted = rival.LapsCompleted;
+        lastCheckpoint = rival.lastCheckpoint;
+        NextCheckpoint = rival.NextCheckpoint;
+        warpProgressFloor = rivalScore + 0.01f;
+        warpProgressFloorActive = true;
+    }
+
     public float GetProgressScore(Transform[] checkpoints, int checkpointCount)
     {
         checkpointCount = Mathf.Max(2, checkpointCount);
@@ -71,6 +91,8 @@ public sealed class RacerProgress : MonoBehaviour
             if (segment.sqrMagnitude > 0.01f)
                 fraction = Mathf.Clamp01(Vector3.Dot(displacement, segment) / segment.sqrMagnitude);
         }
-        return LapsCompleted * checkpointCount + lastCheckpoint + fraction;
+        float score = LapsCompleted * checkpointCount + lastCheckpoint + fraction;
+        return warpProgressFloorActive ?
+            Mathf.Max(score, warpProgressFloor) : score;
     }
 }

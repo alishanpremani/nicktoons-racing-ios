@@ -100,7 +100,7 @@ public sealed class RearStatusHazard : MonoBehaviour
         art.transform.SetParent(transform, false);
         art.transform.localPosition = new Vector3(0f, -0.24f, 0f);
         art.transform.localScale = Kind == HeldItemKind.Trashcan ?
-            new Vector3(0.66f, 0.54f, 0.66f) :
+            new Vector3(0.90f, 0.85f, 0.90f) :
             new Vector3(1.45f, 0.28f, 1.45f);
         Collider artCollider = art.GetComponent<Collider>();
         if (artCollider != null)

@@ -9,13 +9,15 @@ public sealed class CoconutProjectile : MonoBehaviour
 
     private Rigidbody body;
     private Vector3 travelDirection;
+    private ProjectileRoadFollower roadFollower;
+    private float hoverHeight;
 
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
         body.useGravity = false;
-        body.constraints = RigidbodyConstraints.FreezePositionY |
-            RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        body.constraints = RigidbodyConstraints.FreezeRotationX |
+            RigidbodyConstraints.FreezeRotationZ;
     }
 
     private void Start()
@@ -24,17 +26,27 @@ public sealed class CoconutProjectile : MonoBehaviour
             ? body.linearVelocity.normalized : transform.forward;
         travelDirection.y = 0f;
         travelDirection.Normalize();
+        Collider collider = GetComponent<Collider>();
+        hoverHeight = collider == null ? 0.45f :
+            collider.bounds.extents.y + 0.04f;
+        roadFollower = new ProjectileRoadFollower(collider);
         Destroy(gameObject, Lifetime);
     }
 
     private void FixedUpdate()
     {
-        body.linearVelocity = travelDirection * Speed;
+        Vector3 horizontal = travelDirection * Speed;
+        float vertical = roadFollower == null ? 0f :
+            roadFollower.VerticalSpeed(body.position, horizontal, hoverHeight,
+                Time.fixedDeltaTime);
+        body.linearVelocity = horizontal + Vector3.up * vertical;
         transform.Rotate(Vector3.right, 500f * Time.fixedDeltaTime, Space.Self);
     }
 
     private void OnCollisionEnter(Collision collision)
     {
+        if (roadFollower != null &&
+            roadFollower.IsSurface(collision.collider)) return;
         ItemHolder target = collision.collider.GetComponentInParent<ItemHolder>();
         if (target == Owner) return;
         if (target != null)

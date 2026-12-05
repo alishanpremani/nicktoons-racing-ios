@@ -12,6 +12,8 @@ public sealed class BubbleProjectile : MonoBehaviour
 
     private Rigidbody body;
     private Vector3 direction;
+    private ProjectileRoadFollower roadFollower;
+    private float hoverHeight;
 
     public static void Spawn(ItemHolder owner, bool fireBackward = false)
     {
@@ -22,7 +24,7 @@ public sealed class BubbleProjectile : MonoBehaviour
         bubble.name = "SpongeBob Bubble";
         bubble.transform.position = owner.transform.position + direction * 2f +
             Vector3.up * 0.55f;
-        bubble.transform.localScale = Vector3.one * 0.95f;
+        bubble.transform.localScale = Vector3.one * 1.18f;
         bubble.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
         Material material = CreateBubbleMaterial(0.34f);
         bubble.GetComponent<Renderer>().sharedMaterial = material;
@@ -30,8 +32,7 @@ public sealed class BubbleProjectile : MonoBehaviour
         body.useGravity = false;
         body.mass = 0.2f;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        body.constraints = RigidbodyConstraints.FreezePositionY |
-            RigidbodyConstraints.FreezeRotation;
+        body.constraints = RigidbodyConstraints.FreezeRotation;
         BubbleProjectile projectile = bubble.AddComponent<BubbleProjectile>();
         projectile.Owner = owner;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
@@ -52,16 +53,26 @@ public sealed class BubbleProjectile : MonoBehaviour
         direction = transform.forward;
         direction.y = 0f;
         direction.Normalize();
+        Collider collider = GetComponent<Collider>();
+        hoverHeight = collider == null ? 0.65f :
+            collider.bounds.extents.y + 0.06f;
+        roadFollower = new ProjectileRoadFollower(collider);
         Destroy(gameObject, Lifetime);
     }
 
     private void FixedUpdate()
     {
-        body.linearVelocity = direction * Speed;
+        Vector3 horizontal = direction * Speed;
+        float vertical = roadFollower == null ? 0f :
+            roadFollower.VerticalSpeed(body.position, horizontal, hoverHeight,
+                Time.fixedDeltaTime);
+        body.linearVelocity = horizontal + Vector3.up * vertical;
     }
 
     private void OnCollisionEnter(Collision collision)
     {
+        if (roadFollower != null &&
+            roadFollower.IsSurface(collision.collider)) return;
         ItemHolder victim = collision.collider.GetComponentInParent<ItemHolder>();
         if (victim == Owner) return;
         if (victim != null)

@@ -1,6 +1,8 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Original synthesized music and race cues; no source-game audio is used.</summary>
+/// <summary>Private-prototype music playlist and original race cues.</summary>
 public sealed class RaceAudio : MonoBehaviour
 {
     public RaceDirector Director;
@@ -14,6 +16,16 @@ public sealed class RaceAudio : MonoBehaviour
     private AudioSource effects;
     private AudioSource drift;
     private AudioClip musicClip;
+    private bool ownsMusicClip;
+    private AudioClip[] raceSongs;
+    private AudioClip pendingMusic;
+    private bool pendingLoop;
+    private bool changingMusic;
+    private float musicTargetVolume;
+    private float musicStartedAt;
+    private static readonly HashSet<string> playedRaceSongs =
+        new HashSet<string>(StringComparer.Ordinal);
+    private static string lastRaceSong;
     private AudioClip tickClip;
     private AudioClip goClip;
     private AudioClip lapClip;
@@ -51,7 +63,16 @@ public sealed class RaceAudio : MonoBehaviour
         drift.spatialBlend = 0f;
         drift.volume = 0f;
 
-        musicClip = MakeMusic();
+        raceSongs = Resources.LoadAll<AudioClip>("TrackMusic/Race");
+        Array.Sort(raceSongs, (a, b) =>
+            string.CompareOrdinal(a.name, b.name));
+        musicClip = Resources.Load<AudioClip>("TrackMusic/Menu/ShoppingMallNine");
+        if (musicClip == null || raceSongs.Length == 0)
+        {
+            // Keep a fallback only for an incomplete local audio import.
+            musicClip = MakeMusic();
+            ownsMusicClip = true;
+        }
         tickClip = MakeTone("Countdown Tick", 660f, 0.13f, 0.50f);
         goClip = MakeTone("Race Go", 880f, 0.38f, 0.65f);
         lapClip = MakeTone("Lap Complete", 740f, 0.34f, 0.54f);
@@ -65,6 +86,8 @@ public sealed class RaceAudio : MonoBehaviour
         drift.Play();
         music.clip = musicClip;
         music.Play();
+        musicStartedAt = Time.unscaledTime;
+        musicTargetVolume = 0.11f;
     }
 
     private void Update()
@@ -93,13 +116,28 @@ public sealed class RaceAudio : MonoBehaviour
         }
         if (previousState == RaceState.Countdown && Director.State == RaceState.Racing)
             effects.PlayOneShot(goClip);
-        if (previousState != RaceState.Results && Director.State == RaceState.Results)
+        if (Director.State != previousState)
         {
-            effects.PlayOneShot(finishClip);
-            music.volume = 0.09f;
+            if (Director.State == RaceState.Menu)
+                ChangeMusic(Resources.Load<AudioClip>(
+                    "TrackMusic/Menu/ShoppingMallNine") ?? musicClip, true, 0.11f);
+            else if (Director.State == RaceState.Countdown)
+                ChangeMusic(NextRaceSong(), false, 0.16f);
+            else if (Director.State == RaceState.Results)
+                ChangeMusic(ResultSong(), true, 0.13f);
         }
-        music.volume = Director.State == RaceState.Menu ? 0.11f :
-            Director.State == RaceState.Results ? 0.09f : 0.16f;
+        if (previousState != RaceState.Results && Director.State == RaceState.Results)
+            effects.PlayOneShot(finishClip);
+        UpdateMusicTransition();
+        if (!changingMusic &&
+            (Director.State == RaceState.Countdown ||
+             Director.State == RaceState.Racing) &&
+            music.clip != null &&
+            Time.unscaledTime - musicStartedAt > 1f &&
+            (music.time >= music.clip.length - 0.15f ||
+             (!music.isPlaying &&
+              music.clip.loadState == AudioDataLoadState.Loaded)))
+            ChangeMusic(NextRaceSong(), false, 0.16f);
 
         if (Player != null && Player.LapsCompleted > previousLaps)
         {
@@ -137,6 +175,68 @@ public sealed class RaceAudio : MonoBehaviour
             previousStatusRemaining = Item.StatusRemaining;
         }
         previousState = Director.State;
+    }
+
+    private AudioClip NextRaceSong()
+    {
+        if (raceSongs == null || raceSongs.Length == 0) return musicClip;
+        if (playedRaceSongs.Count >= raceSongs.Length)
+            playedRaceSongs.Clear();
+        List<AudioClip> eligible = new List<AudioClip>();
+        foreach (AudioClip clip in raceSongs)
+            if (clip != null && !playedRaceSongs.Contains(clip.name) &&
+                (raceSongs.Length == 1 || clip.name != lastRaceSong))
+                eligible.Add(clip);
+        if (eligible.Count == 0)
+        {
+            playedRaceSongs.Clear();
+            foreach (AudioClip clip in raceSongs)
+                if (clip != null && (raceSongs.Length == 1 ||
+                    clip.name != lastRaceSong)) eligible.Add(clip);
+        }
+        if (eligible.Count == 0) return musicClip;
+        AudioClip selected = eligible[UnityEngine.Random.Range(0, eligible.Count)];
+        playedRaceSongs.Add(selected.name);
+        lastRaceSong = selected.name;
+        return selected;
+    }
+
+    private AudioClip ResultSong()
+    {
+        int place = Director == null ? 0 : Director.PlayerFinishPlace;
+        string song = place == 1 ? "VictoryTrainer" :
+            place == 2 || place == 3 ? "Route4Summer" :
+            UnityEngine.Random.value < 0.5f ? "UnwaveringHeart" : "ColdStorage";
+        return Resources.Load<AudioClip>("TrackMusic/Results/" + song) ??
+            musicClip;
+    }
+
+    private void ChangeMusic(AudioClip clip, bool loop, float volume)
+    {
+        if (clip == null) return;
+        pendingMusic = clip;
+        pendingLoop = loop;
+        musicTargetVolume = volume;
+        changingMusic = true;
+    }
+
+    private void UpdateMusicTransition()
+    {
+        if (changingMusic)
+        {
+            music.volume = Mathf.MoveTowards(music.volume, 0f,
+                Time.deltaTime * 0.55f);
+            if (music.volume > 0.001f) return;
+            music.Stop();
+            music.clip = pendingMusic;
+            music.loop = pendingLoop;
+            music.Play();
+            musicStartedAt = Time.unscaledTime;
+            pendingMusic = null;
+            changingMusic = false;
+        }
+        music.volume = Mathf.MoveTowards(music.volume, musicTargetVolume,
+            Time.deltaTime * 0.45f);
     }
 
     private static AudioClip MakeTone(string name, float frequency, float seconds,
@@ -218,7 +318,8 @@ public sealed class RaceAudio : MonoBehaviour
 
     private void OnDestroy()
     {
-        Destroy(musicClip); Destroy(tickClip); Destroy(goClip);
+        if (ownsMusicClip) Destroy(musicClip);
+        Destroy(tickClip); Destroy(goClip);
         Destroy(lapClip); Destroy(pickupClip); Destroy(itemClip);
         Destroy(hitClip); Destroy(blockedClip); Destroy(finishClip);
         Destroy(driftClip);

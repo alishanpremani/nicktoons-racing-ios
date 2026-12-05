@@ -13,6 +13,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
     private float bornAt;
     private Material material;
     private bool landed;
+    private ProjectileRoadFollower roadFollower;
 
     public static ArcCroutonProjectile Spawn(ItemHolder owner,
         bool fireBackward = false)
@@ -30,7 +31,11 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
         projectile.origin = owner.transform.position + direction * 1.8f;
         projectile.landing = owner.transform.position + direction * 17f;
         projectile.origin.y += 0.4f;
-        projectile.landing.y += 0.3f;
+        projectile.roadFollower = new ProjectileRoadFollower(null);
+        projectile.landing.y += 0.4f;
+        if (projectile.roadFollower.TrySurfaceY(projectile.landing,
+                out float landingRoadY))
+            projectile.landing.y = landingRoadY + 0.4f;
         Vector3 horizontalFlight = projectile.landing - projectile.origin;
         horizontalFlight.y = 0f;
         projectile.FlightSeconds = horizontalFlight.magnitude /
@@ -48,7 +53,11 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
         float t = Mathf.Clamp01((Time.time - bornAt) / Mathf.Max(0.1f, FlightSeconds));
         if (!landed)
         {
-            transform.position = Vector3.Lerp(origin, landing, t) +
+            Vector3 point = Vector3.Lerp(origin, landing, t);
+            if (roadFollower != null && roadFollower.TrySurfaceY(point,
+                    out float roadY))
+                point.y = Mathf.Max(point.y, roadY + 0.4f);
+            transform.position = point +
                 Vector3.up * (4f * Mathf.Sin(t * Mathf.PI));
             transform.Rotate(390f * Time.deltaTime, 270f * Time.deltaTime, 0f);
             if (t >= 1f) Detonate();

@@ -1,19 +1,25 @@
 using UnityEngine;
 
-/// <summary>Forward projectile with bounded homing toward one racer ahead.</summary>
+/// <summary>Route-following projectile that hunts the next racer in place.</summary>
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public sealed class JellyfishProjectile : MonoBehaviour
 {
     public ItemHolder Owner;
     public float Speed;
-    public float Lifetime = 4f;
+    public float UntargetedLifetime = 4f;
     public float ShockSeconds = 1f;
     public float TurnDegreesPerSecond = 240f;
-    public float TargetRange = 38f;
+    public float DirectHomingDistance = 18f;
+    public float WaypointReachDistance = 8f;
 
     private Rigidbody body;
     private ItemHolder target;
     private Vector3 direction;
+    private Transform[] waypoints;
+    private int nextWaypoint;
+    private ProjectileRoadFollower roadFollower;
+    private RaceDirector director;
+    private Material visualMaterial;
 
     public static void Spawn(ItemHolder owner)
     {
@@ -43,16 +49,15 @@ public sealed class JellyfishProjectile : MonoBehaviour
         body.useGravity = false;
         body.mass = 0.3f;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        body.constraints = RigidbodyConstraints.FreezePositionY |
-            RigidbodyConstraints.FreezeRotation;
+        body.constraints = RigidbodyConstraints.FreezeRotation;
         JellyfishProjectile projectile = jellyfish.AddComponent<JellyfishProjectile>();
         projectile.Owner = owner;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
+        projectile.visualMaterial = material;
         body.linearVelocity = owner.transform.forward * projectile.Speed;
         Collider collider = jellyfish.GetComponent<Collider>();
         foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())
             Physics.IgnoreCollision(collider, ownCollider);
-        Destroy(material, projectile.Lifetime + 0.2f);
     }
 
     private void Awake()
@@ -65,41 +70,106 @@ public sealed class JellyfishProjectile : MonoBehaviour
         direction = transform.forward;
         direction.y = 0f;
         direction.Normalize();
+        roadFollower = new ProjectileRoadFollower(GetComponent<Collider>());
         AcquireTarget();
-        Destroy(gameObject, Lifetime);
+        KartRespawn route = Owner == null ? null : Owner.GetComponent<KartRespawn>();
+        waypoints = route == null ? null : route.Waypoints;
+        if (waypoints != null && waypoints.Length >= 3)
+            nextWaypoint = (FindNearestWaypoint() + 1) % waypoints.Length;
+        if (target == null) Destroy(gameObject, UntargetedLifetime);
     }
 
     private void FixedUpdate()
     {
+        // A locked target has no arbitrary range or flight-time cutoff. Clear
+        // the projectile when its target or the active race disappears.
+        if (director != null && (!director.RaceActive || target == null))
+        {
+            Destroy(gameObject);
+            return;
+        }
         if (target != null)
         {
             Vector3 toTarget = target.transform.position - transform.position;
             toTarget.y = 0f;
-            if (toTarget.sqrMagnitude > 0.1f)
-                direction = Vector3.RotateTowards(direction, toTarget.normalized,
+            Vector3 aim = toTarget;
+            if (toTarget.sqrMagnitude > DirectHomingDistance * DirectHomingDistance &&
+                waypoints != null && waypoints.Length >= 3)
+            {
+                AdvanceWaypoint();
+                Transform marker = waypoints[nextWaypoint];
+                if (marker != null)
+                {
+                    aim = marker.position - transform.position;
+                    aim.y = 0f;
+                }
+            }
+            if (aim.sqrMagnitude > 0.1f)
+                direction = Vector3.RotateTowards(direction, aim.normalized,
                     TurnDegreesPerSecond * Mathf.Deg2Rad * Time.fixedDeltaTime, 0f).normalized;
         }
-        body.linearVelocity = direction * Speed;
+        Vector3 horizontal = direction * Speed;
+        float vertical = roadFollower == null ? 0f :
+            roadFollower.VerticalSpeed(body.position, horizontal, 0.7f,
+                Time.fixedDeltaTime);
+        body.linearVelocity = horizontal + Vector3.up * vertical;
     }
 
     private void AcquireTarget()
     {
-        float bestDistance = TargetRange * TargetRange;
-        foreach (ItemHolder candidate in FindObjectsByType<ItemHolder>(FindObjectsSortMode.None))
+        RacerProgress ownerProgress = Owner == null ? null :
+            Owner.GetComponent<RacerProgress>();
+        RaceDirector director = ownerProgress == null ? null : ownerProgress.Director;
+        if (director == null || director.Racers == null) return;
+        int ownerPlace = director.GetPlace(ownerProgress);
+        if (ownerPlace <= 1) return;
+        foreach (RacerProgress racer in director.Racers)
         {
-            if (candidate == null || candidate == Owner) continue;
-            Vector3 to = candidate.transform.position - transform.position;
+            if (racer == null || racer == ownerProgress ||
+                director.GetPlace(racer) != ownerPlace - 1) continue;
+            target = racer.GetComponent<ItemHolder>();
+            if (target != null) this.director = director;
+            break;
+        }
+    }
+
+    private int FindNearestWaypoint()
+    {
+        int bestIndex = 0;
+        float bestDistance = float.PositiveInfinity;
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            if (waypoints[i] == null) continue;
+            Vector3 to = waypoints[i].position - transform.position;
             to.y = 0f;
-            float distance = to.sqrMagnitude;
-            if (distance >= bestDistance || distance < 0.01f) continue;
-            if (Vector3.Dot(direction, to.normalized) < 0.2f) continue;
-            bestDistance = distance;
-            target = candidate;
+            if (to.sqrMagnitude >= bestDistance) continue;
+            bestDistance = to.sqrMagnitude;
+            bestIndex = i;
+        }
+        return bestIndex;
+    }
+
+    private void AdvanceWaypoint()
+    {
+        for (int checkedCount = 0; checkedCount < waypoints.Length; checkedCount++)
+        {
+            Transform marker = waypoints[nextWaypoint];
+            if (marker == null)
+            {
+                nextWaypoint = (nextWaypoint + 1) % waypoints.Length;
+                continue;
+            }
+            Vector3 to = marker.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > WaypointReachDistance * WaypointReachDistance &&
+                Vector3.Dot(marker.forward, to) > -3f) break;
+            nextWaypoint = (nextWaypoint + 1) % waypoints.Length;
         }
     }
 
     private void OnCollisionEnter(Collision collision)
     {
+        if (roadFollower != null && roadFollower.IsSurface(collision.collider)) return;
         ItemHolder victim = collision.collider.GetComponentInParent<ItemHolder>();
         if (victim == Owner) return;
         if (victim != null)
@@ -109,5 +179,10 @@ public sealed class JellyfishProjectile : MonoBehaviour
             CoconutHitEffect.Spawn(victim.transform, hit);
         }
         Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (visualMaterial != null) Destroy(visualMaterial);
     }
 }
