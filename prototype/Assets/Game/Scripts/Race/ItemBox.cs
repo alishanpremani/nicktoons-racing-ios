@@ -55,6 +55,9 @@ public sealed class ItemBox : MonoBehaviour
             : place >= 5
                 ? new[] { 12, 5, 12, 12, 5, 10, 5, 4, 5, 8, 7, 7, 8 }
                 : new[] { 10, 10, 9, 9, 9, 8, 7, 7, 7, 7, 6, 6, 5 };
+        // The PS1 description requires a racer ahead to warp past. Do not
+        // hand the leader a newly drawn item with no current target.
+        if (place == 1) weights[(int)HeldItemKind.TimeMachine - 1] = 0;
         int total = 0;
         for (int i = 0; i < weights.Length; i++) total += weights[i];
         int roll = Random.Range(0, total);

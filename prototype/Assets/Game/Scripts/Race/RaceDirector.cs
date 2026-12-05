@@ -103,10 +103,11 @@ public sealed class RaceDirector : MonoBehaviour
         }
         if (player == null || opponent == null) return;
         // Easy is five mph faster, Hard five mph slower; the AI baseline is
-        // unchanged. Non-cup races use Medium's equal-speed setting.
-        int step = mode == RaceMode.Cup
-            ? (CupProgression.Difficulty == 0 ? 1 :
-               CupProgression.Difficulty == 2 ? -1 : 0) : 0;
+        // unchanged. Time Trial uses equal speed for comparable records.
+        int difficulty = mode == RaceMode.Cup
+            ? CupProgression.Difficulty : CupProgression.MenuDifficulty;
+        int step = mode == RaceMode.TimeTrial ? 0 :
+            difficulty == 0 ? 1 : difficulty == 2 ? -1 : 0;
         const float fiveMilesPerHour = 2.2352f;
         player.TopSpeed = opponent.TopSpeed + step * fiveMilesPerHour;
         player.MaximumHorizontalSpeed = opponent.MaximumHorizontalSpeed +

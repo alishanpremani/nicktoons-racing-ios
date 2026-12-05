@@ -319,3 +319,15 @@ Camera Flash now fully blacks out the world for 0.25 seconds, then fades to clea
 **Next phone check:** collect a weapon box and watch the icon cycle for a full two seconds; press FIRE during the shuffle and confirm the final item stays reserved. Check icon and minimap spacing on iPhone. Compare Easy, Medium, and Hard straight-line speed caps with boost, and test that Camera Flash darkens only the course and karts while controls remain readable.
 
 **App Store counterpart note:** the item reveal timing, larger HUD layout, difficulty speed offsets, and world-only flash effect can be adapted to an original racer with new items, UI art, and track presentation.
+
+## Item reveal and mode selection refinement
+
+The two-second item roulette now leaves the name area blank while pictures cycle. Its icon is enlarged again from 4.25 to 5.5 HUD units, and the minimap shifts lower to clear the larger picture. The earlier Cup menu locked the difficulty arrows whenever a Cup was in progress, making a saved Hard selection look permanent. Difficulty arrows now stay usable; RESUME CUP preserves the existing Cup and its saved difficulty, while NEW CUP starts at the selected difficulty. RACE FOR FUN also uses the selected Easy/Medium/Hard speed offset; TIME TRIAL remains equal-speed so records stay comparable.
+
+The PS1 manual says Time Machine warps ahead of the racer directly in front but does not specify first-place behavior. The prototype now excludes it from random first-place gift-box draws. If a racer reaches first while holding it, a failed activation keeps the item and shows why it cannot warp. This is a provisional playability choice pending PS1 footage of the leading-place case.
+
+**Requested item priority, weakest to strongest (provisional):** Gritty Litter → Trashcan → Talcum Powder → Goooze → Totem Magic → Coconut → Bubble → Fish Egg Shield → Time Machine → Crouton → Jellyfish → Camera Flash → Stumpy. This is a design ordering for review, not a claim about PS1 item odds or a change to the current weighted draws.
+
+**Next phone check:** collect a box and confirm its larger icon cycles for two seconds with no label. Check the minimap remains clear. From a saved Hard Cup, change the selector to Easy and start a new Cup; then resume an older Cup and confirm its saved difficulty remains. In first place, collect several boxes and confirm Time Machine is not drawn. If already holding Time Machine when taking the lead, confirm FIRE explains why it remains held.
+
+**App Store counterpart note:** the menu choice, roulette layout, and conditional item distribution can be retained as mechanics for original items. Rename and redesign all licensed item identities and art for a public game.

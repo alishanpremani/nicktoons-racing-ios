@@ -112,7 +112,7 @@ The common acquisition path is a wrapped gift box, followed by L1 activation (ma
 
 **Manual:** Warps the user in front of the racer directly ahead. The manual does not define the gap, destination safety, or behavior when already leading.
 
-**Prototype proposal:** Find the next racer by ordered race progress, choose a clear road point just ahead, warp there, and preserve checkpoint/lap correctness. If no racer is ahead, leave the item unused or show failure feedback; verify this choice from footage. The effect ends after the warp and a short visual cue. AI uses it when trailing and a safe destination exists. Measure placement gap, collision protection, leading-place behavior, and any cooldown.
+**Prototype proposal:** Find the next racer by ordered race progress, choose a clear road point just ahead, warp there, and preserve checkpoint/lap correctness. First-place racers no longer draw Time Machine from random gift boxes because no racer is ahead to warp past. A racer who takes the lead while already holding it keeps the item and sees “NO RACER AHEAD” if they try to use it; it can be used after losing the lead. This is a private-prototype distribution rule, **not verified PS1 behavior**. The effect ends after the warp and a short visual cue. AI uses it when trailing and a safe destination exists. Measure placement gap, collision protection, leading-place behavior, and any cooldown.
 
 ## Current prototype compared with the manual
 

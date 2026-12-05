@@ -156,7 +156,7 @@ public sealed class RaceHud : MonoBehaviour
             if (Item != null && Director.Mode != RaceMode.TimeTrial)
             {
                 if (Item.IsShuffling)
-                    itemText = "SHUFFLING...";
+                    itemText = "";
                 else if (Item.HasItem)
                     itemText = "ITEM: " + Item.HeldItem.ToString().ToUpperInvariant();
                 else if (Item.ShieldRemaining > 0f)
@@ -166,7 +166,7 @@ public sealed class RaceHud : MonoBehaviour
             }
             Rect itemRow = new Rect(safe.xMin + safe.width * 0.025f,
                 top + hudUnit * 1.85f, safe.width * 0.36f,
-                hudUnit * 4.35f);
+                hudUnit * 5.60f);
             HeldItemKind displayItem = Item == null ? HeldItemKind.None :
                 Item.DisplayItem;
             if (displayItem != HeldItemKind.None &&
@@ -182,7 +182,7 @@ public sealed class RaceHud : MonoBehaviour
                 }
                 if (iconTexture != null)
                 {
-                    float size = hudUnit * 4.25f;
+                    float size = hudUnit * 5.50f;
                     Rect icon = new Rect(itemRow.x, itemRow.center.y - size * 0.5f,
                         size, size);
                     Color beforeIcon = GUI.color;
@@ -196,8 +196,9 @@ public sealed class RaceHud : MonoBehaviour
                     itemRow.width -= inset;
                 }
             }
-            DrawRaceText(itemRow, itemText,
-                hudUnit * 1.02f, TextAnchor.MiddleLeft, false);
+            if (!string.IsNullOrEmpty(itemText))
+                DrawRaceText(itemRow, itemText,
+                    hudUnit * 1.02f, TextAnchor.MiddleLeft, false);
             if (Item != null && Director.State == RaceState.Racing &&
                 (Item.StatusRemaining > 0f || Item.FlashRemaining > 0f))
             {
@@ -206,7 +207,7 @@ public sealed class RaceHud : MonoBehaviour
                 float remaining = Item.FlashRemaining > 0f ?
                     Item.FlashRemaining : Item.StatusRemaining;
                 DrawRaceText(new Rect(safe.xMin + safe.width * 0.025f,
-                    top + hudUnit * 6.25f, safe.width * 0.33f,
+                    top + hudUnit * 7.60f, safe.width * 0.33f,
                     hudUnit * 0.60f),
                     status + " " + remaining.ToString("0.0") + "s",
                     hudUnit * 0.59f, TextAnchor.MiddleLeft, false);

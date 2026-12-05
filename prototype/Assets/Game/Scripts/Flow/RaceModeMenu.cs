@@ -16,7 +16,7 @@ public sealed class RaceModeMenu : MonoBehaviour
 
     private void Start()
     {
-        cupDifficulty = CupProgression.Difficulty;
+        cupDifficulty = CupProgression.MenuDifficulty;
     }
 
     private void OnGUI()
@@ -117,35 +117,57 @@ public sealed class RaceModeMenu : MonoBehaviour
             rightWidth, bodyHeight * 0.13f), "RACE FOR FUN", buttonStyle))
             Director.BeginRace(RaceMode.RaceForFun);
         if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.43f,
-            rightWidth, bodyHeight * 0.13f), "TIME TRIAL", buttonStyle))
+            rightWidth, bodyHeight * 0.12f), "TIME TRIAL", buttonStyle))
             Director.BeginRace(RaceMode.TimeTrial);
         bool cupInProgress = CupProgression.Active && !CupProgression.CupFinished;
-        if (!cupInProgress && GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.59f,
+        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.555f,
+            rightWidth, bodyHeight * 0.035f),
+            "RACE/CUP DIFFICULTY", detailStyle);
+        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.59f,
             rightWidth * 0.30f, bodyHeight * 0.12f), "◀", buttonStyle))
-            cupDifficulty = (cupDifficulty + 2) % 3;
+            ChangeDifficulty(-1);
         GUI.Label(new Rect(rightX + rightWidth * 0.30f,
             bodyY + bodyHeight * 0.59f,
             rightWidth * 0.40f, bodyHeight * 0.12f),
-            cupInProgress ? DifficultySpeedLabel(CupProgression.Difficulty) :
-                DifficultySpeedLabel(cupDifficulty), detailStyle);
-        if (!cupInProgress && GUI.Button(new Rect(rightX + rightWidth * 0.70f,
+            DifficultySpeedLabel(cupDifficulty), detailStyle);
+        if (GUI.Button(new Rect(rightX + rightWidth * 0.70f,
             bodyY + bodyHeight * 0.59f,
             rightWidth * 0.30f, bodyHeight * 0.12f), "▶", buttonStyle))
-            cupDifficulty = (cupDifficulty + 1) % 3;
-        string cupLabel = cupInProgress
-            ? (CupProgression.ResultRecorded ? "NEXT CUP RACE" : "RESUME CUP 1")
-            : "START CUP 1";
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.72f,
-            rightWidth, bodyHeight * 0.13f), cupLabel, buttonStyle))
+            ChangeDifficulty(1);
+        Rect cupButton = new Rect(rightX, bodyY + bodyHeight * 0.72f,
+            rightWidth, bodyHeight * 0.13f);
+        if (cupInProgress)
         {
-            if (cupLabel == "START CUP 1") CupProgression.StartNew(cupDifficulty);
-            else if (CupProgression.ResultRecorded) CupProgression.Advance();
-            RaceDirector.LaunchRace(CupProgression.Scenes[CupProgression.RaceIndex], RaceMode.Cup);
+            // Changing the selection prepares a new Cup without silently
+            // replacing the current Cup's saved difficulty and points.
+            Rect resume = new Rect(cupButton.x, cupButton.y,
+                cupButton.width * 0.49f, cupButton.height);
+            Rect startNew = new Rect(cupButton.x + cupButton.width * 0.51f,
+                cupButton.y, cupButton.width * 0.49f, cupButton.height);
+            if (GUI.Button(resume, "RESUME CUP", buttonStyle))
+            {
+                if (CupProgression.ResultRecorded) CupProgression.Advance();
+                RaceDirector.LaunchRace(CupProgression.Scenes[CupProgression.RaceIndex],
+                    RaceMode.Cup);
+                return;
+            }
+            if (GUI.Button(startNew, "NEW CUP", buttonStyle))
+            {
+                CupProgression.StartNew(cupDifficulty);
+                RaceDirector.LaunchRace(CupProgression.Scenes[0], RaceMode.Cup);
+                return;
+            }
+        }
+        else if (GUI.Button(cupButton, "START CUP 1", buttonStyle))
+        {
+            CupProgression.StartNew(cupDifficulty);
+            RaceDirector.LaunchRace(CupProgression.Scenes[0], RaceMode.Cup);
             return;
         }
         GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.86f,
             rightWidth, bodyHeight * 0.08f),
-            CupProgression.EverQualified ? "CUP 1 QUALIFIED" :
+            cupInProgress ? "CURRENT CUP: " + CupProgression.DifficultyName :
+                CupProgression.EverQualified ? "CUP 1 QUALIFIED" :
                 "CUP 1: " + CupProgression.UnlockedTrackCount + "/4 TRACKS UNLOCKED", detailStyle);
 
         float bestRace = PlayerPrefs.GetFloat(
@@ -163,6 +185,12 @@ public sealed class RaceModeMenu : MonoBehaviour
     {
         return difficulty == 0 ? "EASY  +5 MPH" :
             difficulty == 2 ? "HARD  -5 MPH" : "MEDIUM  EVEN";
+    }
+
+    private void ChangeDifficulty(int direction)
+    {
+        cupDifficulty = (cupDifficulty + direction + 3) % 3;
+        CupProgression.SetMenuDifficulty(cupDifficulty);
     }
 
     private void InitializeStyles()

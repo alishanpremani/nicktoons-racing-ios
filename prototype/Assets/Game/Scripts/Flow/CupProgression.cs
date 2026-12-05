@@ -13,6 +13,10 @@ public static class CupProgression
     public static bool Active => PlayerPrefs.GetInt(Prefix + "active", 0) == 1;
     public static int RaceIndex => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "race", 0), 0, Scenes.Length - 1);
     public static int Difficulty => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "difficulty", 0), 0, 2);
+    // Menu selection is separate from an active Cup's saved difficulty so the
+    // player can choose a new Race For Fun or Cup without changing Cup progress.
+    public static int MenuDifficulty => Mathf.Clamp(PlayerPrefs.GetInt(
+        Prefix + "menu_difficulty", Difficulty), 0, 2);
     public static bool ResultRecorded => PlayerPrefs.GetInt(Prefix + "recorded", -1) == RaceIndex;
     public static bool CupFinished => Active && RaceIndex == Scenes.Length - 1 && ResultRecorded;
     public static bool Qualified => PlayerPrefs.GetInt(Prefix + "qualified", 0) == 1;
@@ -24,8 +28,15 @@ public static class CupProgression
     public static int LastPlace(int slot) => PlayerPrefs.GetInt(Prefix + "place." + slot, 0);
     public static int LastAward(int slot) => PlayerPrefs.GetInt(Prefix + "award." + slot, 0);
 
+    public static void SetMenuDifficulty(int difficulty)
+    {
+        PlayerPrefs.SetInt(Prefix + "menu_difficulty", Mathf.Clamp(difficulty, 0, 2));
+        PlayerPrefs.Save();
+    }
+
     public static void StartNew(int difficulty)
     {
+        SetMenuDifficulty(difficulty);
         PlayerPrefs.SetInt(Prefix + "active", 1);
         PlayerPrefs.SetInt(Prefix + "race", 0);
         PlayerPrefs.SetInt(Prefix + "recorded", -1);

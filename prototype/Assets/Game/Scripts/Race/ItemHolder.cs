@@ -206,7 +206,15 @@ public sealed class ItemHolder : MonoBehaviour
         if (!HasItem || !CanUseItem() || (fireBackward && !CanFireBackward)) return;
         HeldItemKind item = HeldItem;
         // The warp keeps its pickup if no safe same-checkpoint target exists.
-        if (item == HeldItemKind.TimeMachine && !TryWarpAhead()) return;
+        if (item == HeldItemKind.TimeMachine && !TryWarpAhead())
+        {
+            RacerProgress progress = GetComponent<RacerProgress>();
+            bool leading = progress != null && progress.Director != null &&
+                progress.Director.GetPlace(progress) == 1;
+            LastItemResult = leading ? "NO RACER AHEAD" : "NO SAFE WARP TARGET";
+            LastItemResultTime = Time.time;
+            return;
+        }
         // Traps are created on FIRE press. Keep the pickup if creation fails.
         if (item == HeldItemKind.Powder && RearPowderHazard.Spawn(this) == null) return;
         if ((item == HeldItemKind.Trashcan || item == HeldItemKind.GrittyLitter ||
