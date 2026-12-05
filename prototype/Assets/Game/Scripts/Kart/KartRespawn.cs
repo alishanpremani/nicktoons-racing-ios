@@ -6,7 +6,7 @@ public sealed class KartRespawn : MonoBehaviour
 {
     public RaceDirector Director;
     public Transform[] Waypoints;
-    [Min(1f)] public float RoadHalfWidth = 12f;
+    [Min(1f)] public float RoadHalfWidth = 14f;
     [Min(0f)] public float OffRoadGraceSeconds = 0.7f;
 
     private Rigidbody body;
@@ -14,6 +14,7 @@ public sealed class KartRespawn : MonoBehaviour
     private Vector3 lastSafeCenter;
     private Vector3 lastSafeForward;
     private float outsideSeconds;
+    private float stuckSeconds;
     private bool hasSafePose;
 
     private void Awake()
@@ -49,18 +50,26 @@ public sealed class KartRespawn : MonoBehaviour
 
         bool fallen = heightDifference < -2.5f;
         bool farOutside = distance > RoadHalfWidth + 5f;
-        if (!fallen && !farOutside)
+        // Auto-accelerating karts can remain pressed against a barrier while
+        // still close enough to the route that ordinary off-road recovery
+        // never triggers. Recover after sustained commanded forward motion.
+        bool blocked = motor.ThrottleInput > 0.5f && !motor.IsStunned &&
+            motor.SpeedMetersPerSecond < 1.2f;
+        stuckSeconds = blocked ? stuckSeconds + Time.fixedDeltaTime : 0f;
+        bool stuck = stuckSeconds >= 2.4f;
+        if (!fallen && !farOutside && !stuck)
         {
             outsideSeconds = 0f;
             return;
         }
 
         outsideSeconds += Time.fixedDeltaTime;
-        float delay = fallen || distance > RoadHalfWidth + 24f
+        float delay = stuck || fallen || distance > RoadHalfWidth + 24f
             ? 0.12f : OffRoadGraceSeconds;
         if (outsideSeconds < delay) return;
 
         outsideSeconds = 0f;
+        stuckSeconds = 0f;
         body.linearVelocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;
         body.position = lastSafeCenter + Vector3.up * 0.85f;

@@ -16,10 +16,24 @@ The footage is a chase view and does **not** establish an exact overhead route, 
 
 ## Playable implementation and this art pass
 
-- Scene: `Assets/Scenes/BikiniBottomBlowout.unity`; race ID: `bikini_bottom_blowout_hd_study_v1`. Three laps, 12 checkpoint gates, six physical racers, 13 art identities, items, boost, reverse view, race HUD and controls.
+- Scene: `Assets/Scenes/BikiniBottomBlowout.unity`; race ID: `bikini_bottom_blowout_hd_study_v1`. Three laps, 12 checkpoint gates, eight physical racers, 13 art identities, items, boost, reverse view, race HUD and controls.
 - Bridge moved near route 0.065–0.115 and made into a short contiguous timber deck with substantial rails/posts. A dark first overhang follows. The larger blue cave and its dark road are now around 0.34–0.52, with overlapping rock vaults and shoulders rather than flat cube roof panels.
 - The approach uses a tall irregular reed fence; the open section has pale organic sand banks, green silt berms, kelp/coral clusters, and isolated black/yellow turn markers. The town keeps the prior violet arch, blue porthole structure, red tower, and blue/purple distant silhouettes.
-- Road is mid gray outside the cave; sand is warmer and less white. The alternating tall colored barrier was changed to a low sand/stone edge for this track while retaining its collider. Scenic pieces have no colliders and sit outside the drivable road. All course spline points and checkpoint positions remain as before.
+- Road is mid gray outside the cave; sand is warmer and less white. The alternating tall colored barrier was changed to a low sand/stone edge for this track while retaining its collider. The course is now 28 m wide and uses a smoothed spline; checkpoints follow the regenerated centerline. Most scenery remains non-colliding, while visible bridge rails are solid.
+
+## Focused December 2026 visual pass target
+
+The local longplay at 12:50–15:05 provides a reliable **order of visual cues**, not exact measurements or textures. The next source pass concentrates detail where the chase camera sees it, keeping every substantial roadside silhouette beyond the 14 m road half-width with a visible clearance margin.
+
+| Reference time | Chase-view target | Geometry and material direction |
+| --- | --- | --- |
+| ~12:50 | Short timber crossing with tall rough brown sides | Continuous full-width deck, uneven cross planks, layered posts and rails, readable wood color bands. |
+| ~13:05 | Broad charcoal road, rope/reed fence left, pale sand right | Dark road wear, irregular low sand banks, denser fence rhythm with gaps and varied height. |
+| ~13:20–14:20 | Violet boulder mouth into a nearly navy cave | One clear opening framed by irregular rock masses, layered deep blue/purple surfaces, darker interior depth, no cave pieces inside the driving corridor. |
+| ~13:35–14:50 | Green silt mounds, white flecks, orange/black grate | Sculpted low mounds and sparse coral/kelp clusters rather than repeated primitive ovals. Keep route cues visible at race speed. |
+| ~14:58–15:02 | Violet arch, oversized saturated blue T-shaped building, tall red tower | Stage the three silhouettes at distinct depths and heights, with portholes and a denser lavender/blue distant skyline. |
+
+The source footage is 502×360. It supports silhouettes, colors, and sequence, but cannot establish exact mesh topology or the overhead route. The visual pass therefore uses original, editable game geometry and materials rather than imported PS1 pixels.
 - Art is generated as editable Unity scene geometry/materials. The PS1 footage and screenshot are used as visual reference; no source textures, meshes, audio, or pixels are imported into the scene.
 
 ## Remaining fidelity work

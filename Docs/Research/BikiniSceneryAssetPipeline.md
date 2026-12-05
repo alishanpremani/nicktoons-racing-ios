@@ -8,7 +8,7 @@ Match the PS1 course's readable shapes and sequence at chase-camera speed, with 
 
 `Docs/Art/Concepts/BikiniWholeCourseConcept_v1.png` is an original AI-generated whole-course concept from the same date. It illustrates the intended bridge, fence, cave, open seabed, arch, and town in a single high-angle image. Its loop shape and extra background buildings were invented by the image model; it is **not** an overhead capture of the playable Unity spline or an exact PS1 map. Use the track sheet and source spline for actual placement.
 
-`Docs/Art/Concepts/BikiniCurrentRouteFromSource.png` is a top-down schematic rendered from the 16 `BikiniCoursePoints` using the same Catmull–Rom equation and 20 m road width as `PlayableRaceBootstrap.cs`. Bridge, cave, fence, green seabed, arch, and town markers use the current source route fractions. It is the most accurate whole-course view available without exporting the latest Unity scene; it does not show the 3D scenery or a phone camera view.
+`Docs/Art/Concepts/BikiniCurrentRouteFromSource.png` is a historical top-down schematic rendered from the 16 `BikiniCoursePoints` using the former Catmull–Rom equation and 20 m road width. The playable source now uses a smoother spline and a 28 m road, so this PNG is no longer an exact depiction of the active route. Bridge, cave, fence, green seabed, arch, and town markers still explain the intended landmark order; the image does not show 3D scenery or a phone camera view.
 
 ## Map work, in priority order
 

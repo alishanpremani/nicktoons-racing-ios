@@ -363,3 +363,50 @@ The home menu now has a darker backdrop that obscures the track behind its label
 **Next phone check:** inspect the menu on iPhone in all four tracks, with short and long racer names, both active and inactive Cups, and each difficulty value. Confirm every control is readable and no text overlaps.
 
 **App Store counterpart note:** the menu spacing and contrast can carry over with original title, character, and course names.
+
+## Remove folded road triangles
+
+The 28 m road was wider than the inner turning radius at several spline corners, producing folded triangular road edges and trapping a kart on Dam Prix. The shared centerline now uses a smoother cubic B-spline; the sharp Dam Prix hairpin control point is eased to keep its inner turn radius above the 14 m road half-width. All road, checkpoint, scenery, item, and AI placement still derive from the same centerline. If a kart remains nearly stationary while trying to drive forward for 2.4 seconds, recovery returns it to the route with the existing respawn effect.
+
+**Next phone check:** drive the Dam Prix bend shown in the December 4 screenshot, then inspect the tightest bends on the other three tracks for triangular road pieces or blocking barriers. Drive into an edge to check that recovery occurs after sustained blockage, but does not interrupt ordinary braking or slow driving.
+
+**App Store counterpart note:** spline smoothing and blocked-kart recovery are generic course safety fixes; tune the curve against original counterpart layouts and roadside art.
+
+## Reptar tunnel clearance and collision
+
+The two inset chests that protruded into the Reptar Raceway tunnel driving lane have been removed. Tunnel boulders and portal posts now sit farther outside the road edge. Tunnel walls, roof, posts, overhead beams, and boulders keep their primitive colliders, so the large visible tunnel structure is solid instead of pass-through scenery. The central driving opening remains clear.
+
+**Next phone check:** drive down the center and near both sides of the Reptar tunnel. Confirm there are no jutting chests, no invisible blockage within the road, and no pass-through wall or portal. Check the Dam Prix bend separately for the folded triangle and blocked-kart recovery.
+
+**App Store counterpart note:** collision matching visible scenery and keeping a clear racing line are generic course design practices; use original tunnel scenery for a public counterpart.
+
+## Eight-place weapon odds
+
+Random gift-box draws now use the agreed weakest-to-strongest item order explicitly, rather than enum order or three coarse place buckets. Fish Egg Shield gets a separate 10% roll at every race position. For the remaining 90%, each item's weight shifts smoothly from front-favored weak items to back-favored strong items across places 1–8. Time Machine remains excluded when the racer is in first place. The result is still reserved before the two-second visual item cycle, and the same draw applies to player and AI racers.
+
+The editor-only simulation completed **8,000,000 seeded draws**, one million in each place, and passed probability-sum, fixed-Shield, first-place Time Machine, distribution-match, and strictly improving strong-item checks. An independent 800,000-draw Python spot check also passed. The Unity simulation observed:
+
+| Place | Shield observed | Weak tier expected | Strong tier expected | Stumpy observed |
+| --- | ---: | ---: | ---: | ---: |
+| 1st | 10.05% | 60.97% | 7.95% | 1.47% |
+| 2nd | 10.03% | 51.45% | 11.74% | 3.11% |
+| 3rd | 10.01% | 45.87% | 16.04% | 4.83% |
+| 4th | 10.01% | 40.29% | 20.35% | 6.65% |
+| 5th | 10.00% | 34.71% | 24.65% | 8.33% |
+| 6th | 10.02% | 29.13% | 28.96% | 10.13% |
+| 7th | 10.02% | 23.55% | 33.26% | 11.88% |
+| 8th | 9.97% | 17.98% | 37.56% | 13.62% |
+
+Weak tier means Gritty Litter, Trashcan, Talcum Powder, Goooze, and Totem Magic; strong tier means Jellyfish, Camera Flash, and Stumpy. Shield is separate and the remaining items fall between those groups. These are prototype balance choices, not verified PS1 item odds.
+
+**Next phone check:** collect many boxes from both first and last place and confirm the distribution feels helpful without making strong items guaranteed. Check the two-second picture cycle still ends on the reserved item and Shield remains available in all places.
+
+**App Store counterpart note:** position-based item weighting and a fixed defensive-item chance are reusable mechanics; replace licensed item names and art for a public counterpart.
+
+## Focused Bikini Bottom visual pass
+
+The Bikini Bottom source now uses seven reusable low-poly meshes for uneven dunes, ribbon kelp, branching coral fans, reed fence panels, cave-mouth arches, sea-flower outlines, and tapered town spires. The bridge has a full-width deck and continuous solid side guards. Cave rocks, fence, sand banks, and town props were moved clear of the 14 m road half-width. The open seabed now has more green/verge variation, white flecks, and an orange grate; the blue landmark and layered town skyline have stronger chase-view silhouettes. The sky remains stylized cyan with distant underwater flower shapes. The map follows the bridge → fence → cave → green verge → violet arch/town sequence visible around 12:50–15:05 in the user's local longplay. The route is still an interpretation because the footage does not show an overhead map. The art has passed editor compilation and static clearance review; its final appearance needs a phone check.
+
+**Next phone check:** compare the bridge, cave entrance/interior, green verge, and town approach against the saved longplay at similar camera positions. Check that the bridge guards block off-road travel without snagging karts, the cave opening stays clear, scenery never looks pass-through inside the road, and frame rate stays smooth with eight karts.
+
+**App Store counterpart note:** the private study's recognizable Bikini Bottom architecture and course identity need original replacements before public release. The authored mesh workflow, road clearance, and performance constraints can be reused.
