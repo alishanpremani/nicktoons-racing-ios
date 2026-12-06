@@ -449,6 +449,16 @@ The project gravity remains 9.81 m/s² downward. Karts previously added 4.905 m/
 
 The steering arrows are now 16% of the safe-area width each, up from 12%, and Reverse has moved to their right on the same row. Separate touch polling lets a player hold Reverse and either steering arrow at once. The revised layout and feel need an iPhone check after the next requested build.
 
+Patrick's source-built racer visual now uses one continuous star-shaped body with a pointed crown, wide arms, lime shorts with purple patches, and a more expressive face based on the locally supplied reference. Fresh front and rear previews are in `Docs/Previews/Racers/`; this is still a stylized prototype model.
+
 **Next phone check:** drive over ramps and compare airtime, drag and release the racer preview, then hold Reverse and Left or Right simultaneously. Check that the wider controls do not obscure nearby action buttons or cause accidental presses.
 
 **App Store counterpart note:** jump gravity, preview rotation, and simultaneous touch controls are generic systems. The licensed racer art in the preview must be replaced for public release.
+
+## Pending next export: placement hits and Stumpy view
+
+The home-page racer preview's drag yaw now follows the finger's horizontal movement. Rear-placed Trashcan, Gritty Litter, Goooze, and Talcum Powder now affect a trailing rival as soon as the collision trigger runs, even if that racer was already overlapping the newly placed object. The placing racer retains a 0.65-second grace period and can still hit their own trap afterward. During Stumpy's spin, the camera now holds its full position and rotation; after the effect, normal smoothing catches up to the kart's new heading.
+
+**Next phone check:** drag the preview in both directions; drop each rear item directly in front of a close follower and confirm the hit happens immediately; drive back into your own trap after the grace period. Use Stumpy and watch whether the road view stays still while the kart circles, then realigns at the end.
+
+**App Store counterpart note:** direct preview dragging, immediate trap collisions, and temporary camera framing are generic mechanics. Replace licensed item and racer identities before public release.

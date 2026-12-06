@@ -6,7 +6,9 @@ public sealed class RearStatusHazard : MonoBehaviour
     public ItemHolder Owner;
     public HeldItemKind Kind;
     public float LifetimeSeconds = 12f;
-    public float ArmingDelaySeconds = 0.65f;
+    // The placer alone gets a brief grace period. Rivals can be hit on the
+    // first physics step, including when they overlap the newly placed trap.
+    public float OwnerGraceSeconds = 0.65f;
 
     private Material material;
     private Transform visual;
@@ -138,21 +140,18 @@ public sealed class RearStatusHazard : MonoBehaviour
 
     private void OnTriggerStay(Collider other)
     {
-        // A rival already inside the trigger when it arms still receives the
-        // hit. Ignoring that initial overlap alone would make the trap inert.
+        // A rival already inside the trigger at placement receives the hit.
         TryTrigger(other);
     }
 
     private void TryTrigger(Collider other)
     {
-        // A tight starting pack used to consume the trap on the first physics
-        // step, making a successful FIRE look like a canceled placement.
-        if (spent || Time.time - bornAt < ArmingDelaySeconds) return;
+        if (spent) return;
         ItemHolder victim = other.GetComponentInParent<ItemHolder>();
         if (victim == null) return;
-        // Once armed, the placer can trigger their own trap by reversing or
-        // driving a loop back over it. The initial rear offset avoids an
-        // accidental self-hit at the placement frame.
+        // The placer may still trigger their own trap after the initial
+        // placement window by reversing or driving back over it.
+        if (victim == Owner && Time.time - bornAt < OwnerGraceSeconds) return;
         float duration = Kind == HeldItemKind.Trashcan ? 3.8f :
             Kind == HeldItemKind.GrittyLitter ? 1.7f : 3.0f;
         bool hit = victim.TryApplyStatus(Kind, duration);

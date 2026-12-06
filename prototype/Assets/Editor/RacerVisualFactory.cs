@@ -471,8 +471,13 @@ public static class RacerVisualFactory
                 new Vector3(side * 0.18f, 1.16f, 0.015f),
                 new Vector3(0.20f, 0.045f, 0.035f),
                 Quaternion.Euler(0f, 0f, side * -22f), black);
+            Part(PrimitiveType.Sphere, "Patrick Eye", root,
+                new Vector3(side * 0.13f, 0.97f, -0.015f),
+                new Vector3(0.16f, 0.21f, 0.06f), Quaternion.identity, white);
+            Part(PrimitiveType.Sphere, "Patrick Pupil", root,
+                new Vector3(side * 0.13f, 0.97f, 0.035f),
+                new Vector3(0.075f, 0.10f, 0.035f), Quaternion.identity, black);
         }
-        Eyes(root, 0.97f, 0.045f, 0.17f, white, black);
         Part(PrimitiveType.Sphere, "Patrick Open Smile", root,
             new Vector3(0f, 0.66f, 0.045f), new Vector3(0.39f, 0.24f, 0.045f),
             Quaternion.identity, black);

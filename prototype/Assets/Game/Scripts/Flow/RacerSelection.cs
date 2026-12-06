@@ -134,8 +134,10 @@ public sealed class RacerSelection : MonoBehaviour
     {
         float deltaX = pointerX - lastDragX;
         lastDragX = pointerX;
+        // The camera looks toward negative Z, so a negative yaw makes the
+        // visible kart follow the finger's horizontal movement on screen.
         previewStage.Rotate(0f,
-            deltaX * 180f / Mathf.Max(1f, previewInteractionRect.width),
+            -deltaX * 180f / Mathf.Max(1f, previewInteractionRect.width),
             0f, Space.Self);
     }
 

@@ -5,7 +5,9 @@ public sealed class RearPowderHazard : MonoBehaviour
 {
     public ItemHolder Owner;
     public float LifetimeSeconds = 12f;
-    public float ArmingDelaySeconds = 0.65f;
+    // Only the placer gets grace; a racer already following close behind is
+    // affected as soon as the patch enters the physics simulation.
+    public float OwnerGraceSeconds = 0.65f;
     public float SlowSeconds = 3.4f;
     public float SpeedMultiplier = 0.42f;
 
@@ -82,9 +84,10 @@ public sealed class RearPowderHazard : MonoBehaviour
 
     private void TryTrigger(Collider other)
     {
-        if (spent || Time.time - bornAt < ArmingDelaySeconds) return;
+        if (spent) return;
         ItemHolder victim = other.GetComponentInParent<ItemHolder>();
         if (victim == null) return;
+        if (victim == Owner && Time.time - bornAt < OwnerGraceSeconds) return;
         bool hit = victim.TryApplySlow(SlowSeconds, SpeedMultiplier);
         if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
         CoconutHitEffect.Spawn(victim.transform, hit);
