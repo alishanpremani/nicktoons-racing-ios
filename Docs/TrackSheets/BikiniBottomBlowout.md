@@ -46,3 +46,7 @@ The source footage is 502×360. It supports silhouettes, colors, and sequence, b
 ## App Store counterpart
 
 Rename the course and replace Bikini Bottom and SpongeBob-specific architecture, character references, and recognizable layout/signage with an original underwater town. Keep the generic racing idea, sand/kelp ecosystem, bridge and cave progression, using original models and artwork. The current PS1-inspired silhouette study is for the private prototype.
+
+## Next source art pass, awaiting phone build
+
+The December 5 pass adds a darker painted blue-violet cave surface, a warm entrance lip, black-and-white bridge chevrons, seven rounded porthole homes on the town approach, and slow motion on selected kelp and sea flowers. All seven homes were checked against the full sampled route, not just their local placement points: the nearest centerline distance is 31–37 m, leaving at least 17 m beyond the 14 m road half-width before the home's own dimensions. The road and checkpoint spline remain unchanged. Check the texture tint, chevron visibility, and town composition on the physical iPhone after the next requested export.

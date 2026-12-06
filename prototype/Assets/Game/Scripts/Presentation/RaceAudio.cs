@@ -26,6 +26,8 @@ public sealed class RaceAudio : MonoBehaviour
     private static readonly HashSet<string> playedRaceSongs =
         new HashSet<string>(StringComparer.Ordinal);
     private static string lastRaceSong;
+    private static int menuResumeSample = -1;
+    private static string menuResumeClipName;
     private AudioClip tickClip;
     private AudioClip goClip;
     private AudioClip lapClip;
@@ -52,7 +54,7 @@ public sealed class RaceAudio : MonoBehaviour
         music.playOnAwake = false;
         music.loop = true;
         music.spatialBlend = 0f;
-        music.volume = 0.16f;
+        music.volume = 0.11f;
         effects = gameObject.AddComponent<AudioSource>();
         effects.playOnAwake = false;
         effects.spatialBlend = 0f;
@@ -86,8 +88,26 @@ public sealed class RaceAudio : MonoBehaviour
         drift.Play();
         music.clip = musicClip;
         music.Play();
+        // The menu reloads a different Unity scene for each track preview.
+        // Resume the same song at its saved sample rather than restarting it.
+        if (menuResumeSample >= 0 && menuResumeClipName == musicClip.name &&
+            musicClip.samples > 0)
+            music.timeSamples = Mathf.Clamp(menuResumeSample, 0,
+                musicClip.samples - 1);
+        menuResumeSample = -1;
+        menuResumeClipName = null;
         musicStartedAt = Time.unscaledTime;
         musicTargetVolume = 0.11f;
+    }
+
+    public static void PreserveMenuPlaybackForPreview()
+    {
+        RaceAudio audio = FindFirstObjectByType<RaceAudio>();
+        if (audio == null || audio.Director == null ||
+            audio.Director.State != RaceState.Menu ||
+            audio.music == null || audio.music.clip == null) return;
+        menuResumeSample = audio.music.timeSamples;
+        menuResumeClipName = audio.music.clip.name;
     }
 
     private void Update()

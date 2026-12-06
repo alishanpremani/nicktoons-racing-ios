@@ -8,6 +8,9 @@ public static class RacerVisualFactory
     private const string GeneratedFolder = "Assets/Game/Generated";
     private static bool buildingKartParts;
     private static Mesh roundedKartMesh;
+    private static Mesh sweptKartMesh;
+    private static Mesh pointedTipMesh;
+    private static Mesh patrickStarMesh;
 
     public static RacerVisualIdentity Build(Transform kart, int racerId,
         Material paint, Material rubber, Material seat)
@@ -109,8 +112,8 @@ public static class RacerVisualFactory
         // The PS1 chase view reads as a shallow open buggy with visible road
         // between the side rails. Keep the physics box on the kart root; this
         // is visual geometry only.
-        Part(PrimitiveType.Cube, "Chassis", root, new Vector3(0f, -0.23f, 0f),
-            new Vector3(1.20f, 0.23f, 1.88f), Quaternion.identity, paint);
+        MeshPart("Swept Kart Shell", root, Vector3.zero, Vector3.one,
+            Quaternion.identity, paint, SweptKartMesh());
         Part(PrimitiveType.Sphere, "Rounded Front Cowl", root,
             new Vector3(0f, -0.07f, 0.87f), new Vector3(1.04f, 0.28f, 0.55f),
             Quaternion.identity, paint);
@@ -150,7 +153,7 @@ public static class RacerVisualFactory
         }
         Part(PrimitiveType.Cube, "Seat", root, new Vector3(0f, 0.08f, -0.34f),
             new Vector3(0.72f, 0.35f, 0.65f), Quaternion.identity, seat);
-        Part(PrimitiveType.Cube, "Front Nose", root, new Vector3(0f, -0.07f, 0.9f),
+        Part(PrimitiveType.Sphere, "Front Nose", root, new Vector3(0f, -0.07f, 0.9f),
             new Vector3(0.9f, 0.17f, 0.45f), Quaternion.identity, paint);
         Part(PrimitiveType.Sphere, "Low Rear Transom", root,
             new Vector3(0f, -0.16f, -0.97f),
@@ -170,10 +173,16 @@ public static class RacerVisualFactory
                         0.20f, id == 1 || id == 4 ? 0.54f : 0.49f),
                     Quaternion.Euler(0f, 0f, 90f), id == 0 ? darkBlue : rubber);
                 // Offset spoke makes the spin readable from the chase camera.
-                Part(PrimitiveType.Cube, "Wheel Spoke", wheel.transform,
-                    new Vector3(0f, -side * 1.07f, 0.46f),
-                    new Vector3(0.16f, 0.08f, 0.32f),
-                    Quaternion.identity, seat);
+                for (int spoke = 0; spoke < 4; spoke++)
+                {
+                    float spokeAngle = spoke * 90f;
+                    Part(PrimitiveType.Cube, "Wheel Spoke", wheel.transform,
+                        new Vector3(Mathf.Sin(spokeAngle * Mathf.Deg2Rad) * 0.42f,
+                            -side * 1.07f,
+                            Mathf.Cos(spokeAngle * Mathf.Deg2Rad) * 0.42f),
+                        new Vector3(0.10f, 0.07f, 0.34f),
+                        Quaternion.Euler(0f, spokeAngle, 0f), seat);
+                }
                 Part(PrimitiveType.Cylinder, "Wheel Hub", wheel.transform,
                     new Vector3(0f, -side * 1.08f, 0f),
                     new Vector3(0.12f, 0.06f, 0.12f),
@@ -236,8 +245,8 @@ public static class RacerVisualFactory
                         new Vector3(0.18f, 0.20f, 0.18f), Quaternion.identity, dustyPink);
                 }
                 Part(PrimitiveType.Cube, "Pink Rear Crest", root,
-                    new Vector3(0f, 0.40f, -0.87f),
-                    new Vector3(0.96f, 0.52f, 0.12f), Quaternion.identity, dustyPink);
+                    new Vector3(0f, 0.14f, -0.87f),
+                    new Vector3(0.72f, 0.19f, 0.12f), Quaternion.identity, dustyPink);
                 break;
             case 4:
                 Part(PrimitiveType.Cube, "Safari Jeep Nose", root,
@@ -260,11 +269,11 @@ public static class RacerVisualFactory
                 break;
             case 5:
                 Part(PrimitiveType.Cube, "Boxy Van Front", root,
-                    new Vector3(0f, 0.20f, 0.81f),
-                    new Vector3(1.20f, 0.76f, 0.71f), Quaternion.identity, grayGreen);
+                    new Vector3(0f, 0.08f, 0.81f),
+                    new Vector3(1.20f, 0.49f, 0.71f), Quaternion.identity, grayGreen);
                 Part(PrimitiveType.Cube, "Van Windshield", root,
-                    new Vector3(0f, 0.52f, 1.19f),
-                    new Vector3(0.82f, 0.31f, 0.05f), Quaternion.identity, darkBlue);
+                    new Vector3(0f, 0.28f, 1.19f),
+                    new Vector3(0.82f, 0.20f, 0.05f), Quaternion.identity, darkBlue);
                 Part(PrimitiveType.Cube, "Van Grille", root,
                     new Vector3(0f, -0.10f, 1.21f),
                     new Vector3(0.56f, 0.16f, 0.06f), Quaternion.identity, chrome);
@@ -292,11 +301,11 @@ public static class RacerVisualFactory
                     new Vector3(0.85f, 0.32f, 0.65f), Quaternion.identity, sand);
                 for (int side = -1; side <= 1; side += 2)
                     Part(PrimitiveType.Cube, "Helga Tall Pink Side", root,
-                        new Vector3(side * 0.62f, 0.15f, -0.13f),
-                        new Vector3(0.19f, 0.60f, 1.58f), Quaternion.identity, dustyPink);
+                        new Vector3(side * 0.62f, 0.08f, -0.13f),
+                        new Vector3(0.15f, 0.43f, 1.58f), Quaternion.identity, dustyPink);
                 Part(PrimitiveType.Cube, "Helga Rear Arch", root,
-                    new Vector3(0f, 0.36f, -0.79f),
-                    new Vector3(1.05f, 0.42f, 0.19f), Quaternion.identity, dustyPink);
+                    new Vector3(0f, 0.12f, -0.79f),
+                    new Vector3(0.75f, 0.18f, 0.16f), Quaternion.identity, dustyPink);
                 break;
             case 8:
                 Part(PrimitiveType.Cube, "Eliza Square Safari Front", root,
@@ -441,33 +450,113 @@ public static class RacerVisualFactory
     private static void BuildPatrick(Transform root, Material pink,
         Material green, Material purple, Material white, Material black)
     {
-        Part(PrimitiveType.Sphere, "Starfish Body", root,
-            new Vector3(0f, 0.54f, -0.34f), new Vector3(0.77f, 0.80f, 0.48f),
-            Quaternion.identity, pink);
-        Part(PrimitiveType.Sphere, "Green Shorts", root,
-            new Vector3(0f, 0.20f, -0.34f), new Vector3(0.80f, 0.30f, 0.50f),
-            Quaternion.identity, green);
-        Part(PrimitiveType.Capsule, "Tall Pointed Star Tip", root,
-            new Vector3(0f, 1.09f, -0.34f), new Vector3(0.24f, 0.56f, 0.27f),
-            Quaternion.identity, pink);
+        // One rounded, tapered star mesh carries the head, arms, belly and
+        // lower points. Separate cones used to read as a ball with spikes.
+        Material coral = Mat("Patrick Coral Pink", new Color(1f, 0.56f, 0.53f));
+        Material lime = Mat("Patrick Lime Shorts", new Color(0.68f, 0.90f, 0.32f));
+        MeshPart("Patrick Continuous Star Body", root, Vector3.zero,
+            Vector3.one, Quaternion.identity, coral, PatrickStarMesh());
+        Part(PrimitiveType.Sphere, "Patrick Lime Shorts", root,
+            new Vector3(0f, 0.20f, -0.34f), new Vector3(0.84f, 0.30f, 0.55f),
+            Quaternion.identity, lime);
         for (int side = -1; side <= 1; side += 2)
         {
-            Part(PrimitiveType.Capsule, "Outstretched Star Arm", root,
-                new Vector3(side * 0.50f, 0.56f, -0.32f),
-                new Vector3(0.23f, 0.42f, 0.26f),
-                Quaternion.Euler(0f, 0f, side * -68f), pink);
-            Part(PrimitiveType.Capsule, "Lower Star Point", root,
-                new Vector3(side * 0.27f, 0.16f, -0.34f),
-                new Vector3(0.22f, 0.24f, 0.24f),
-                Quaternion.Euler(0f, 0f, side * 16f), pink);
-            Part(PrimitiveType.Sphere, "Purple Shorts Flower", root,
-                new Vector3(side * 0.23f, 0.16f, -0.60f),
-                new Vector3(0.14f, 0.10f, 0.025f), Quaternion.identity, purple);
+            Part(PrimitiveType.Sphere, "Purple Shorts Flower Front", root,
+                new Vector3(side * 0.25f, 0.20f, -0.065f),
+                new Vector3(0.17f, 0.10f, 0.025f), Quaternion.identity, purple);
+            Part(PrimitiveType.Sphere, "Purple Shorts Flower Rear", root,
+                new Vector3(side * 0.24f, 0.17f, -0.625f),
+                new Vector3(0.17f, 0.10f, 0.025f), Quaternion.identity, purple);
+            Part(PrimitiveType.Cube, "Patrick Eyebrow", root,
+                new Vector3(side * 0.18f, 1.16f, 0.015f),
+                new Vector3(0.20f, 0.045f, 0.035f),
+                Quaternion.Euler(0f, 0f, side * -22f), black);
         }
-        Eyes(root, 0.78f, -0.04f, 0.16f, white, black);
-        Part(PrimitiveType.Cube, "Patrick Grin", root,
-            new Vector3(0f, 0.55f, -0.07f),
-            new Vector3(0.35f, 0.07f, 0.04f), Quaternion.identity, black);
+        Eyes(root, 0.97f, 0.045f, 0.17f, white, black);
+        Part(PrimitiveType.Sphere, "Patrick Open Smile", root,
+            new Vector3(0f, 0.66f, 0.045f), new Vector3(0.39f, 0.24f, 0.045f),
+            Quaternion.identity, black);
+        Part(PrimitiveType.Sphere, "Patrick Smile Tongue", root,
+            new Vector3(0f, 0.58f, 0.088f), new Vector3(0.22f, 0.09f, 0.02f),
+            Quaternion.identity, pink);
+    }
+
+    private static Mesh PatrickStarMesh()
+    {
+        if (patrickStarMesh != null) return patrickStarMesh;
+        const string path = GeneratedFolder + "/PatrickContinuousStar_v1.asset";
+        patrickStarMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (patrickStarMesh != null) return patrickStarMesh;
+
+        // Front silhouette follows the supplied Patrick reference: high head
+        // point, two broad raised arms, rounded belly, and two lower points.
+        // Four contour rings make the center full and the tips thinner.
+        Vector2[] left =
+        {
+            new Vector2(0f, 1.52f), new Vector2(-0.09f, 1.48f),
+            new Vector2(-0.17f, 1.34f), new Vector2(-0.32f, 1.02f),
+            new Vector2(-0.43f, 0.79f), new Vector2(-0.54f, 0.74f),
+            new Vector2(-0.79f, 0.86f), new Vector2(-1.02f, 0.94f),
+            new Vector2(-1.08f, 0.89f), new Vector2(-1.05f, 0.78f),
+            new Vector2(-0.84f, 0.59f), new Vector2(-0.62f, 0.44f),
+            new Vector2(-0.51f, 0.24f), new Vector2(-0.45f, 0.02f),
+            new Vector2(-0.36f, -0.04f), new Vector2(-0.27f, -0.02f),
+            new Vector2(-0.12f, 0.14f), new Vector2(0f, 0.19f)
+        };
+        int count = left.Length * 2 - 2;
+        Vector2[] outline = new Vector2[count];
+        for (int i = 0; i < left.Length; i++) outline[i] = left[i];
+        for (int i = left.Length - 2; i > 0; i--)
+            outline[count - i] = new Vector2(-left[i].x, left[i].y);
+
+        Vector3[] vertices = new Vector3[count * 4 + 2];
+        List<int> triangles = new List<int>(count * 24);
+        const float centerY = 0.69f;
+        const float centerZ = -0.34f;
+        for (int ring = 0; ring < 4; ring++)
+        {
+            bool inner = ring == 0 || ring == 3;
+            float span = inner ? 0.62f : 1f;
+            float side = ring < 2 ? 1f : -1f;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 p = outline[i];
+                float tip = Mathf.Max(Mathf.Abs(p.x) / 1.08f,
+                    Mathf.Abs(p.y - centerY) / 0.86f);
+                float depth = Mathf.Lerp(0.5f, 1f,
+                    1f - Mathf.Clamp01(tip));
+                vertices[ring * count + i] = new Vector3(p.x * span,
+                    Mathf.Lerp(centerY, p.y, span), centerZ + side *
+                    (inner ? 0.33f : 0.14f) * depth);
+            }
+        }
+        int frontCenter = count * 4;
+        int backCenter = frontCenter + 1;
+        vertices[frontCenter] = new Vector3(0f, centerY, centerZ + 0.36f);
+        vertices[backCenter] = new Vector3(0f, centerY, centerZ - 0.36f);
+        for (int i = 0; i < count; i++)
+        {
+            int next = (i + 1) % count;
+            triangles.Add(frontCenter); triangles.Add(i); triangles.Add(next);
+            triangles.Add(backCenter); triangles.Add(3 * count + next);
+            triangles.Add(3 * count + i);
+            for (int ring = 0; ring < 3; ring++)
+            {
+                int a = ring * count + i;
+                int b = ring * count + next;
+                int c = (ring + 1) * count + i;
+                int d = (ring + 1) * count + next;
+                triangles.Add(a); triangles.Add(c); triangles.Add(b);
+                triangles.Add(b); triangles.Add(c); triangles.Add(d);
+            }
+        }
+        patrickStarMesh = new Mesh { name = "Patrick Continuous Rounded Star" };
+        patrickStarMesh.vertices = vertices;
+        patrickStarMesh.triangles = triangles.ToArray();
+        patrickStarMesh.RecalculateNormals();
+        patrickStarMesh.RecalculateBounds();
+        AssetDatabase.CreateAsset(patrickStarMesh, path);
+        return patrickStarMesh;
     }
 
     private static void BuildTommy(Transform root, Material skin, Material blue,
@@ -523,7 +612,7 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Sphere, "Face", root,
             new Vector3(0f, 0.76f, -0.36f), new Vector3(0.64f, 0.57f, 0.52f),
             Quaternion.identity, skin);
-        Part(PrimitiveType.Cube, "Broad Yellow Back Hair", root,
+        Part(PrimitiveType.Sphere, "Broad Yellow Back Hair", root,
             new Vector3(0f, 0.91f, -0.55f),
             new Vector3(0.82f, 0.54f, 0.26f), Quaternion.identity, yellow);
         Part(PrimitiveType.Sphere, "Rounded Hair Crown", root,
@@ -584,10 +673,10 @@ public static class RacerVisualFactory
             new Vector3(0.23f, 0.61f, -0.2f), new Vector3(0.48f, 0.44f, 0.49f),
             Quaternion.identity, yellow);
         for (int side = -1; side <= 1; side += 2)
-            Part(PrimitiveType.Cube, "Cat Ear", root,
+            MeshPart("Cat Ear", root,
                 new Vector3(-0.23f + side * 0.16f, 0.92f, -0.51f),
-                new Vector3(0.16f, 0.25f, 0.13f),
-                Quaternion.Euler(0f, 0f, side * -20f), orange);
+                new Vector3(0.19f, 0.38f, 0.16f),
+                Quaternion.Euler(0f, 0f, side * -20f), orange, PointedTipMesh());
         Part(PrimitiveType.Sphere, "Dog Nose", root,
             new Vector3(0.23f, 0.58f, 0.12f), new Vector3(0.22f, 0.18f, 0.15f),
             Quaternion.identity, black);
@@ -605,15 +694,15 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Sphere, "Arnold Long Football Head", root,
             new Vector3(0f, 0.76f, -0.37f), new Vector3(1.16f, 0.52f, 0.43f),
             Quaternion.identity, skin);
-        Part(PrimitiveType.Cube, "Arnold Hair Crown", root,
+        Part(PrimitiveType.Sphere, "Arnold Hair Crown", root,
             new Vector3(0f, 1.02f, -0.41f), new Vector3(1.25f, 0.18f, 0.38f),
             Quaternion.identity, yellow);
         for (int side = -1; side <= 1; side += 2)
         {
-            Part(PrimitiveType.Capsule, "Wide Yellow Hair Wing", root,
+            MeshPart("Wide Yellow Hair Wing", root,
                 new Vector3(side * 0.62f, 1.04f, -0.42f),
-                new Vector3(0.24f, 0.39f, 0.26f),
-                Quaternion.Euler(0f, 0f, side * -68f), yellow);
+                new Vector3(0.30f, 0.52f, 0.28f),
+                Quaternion.Euler(0f, 0f, side * -68f), yellow, PointedTipMesh());
             Part(PrimitiveType.Sphere, "Arnold Ear", root,
                 new Vector3(side * 0.61f, 0.72f, -0.38f),
                 new Vector3(0.20f, 0.20f, 0.13f), Quaternion.identity, skin);
@@ -746,10 +835,10 @@ public static class RacerVisualFactory
             new Vector3(0.57f, 0.46f, 0.43f), Quaternion.identity, purple);
         for (int side = -1; side <= 1; side += 2)
         {
-            Part(PrimitiveType.Capsule, "Ickis Huge Pointed Ear", root,
+            MeshPart("Ickis Huge Pointed Ear", root,
                 new Vector3(side * 0.39f, 1.00f, -0.39f),
-                new Vector3(0.21f, 0.42f, 0.17f),
-                Quaternion.Euler(0f, 0f, side * -38f), purple);
+                new Vector3(0.26f, 0.83f, 0.20f),
+                Quaternion.Euler(0f, 0f, side * -38f), purple, PointedTipMesh());
             Part(PrimitiveType.Sphere, "Ickis Yellow Eye", root,
                 new Vector3(side * 0.15f, 0.76f, -0.08f),
                 new Vector3(0.25f, 0.22f, 0.12f), Quaternion.identity, yellow);
@@ -874,6 +963,128 @@ public static class RacerVisualFactory
         Collider collider = part.GetComponent<Collider>();
         if (collider != null) Object.DestroyImmediate(collider);
         return part;
+    }
+
+    private static GameObject MeshPart(string name, Transform parent,
+        Vector3 position, Vector3 scale, Quaternion rotation,
+        Material material, Mesh mesh)
+    {
+        GameObject part = new GameObject(name);
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localRotation = rotation;
+        part.transform.localScale = scale;
+        part.AddComponent<MeshFilter>().sharedMesh = mesh;
+        part.AddComponent<MeshRenderer>().sharedMaterial = material;
+        return part;
+    }
+
+    private static Mesh SweptKartMesh()
+    {
+        if (sweptKartMesh != null) return sweptKartMesh;
+        const string path = GeneratedFolder + "/SweptKartShell.asset";
+        sweptKartMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (sweptKartMesh != null) return sweptKartMesh;
+
+        // Seven cross sections form an open-buggy silhouette: broad wheelbase,
+        // low cockpit, raised bonnet and a tapered nose. Shared by all karts.
+        float[] stations = { -1.18f, -0.92f, -0.45f, 0.15f, 0.72f, 1.06f, 1.31f };
+        float[] widths = { 0.39f, 0.62f, 0.58f, 0.59f, 0.56f, 0.51f, 0.28f };
+        float[] tops = { -0.12f, 0.055f, -0.035f, -0.015f, 0.05f, 0.02f, -0.12f };
+        float[] bottoms = { -0.29f, -0.34f, -0.34f, -0.33f, -0.31f, -0.28f, -0.20f };
+        int sectionCount = stations.Length;
+        Vector3[] vertices = new Vector3[sectionCount * 8 + 2];
+        Vector2[] uv = new Vector2[vertices.Length];
+        List<int> triangles = new List<int>((sectionCount - 1) * 8 * 6 + 48);
+        for (int section = 0; section < sectionCount; section++)
+        {
+            float w = widths[section];
+            float top = tops[section];
+            float bottom = bottoms[section];
+            float curve = Mathf.Min(0.07f, (top - bottom) * 0.22f);
+            Vector2[] outline =
+            {
+                new Vector2(-w * 0.78f, top), new Vector2(w * 0.78f, top),
+                new Vector2(w, top - curve), new Vector2(w, bottom + curve),
+                new Vector2(w * 0.78f, bottom), new Vector2(-w * 0.78f, bottom),
+                new Vector2(-w, bottom + curve), new Vector2(-w, top - curve)
+            };
+            for (int corner = 0; corner < 8; corner++)
+            {
+                int index = section * 8 + corner;
+                vertices[index] = new Vector3(outline[corner].x,
+                    outline[corner].y, stations[section]);
+                uv[index] = new Vector2(corner / 8f,
+                    section / (sectionCount - 1f));
+            }
+            if (section == sectionCount - 1) continue;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                int next = (corner + 1) % 8;
+                int a = section * 8 + corner;
+                int b = section * 8 + next;
+                int c = (section + 1) * 8 + corner;
+                int d = (section + 1) * 8 + next;
+                triangles.Add(a); triangles.Add(c); triangles.Add(b);
+                triangles.Add(b); triangles.Add(c); triangles.Add(d);
+            }
+        }
+        int backCenter = sectionCount * 8;
+        int frontCenter = backCenter + 1;
+        vertices[backCenter] = new Vector3(0f,
+            (tops[0] + bottoms[0]) * 0.5f, stations[0]);
+        vertices[frontCenter] = new Vector3(0f,
+            (tops[sectionCount - 1] + bottoms[sectionCount - 1]) * 0.5f,
+            stations[sectionCount - 1]);
+        for (int corner = 0; corner < 8; corner++)
+        {
+            int next = (corner + 1) % 8;
+            triangles.Add(backCenter); triangles.Add(corner); triangles.Add(next);
+            triangles.Add(frontCenter);
+            triangles.Add((sectionCount - 1) * 8 + next);
+            triangles.Add((sectionCount - 1) * 8 + corner);
+        }
+        sweptKartMesh = new Mesh { name = "Swept Kart Shell" };
+        sweptKartMesh.vertices = vertices;
+        sweptKartMesh.uv = uv;
+        sweptKartMesh.triangles = triangles.ToArray();
+        sweptKartMesh.RecalculateNormals();
+        sweptKartMesh.RecalculateBounds();
+        AssetDatabase.CreateAsset(sweptKartMesh, path);
+        return sweptKartMesh;
+    }
+
+    private static Mesh PointedTipMesh()
+    {
+        if (pointedTipMesh != null) return pointedTipMesh;
+        const string path = GeneratedFolder + "/PointedRacerTip.asset";
+        pointedTipMesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (pointedTipMesh != null) return pointedTipMesh;
+        const int sides = 10;
+        Vector3[] vertices = new Vector3[sides + 2];
+        int[] triangles = new int[sides * 6];
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.PI * 2f / sides;
+            vertices[i] = new Vector3(Mathf.Cos(angle) * 0.5f,
+                -0.5f, Mathf.Sin(angle) * 0.5f);
+            int t = i * 6;
+            triangles[t] = i;
+            triangles[t + 1] = sides;
+            triangles[t + 2] = (i + 1) % sides;
+            triangles[t + 3] = sides + 1;
+            triangles[t + 4] = i;
+            triangles[t + 5] = (i + 1) % sides;
+        }
+        vertices[sides] = new Vector3(0f, 0.5f, 0f);
+        vertices[sides + 1] = new Vector3(0f, -0.5f, 0f);
+        pointedTipMesh = new Mesh { name = "Pointed Racer Tip" };
+        pointedTipMesh.vertices = vertices;
+        pointedTipMesh.triangles = triangles;
+        pointedTipMesh.RecalculateNormals();
+        pointedTipMesh.RecalculateBounds();
+        AssetDatabase.CreateAsset(pointedTipMesh, path);
+        return pointedTipMesh;
     }
 
     private static Mesh RoundedKartMesh()

@@ -127,6 +127,8 @@ The manual says this opponent drives a sleek black car and withholds the rider's
 
 The Unity art factory now builds thirteen **code-built visual studies**: SpongeBob, Patrick, Tommy, Angelica, Darwin, CatDog, Arnold, Helga, Eliza, Daggett & Norbert, Ickis, Stimpy, and the Mystery Rider. The latter is a black masked approximation, because only the manual's sleek-black-car description is established. The first twelve draw on directly inspected selection frames. A scene-side visual donor system allows the expanded roster to use the same six-kart race physics and rotating selection preview. These are newly made meshes, not extracted PS1 models or finished sprite art; all rear and side silhouettes need phone checks.
 
+The December 5 source pass adds a swept kart shell, softer body edges, more defined character points/ears, and secondary motion for hair, ears, tails, arms, and paired heads. Fresh source renders of all thirteen front and rear views are in `Docs/Previews/Racers/`. The visuals remain simple material and mesh studies; their shared buggy understructure still differs from the distinctive PS1 vehicle designs. The next art stage should use these previews to choose one racer for a fully modeled, textured, rigged benchmark before applying that quality bar to the roster. The updated source has passed editor compilation but has not yet been exported to the iPhone.
+
 ## Asset capture checklist for one faithful private race
 
 1. Choose the first playable racer and two or more AI rivals from the verified roster. Use the existing six-racer race size.

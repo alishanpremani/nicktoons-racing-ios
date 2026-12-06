@@ -343,7 +343,7 @@ public static class PlayableRaceBootstrap
             motor.TopSpeed = 22.47f;
             motor.MaximumHorizontalSpeed = 33.528f;
             motor.Acceleration = 26f;
-            motor.AdditionalGravity = 4.905f;
+            motor.AdditionalGravity = 7.2f;
             motor.LateralGrip = 52f;
             motor.TurnRateAtSpeed = 75f;
             motor.SlideGripFraction = 0.35f;
@@ -411,34 +411,37 @@ public static class PlayableRaceBootstrap
         selection.Karts = selectableVisuals;
 
         GameObject pickups = new GameObject("Pickups");
-        // Small boost diamonds form clear single and double trails along the
-        // racing path. Full-charge orange diamonds sit alone between trails.
-        int[] trailStarts = { 120, 310, 620, 810 };
+        // Frequent, tightly spaced diamonds form single and double trails
+        // across different driving lines. Keep the groups between gift rows;
+        // full-charge orange diamonds remain isolated from each trail.
+        int[] trailStarts = { 120, 195, 320, 390, 470, 630, 815, 970 };
+        float[] trailLanes = { -6f, 4f, -3f, 6f, -5f, 3f, 6f, -4f };
         for (int trail = 0; trail < trailStarts.Length; trail++)
         {
-            bool doubleLine = trail % 2 == 1;
-            int length = doubleLine ? 3 : 4;
-            for (int step = 0; step < length; step++)
+            bool doubleLine = trail % 3 == 2;
+            for (int step = 0; step < 5; step++)
             {
-                float angle = Angle(trailStarts[trail] + step * 14, 1000);
+                float angle = Angle(trailStarts[trail] + step * 8, 1000);
                 if (doubleLine)
                 {
-                    BuildBoostPickup(pickups.transform, angle, -3f, false,
+                    BuildBoostPickup(pickups.transform, angle,
+                        trailLanes[trail] - 2f, false,
                         boostYellow, boostOrange, tokenCore, tokenSpark);
-                    BuildBoostPickup(pickups.transform, angle, 3f, false,
+                    BuildBoostPickup(pickups.transform, angle,
+                        trailLanes[trail] + 2f, false,
                         boostYellow, boostOrange, tokenCore, tokenSpark);
                 }
-                else BuildBoostPickup(pickups.transform, angle, 0f, false,
-                    boostYellow, boostOrange, tokenCore, tokenSpark);
+                else BuildBoostPickup(pickups.transform, angle,
+                    trailLanes[trail], false, boostYellow, boostOrange,
+                    tokenCore, tokenSpark);
             }
         }
-        foreach (int route in new[] { 550, 880 })
-            BuildBoostPickup(pickups.transform, Angle(route, 1000), 0f, true,
-                boostYellow, boostOrange, tokenCore, tokenSpark);
-        // Keep the underpass pickups in one readable longitudinal line.
-        for (int i = 0; i < 6; i++)
-            BuildBoostPickup(pickups.transform, Angle(375 + i * 25, 1000),
-                0f, false, boostYellow, boostOrange, tokenCore, tokenSpark);
+        int[] fullPositions = { 285, 720, 900 };
+        float[] fullLanes = { -7f, 7f, -2f };
+        for (int i = 0; i < fullPositions.Length; i++)
+            BuildBoostPickup(pickups.transform, Angle(fullPositions[i], 1000),
+                fullLanes[i], true, boostYellow, boostOrange,
+                tokenCore, tokenSpark);
 
         // Four boxes across each widened road section give eight racers more
         // routes into a pickup. Each package respawns independently.
@@ -1730,8 +1733,10 @@ public static class PlayableRaceBootstrap
             new Color(0.19f, 0.61f, 0.30f));
         Material purple = MaterialAsset("Bikini Coral Purple", new Color(0.53f, 0.25f, 0.62f));
         Material pink = MaterialAsset("Bikini Coral Pink", new Color(0.94f, 0.41f, 0.65f));
-        Material cave = MaterialAsset("Bikini Cave Blue", new Color(0.08f, 0.16f, 0.31f));
-        Material caveHighlight = MaterialAsset("Bikini Cave Blue Highlight", new Color(0.16f, 0.30f, 0.55f));
+        // These tints multiply the painted albedo; keep enough value for the
+        // blue/violet rock detail to survive iPhone lighting and color grading.
+        Material cave = MaterialAsset("Bikini Cave Blue", new Color(0.49f, 0.57f, 0.72f));
+        Material caveHighlight = MaterialAsset("Bikini Cave Blue Highlight", new Color(0.68f, 0.77f, 0.89f));
         Material fence = MaterialAsset("Bikini Woven Fence", new Color(0.32f, 0.27f, 0.17f));
         Material greenSilt = MaterialAsset("Bikini Green Seabed", new Color(0.27f, 0.55f, 0.25f));
         Material grayStone = MaterialAsset("Bikini Road Stone", new Color(0.37f, 0.39f, 0.42f));
@@ -1743,10 +1748,17 @@ public static class PlayableRaceBootstrap
             new Color(0.12f, 0.42f, 0.69f));
         Material flowerPink = MaterialAsset("Bikini Distant Flower Pink",
             new Color(0.80f, 0.30f, 0.66f));
-        ApplyAlbedo(cave, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
-        ApplyAlbedo(caveHighlight, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
+        Material caveLip = MaterialAsset("Bikini Cave Mouth Rust Lip",
+            new Color(0.68f, 0.32f, 0.12f));
+        Material chevronBlack = MaterialAsset("Bikini Bridge Chevron Black",
+            new Color(0.10f, 0.13f, 0.17f));
+        Material chevronWhite = MaterialAsset("Bikini Bridge Chevron White",
+            new Color(0.87f, 0.91f, 0.82f));
+        ApplyAlbedo(cave, "BikiniCaveBlueRockAlbedo_v1.png", Vector2.one);
+        ApplyAlbedo(caveHighlight, "BikiniCaveBlueRockAlbedo_v1.png", Vector2.one);
         ApplyAlbedo(purple, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
         ApplyAlbedo(pink, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
+        ApplyAlbedo(sand, "CoastalSandAlbedo_v1.png", Vector2.one);
 
         // Local PS1 longplay 12:50–13:52, followed through one full lap:
         // bridge near the line, fence approach, dark cave, open green/coral
@@ -1777,7 +1789,8 @@ public static class PlayableRaceBootstrap
                         new Vector3(0.85f + i % 3 * 0.2f,
                             1f + i % 4 * 0.16f, 1f),
                         Quaternion.Euler(0f, i * 41f, 0f),
-                        i % 2 == 0 ? kelp : kelpLight);
+                        i % 2 == 0 ? kelp : kelpLight,
+                        5f + i % 3, i * 0.83f + side);
                 }
                 if (i % 8 == 0)
                     AddBikiniMesh("Branching Fan Coral", root, BikiniCoralFanMesh(),
@@ -1809,6 +1822,12 @@ public static class PlayableRaceBootstrap
         foreach (float route in new[] { 0.34f, 0.505f })
         {
             float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            if (route < 0.4f)
+                AddBikiniMesh("Warm Cave Portal Outer Lip", root,
+                    BikiniCaveMouthMesh(),
+                    Center(angle) - Tangent(angle) * 0.42f + Vector3.up * 0.18f,
+                    new Vector3(1.065f, 1.07f, 1f),
+                    Quaternion.LookRotation(Tangent(angle)), caveLip);
             AddBikiniMesh("Sculpted Blue Cave Mouth", root,
                 BikiniCaveMouthMesh(), Center(angle) + Vector3.up * 0.18f,
                 Vector3.one, Quaternion.LookRotation(Tangent(angle)),
@@ -1842,6 +1861,23 @@ public static class PlayableRaceBootstrap
                         new Vector3(0.45f, 1.2f, 0.45f), along, plank,
                         solid: true);
             }
+        }
+        for (int i = 0; i < 9; i++)
+        {
+            float angle = Angle(111 + i * 3, 1000);
+            Transform sign = new GameObject("Bridge Exit Chevron " + i).transform;
+            sign.SetParent(root, false);
+            sign.localPosition = Center(angle) - Normal(angle) *
+                (RoadHalfWidth + 2.6f) + Vector3.up * 2.1f;
+            sign.localRotation = Quaternion.LookRotation(Tangent(angle));
+            AddVisual(PrimitiveType.Cube, "Chevron Dark Panel", sign,
+                Vector3.zero, new Vector3(0.16f, 1.6f, 2.8f),
+                Quaternion.identity, chevronBlack);
+            for (int stripe = -1; stripe <= 1; stripe += 2)
+                AddVisual(PrimitiveType.Cube, "Chevron Pale Stroke", sign,
+                    new Vector3(0.1f, 0f, stripe * 0.55f),
+                    new Vector3(0.05f, 1.22f, 0.25f),
+                    Quaternion.Euler(stripe * 37f, 0f, 0f), chevronWhite);
         }
         BuildBikiniRouteDetails(root, sand, fence, kelp, purple, pink,
             greenSilt, grayStone, cave, caveHighlight);
@@ -1917,7 +1953,8 @@ public static class PlayableRaceBootstrap
                 Vector3 sprig = edge + Normal(angle) * side * 3f;
                 AddBikiniMesh("Open Seabed Kelp", root, BikiniKelpMesh(),
                     sprig, new Vector3(0.8f, 0.95f, 0.8f),
-                    Quaternion.Euler(0f, i * 61f, 0f), kelp);
+                    Quaternion.Euler(0f, i * 61f, 0f), kelp,
+                    5.8f, i * 0.67f);
                 AddBikiniMesh("Open Seabed Coral Fan", root,
                     BikiniCoralFanMesh(), sprig + Normal(angle) * side * 2f,
                     new Vector3(0.9f, 0.8f, 0.9f),
@@ -2066,7 +2103,8 @@ public static class PlayableRaceBootstrap
                 BikiniKelpMesh(),
                 new Vector3(1f + i % 2, 0f, (i - 2) * 1.7f),
                 new Vector3(0.55f, 0.75f + i % 3 * 0.12f, 0.55f),
-                Quaternion.Euler(0f, i * 37f, 0f), kelp);
+                Quaternion.Euler(0f, i * 37f, 0f), kelp,
+                4.5f, i * 1.4f);
 
         float blueAngle = Angle(908, 1000);
         Transform blue = BikiniTownGroup(root, "Blue Porthole Civic Building",
@@ -2117,6 +2155,8 @@ public static class PlayableRaceBootstrap
             new Vector3(-2.1f, 10.9f, -1.8f), new Vector3(0.22f, 5.7f, 0.22f),
             Quaternion.identity, towerShade);
 
+        BuildBikiniNeighborhood(root, blueRim, glass, blueShadow);
+
         // Distant saturated silhouettes make the town read as a place rather
         // than six isolated cylinders, while staying well outside the road.
         for (int i = 0; i < 14; i++)
@@ -2139,6 +2179,56 @@ public static class PlayableRaceBootstrap
         }
     }
 
+    private static void BuildBikiniNeighborhood(Transform root, Material rim,
+        Material glass, Material doorShadow)
+    {
+        // Layer colorful inhabited shapes behind the three large reference
+        // landmarks. Their rounded roofs and portholes register at chase-view
+        // distance, while their footprints stay well outside the road edge.
+        Material[] walls =
+        {
+            MaterialAsset("Bikini Neighborhood Aqua", new Color(0.23f, 0.66f, 0.70f)),
+            MaterialAsset("Bikini Neighborhood Lavender", new Color(0.50f, 0.39f, 0.69f)),
+            MaterialAsset("Bikini Neighborhood Coral", new Color(0.79f, 0.43f, 0.32f)),
+            MaterialAsset("Bikini Neighborhood Seafoam", new Color(0.49f, 0.70f, 0.53f))
+        };
+        Material roof = MaterialAsset("Bikini Neighborhood Roof Trim",
+            new Color(0.85f, 0.72f, 0.48f));
+        int[] routes = { 802, 823, 848, 874, 896, 927, 958 };
+        for (int i = 0; i < routes.Length; i++)
+        {
+            int side = i % 2 == 0 ? 1 : -1;
+            float angle = Angle(routes[i], 1000);
+            Transform home = BikiniTownGroup(root,
+                "Rounded Porthole Neighborhood Home " + i, angle, side,
+                RoadHalfWidth + 17f + i % 3 * 3f);
+            float height = 8.5f + i % 3 * 2.2f;
+            Material wall = walls[i % walls.Length];
+            AddBikiniMesh("Curved House Wall", home, BikiniTownSpireMesh(),
+                Vector3.zero, new Vector3(3.2f + i % 2 * 0.5f, height, 3.2f),
+                Quaternion.Euler(0f, i * 11f, 0f), wall);
+            AddVisual(PrimitiveType.Sphere, "Soft House Dome", home,
+                new Vector3(0f, height - 0.1f, 0f),
+                new Vector3(3.3f, 1.9f, 3.3f), Quaternion.identity,
+                i % 2 == 0 ? roof : wall);
+            AddVisual(PrimitiveType.Sphere, "House Roof Finial", home,
+                new Vector3(0f, height + 1.3f, 0f),
+                new Vector3(0.48f, 1.1f, 0.48f), Quaternion.identity, roof);
+            float facing = side == -1 ? 1f : -1f;
+            AddVisual(PrimitiveType.Capsule, "Arched Shadow Door", home,
+                new Vector3(facing * 3.05f, 1.55f, 0f),
+                new Vector3(0.12f, 2.3f, 1.35f),
+                Quaternion.identity, doorShadow);
+            BikiniTownPorthole(home,
+                new Vector3(facing * 2.93f, height * 0.58f, -1.2f),
+                side == -1, rim, glass);
+            if (i % 2 == 0)
+                BikiniTownPorthole(home,
+                    new Vector3(facing * 2.93f, height * 0.58f, 1.2f),
+                    side == -1, rim, glass);
+        }
+    }
+
     private static void BuildBikiniAtmosphere(Transform root,
         Material flowerBlue, Material flowerPink)
     {
@@ -2156,7 +2246,8 @@ public static class PlayableRaceBootstrap
                 BikiniFlowerMesh(), center,
                 Vector3.one * (1.2f + i % 3 * 0.25f),
                 Quaternion.LookRotation(-Normal(angle) * side),
-                i % 3 == 0 ? flowerPink : flowerBlue);
+                i % 3 == 0 ? flowerPink : flowerBlue,
+                2.2f, i * 0.9f);
         }
     }
 
@@ -2183,7 +2274,8 @@ public static class PlayableRaceBootstrap
     }
 
     private static void AddBikiniMesh(string name, Transform parent, Mesh mesh,
-        Vector3 position, Vector3 scale, Quaternion rotation, Material material)
+        Vector3 position, Vector3 scale, Quaternion rotation, Material material,
+        float swayDegrees = 0f, float swayPhase = 0f)
     {
         GameObject part = new GameObject(name);
         part.transform.SetParent(parent);
@@ -2192,7 +2284,14 @@ public static class PlayableRaceBootstrap
         part.transform.localRotation = rotation;
         part.AddComponent<MeshFilter>().sharedMesh = mesh;
         part.AddComponent<MeshRenderer>().sharedMaterial = material;
-        part.isStatic = true;
+        part.isStatic = swayDegrees <= 0f;
+        if (swayDegrees > 0f)
+        {
+            BikiniAmbientSway sway = part.AddComponent<BikiniAmbientSway>();
+            sway.Degrees = swayDegrees;
+            sway.Phase = swayPhase;
+            sway.CyclesPerSecond = 0.34f + Mathf.Repeat(swayPhase * 0.13f, 0.18f);
+        }
     }
 
     private static Mesh SaveBikiniMesh(string fileName, Mesh mesh)

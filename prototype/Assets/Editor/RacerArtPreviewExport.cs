@@ -11,6 +11,19 @@ public static class RacerArtPreviewExport
     public static void Export()
     {
         EditorSceneManager.OpenScene("Assets/Scenes/PlayableRace.unity");
+        ExportInternal(false);
+    }
+
+    /// <summary>Renders current source art without rebuilding a race scene or iOS app.</summary>
+    public static void ExportFresh()
+    {
+        Directory.CreateDirectory("Assets/Game/Generated");
+        AssetDatabase.Refresh();
+        ExportInternal(true);
+    }
+
+    private static void ExportInternal(bool fresh)
+    {
         string output = Path.Combine(
             Directory.GetParent(Application.dataPath).Parent.FullName,
             "Docs/Previews/Racers");
@@ -30,27 +43,55 @@ public static class RacerArtPreviewExport
         RenderTexture target = new RenderTexture(768, 768, 24, RenderTextureFormat.ARGB32);
         Texture2D pixels = new Texture2D(768, 768, TextureFormat.RGB24, false);
         camera.targetTexture = target;
+        Material paint = null;
+        Material rubber = null;
+        Material seat = null;
+        GameObject lamp = null;
 
         try
         {
-            RacerVisualIdentity[] racers = Object.FindObjectsByType<RacerVisualIdentity>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (RacerVisualIdentity racer in racers)
+            if (fresh)
             {
-                if (racer.VisualRoot == null || racer.RacerId < 0 ||
-                    racer.RacerId >= RacerVisualIdentity.Names.Length) continue;
-                GameObject model = Object.Instantiate(racer.VisualRoot.gameObject, stage.transform);
-                model.transform.localPosition = Vector3.zero;
-                model.transform.localRotation = Quaternion.identity;
-                SetLayer(model.transform);
-                string safeName = RacerVisualIdentity.Names[racer.RacerId].Replace(' ', '_');
-                Capture(camera, target, pixels, stage.transform.position,
-                    new Vector3(2.2f, 1.55f, 3.6f),
-                    Path.Combine(output, safeName + "_front.png"));
-                Capture(camera, target, pixels, stage.transform.position,
-                    new Vector3(-2.2f, 1.55f, -3.6f),
-                    Path.Combine(output, safeName + "_rear.png"));
-                Object.DestroyImmediate(model);
+                paint = new Material(Shader.Find("Standard"));
+                rubber = new Material(Shader.Find("Standard"));
+                rubber.color = new Color(0.07f, 0.08f, 0.1f);
+                seat = new Material(Shader.Find("Standard"));
+                seat.color = new Color(0.18f, 0.21f, 0.27f);
+                lamp = new GameObject("Temporary Racer Preview Light");
+                Light light = lamp.AddComponent<Light>();
+                light.type = LightType.Directional;
+                light.intensity = 1.1f;
+                lamp.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                for (int i = 0; i < RacerVisualIdentity.Names.Length; i++)
+                {
+                    GameObject donor = new GameObject("Fresh Preview Donor");
+                    donor.transform.SetParent(stage.transform, false);
+                    RacerVisualIdentity racer = RacerVisualFactory.Build(
+                        donor.transform, i, paint, rubber, seat);
+                    SetLayer(racer.VisualRoot);
+                    CaptureRacer(camera, target, pixels, stage.transform.position,
+                        output, racer);
+                    Object.DestroyImmediate(donor);
+                }
+                AssetDatabase.SaveAssets();
+            }
+            else
+            {
+                RacerVisualIdentity[] racers = Object.FindObjectsByType<RacerVisualIdentity>(
+                    FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (RacerVisualIdentity racer in racers)
+                {
+                    if (racer.VisualRoot == null || racer.RacerId < 0 ||
+                        racer.RacerId >= RacerVisualIdentity.Names.Length) continue;
+                    GameObject model = Object.Instantiate(racer.VisualRoot.gameObject,
+                        stage.transform);
+                    model.transform.localPosition = Vector3.zero;
+                    model.transform.localRotation = Quaternion.identity;
+                    SetLayer(model.transform);
+                    CaptureRacer(camera, target, pixels, stage.transform.position,
+                        output, racer);
+                    Object.DestroyImmediate(model);
+                }
             }
         }
         finally
@@ -61,8 +102,25 @@ public static class RacerArtPreviewExport
             Object.DestroyImmediate(pixels);
             Object.DestroyImmediate(cameraObject);
             Object.DestroyImmediate(stage);
+            if (lamp != null) Object.DestroyImmediate(lamp);
+            if (paint != null) Object.DestroyImmediate(paint);
+            if (rubber != null) Object.DestroyImmediate(rubber);
+            if (seat != null) Object.DestroyImmediate(seat);
         }
         Debug.Log("Racer art previews exported to " + output);
+    }
+
+    private static void CaptureRacer(Camera camera, RenderTexture target,
+        Texture2D pixels, Vector3 stagePosition, string output,
+        RacerVisualIdentity racer)
+    {
+        string safeName = RacerVisualIdentity.Names[racer.RacerId].Replace(' ', '_');
+        Capture(camera, target, pixels, stagePosition,
+            new Vector3(2.2f, 1.55f, 3.6f),
+            Path.Combine(output, safeName + "_front.png"));
+        Capture(camera, target, pixels, stagePosition,
+            new Vector3(-2.2f, 1.55f, -3.6f),
+            Path.Combine(output, safeName + "_rear.png"));
     }
 
     private static void Capture(Camera camera, RenderTexture target, Texture2D pixels,

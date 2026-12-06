@@ -12,10 +12,23 @@ public sealed class RacerSelection : MonoBehaviour
     private Camera previewCamera;
     private Transform previewStage;
     private GameObject previewKart;
+    private Rect previewInteractionRect;
+    private bool previewInteractionReady;
+    private int draggingFingerId = -1;
+    private bool draggingMouse;
+    private float lastDragX;
     public int SelectedId { get; private set; }
     public Texture PreviewTexture => previewTexture;
     public string SelectedName => RacerVisualIdentity.Names[
         Mathf.Clamp(SelectedId, 0, RacerVisualIdentity.Names.Length - 1)];
+
+    // IMGUI supplies a top-left-origin rectangle; touch and mouse positions
+    // are converted from Unity's bottom-left-origin screen coordinates below.
+    public void SetPreviewInteractionRect(Rect rect)
+    {
+        previewInteractionRect = rect;
+        previewInteractionReady = rect.width > 0f && rect.height > 0f;
+    }
 
     private void Start()
     {
@@ -36,8 +49,94 @@ public sealed class RacerSelection : MonoBehaviour
     {
         if (previewCamera != null)
             previewCamera.enabled = Director != null && Director.State == RaceState.Menu;
-        if (previewStage != null && previewCamera != null && previewCamera.enabled)
+        bool dragEnded = UpdatePreviewDrag();
+        if (previewStage != null && previewCamera != null && previewCamera.enabled &&
+            draggingFingerId < 0 && !draggingMouse && !dragEnded)
             previewStage.Rotate(0f, 18f * Time.deltaTime, 0f, Space.Self);
+    }
+
+    private bool UpdatePreviewDrag()
+    {
+        if (previewStage == null || previewCamera == null ||
+            !previewCamera.enabled || !previewInteractionReady)
+        {
+            bool wasDragging = draggingFingerId >= 0 || draggingMouse;
+            draggingFingerId = -1;
+            draggingMouse = false;
+            return wasDragging;
+        }
+
+        if (Input.touchCount > 0)
+        {
+            // Ignore Unity's simulated mouse events while a touch is active.
+            draggingMouse = false;
+            if (draggingFingerId >= 0)
+            {
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    Touch touch = Input.GetTouch(i);
+                    if (touch.fingerId != draggingFingerId) continue;
+                    if (touch.phase == TouchPhase.Ended ||
+                        touch.phase == TouchPhase.Canceled)
+                    {
+                        draggingFingerId = -1;
+                        return true;
+                    }
+                    RotateFromDrag(touch.position.x);
+                    return false;
+                }
+                // The touch disappeared without an Ended event.
+                draggingFingerId = -1;
+                return true;
+            }
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch touch = Input.GetTouch(i);
+                if (touch.phase != TouchPhase.Began ||
+                    !PreviewContains(touch.position)) continue;
+                draggingFingerId = touch.fingerId;
+                lastDragX = touch.position.x;
+                break;
+            }
+            return false;
+        }
+
+        if (draggingFingerId >= 0)
+        {
+            draggingFingerId = -1;
+            return true;
+        }
+        if (draggingMouse)
+        {
+            if (!Input.GetMouseButton(0))
+            {
+                draggingMouse = false;
+                return true;
+            }
+            RotateFromDrag(Input.mousePosition.x);
+            return false;
+        }
+        if (Input.GetMouseButtonDown(0) && PreviewContains(Input.mousePosition))
+        {
+            draggingMouse = true;
+            lastDragX = Input.mousePosition.x;
+        }
+        return false;
+    }
+
+    private bool PreviewContains(Vector2 screenPosition)
+    {
+        return previewInteractionRect.Contains(new Vector2(screenPosition.x,
+            Screen.height - screenPosition.y));
+    }
+
+    private void RotateFromDrag(float pointerX)
+    {
+        float deltaX = pointerX - lastDragX;
+        lastDragX = pointerX;
+        previewStage.Rotate(0f,
+            deltaX * 180f / Mathf.Max(1f, previewInteractionRect.width),
+            0f, Space.Self);
     }
 
     private void OnDestroy()

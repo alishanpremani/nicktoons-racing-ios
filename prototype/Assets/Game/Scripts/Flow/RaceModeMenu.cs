@@ -68,10 +68,12 @@ public sealed class RaceModeMenu : MonoBehaviour
             Rect preview = new Rect(leftX + (leftWidth - previewSize) * 0.5f,
                 bodyY + bodyHeight * 0.08f, previewSize, previewSize);
             GUI.Box(preview, GUIContent.none);
+            Rect previewImage = new Rect(preview.x + 4f, preview.y + 4f,
+                preview.width - 8f, preview.height - 8f);
+            Selector.SetPreviewInteractionRect(previewImage);
             if (Selector.PreviewTexture != null)
-                GUI.DrawTexture(new Rect(preview.x + 4f, preview.y + 4f,
-                    preview.width - 8f, preview.height - 8f),
-                    Selector.PreviewTexture, ScaleMode.ScaleToFit);
+                GUI.DrawTexture(previewImage, Selector.PreviewTexture,
+                    ScaleMode.ScaleToFit);
 
             float selectorY = preview.yMax + bodyHeight * 0.025f;
             float selectorHeight = bodyHeight * 0.13f;
@@ -102,8 +104,8 @@ public sealed class RaceModeMenu : MonoBehaviour
         if (GUI.Button(new Rect(rightX, trackY, trackArrowWidth,
             bodyHeight * 0.12f), "◀", buttonStyle))
         {
-            SceneManager.LoadScene(CupProgression.Scenes[
-                (trackIndex + CupProgression.Scenes.Length - 1) % CupProgression.Scenes.Length]);
+            LoadTrackPreview((trackIndex + CupProgression.Scenes.Length - 1) %
+                CupProgression.Scenes.Length);
             return;
         }
         float trackNameWidth = rightWidth - trackArrowWidth * 2f;
@@ -116,8 +118,7 @@ public sealed class RaceModeMenu : MonoBehaviour
         if (GUI.Button(new Rect(rightX + rightWidth - trackArrowWidth,
             trackY, trackArrowWidth, bodyHeight * 0.12f), "▶", buttonStyle))
         {
-            SceneManager.LoadScene(CupProgression.Scenes[
-                (trackIndex + 1) % CupProgression.Scenes.Length]);
+            LoadTrackPreview((trackIndex + 1) % CupProgression.Scenes.Length);
             return;
         }
         GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.155f,
@@ -196,6 +197,12 @@ public sealed class RaceModeMenu : MonoBehaviour
     {
         return difficulty == 0 ? "EASY  +5 MPH" :
             difficulty == 2 ? "HARD  -5 MPH" : "MEDIUM  EVEN";
+    }
+
+    private static void LoadTrackPreview(int index)
+    {
+        RaceAudio.PreserveMenuPlaybackForPreview();
+        SceneManager.LoadScene(CupProgression.Scenes[index]);
     }
 
     private void ChangeDifficulty(int direction)

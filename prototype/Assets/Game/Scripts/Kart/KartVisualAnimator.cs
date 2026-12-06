@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -18,6 +19,9 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform visual;
     private Transform driver;
     private Transform[] wheels;
+    private Transform steeringWheel;
+    private Quaternion steeringWheelRestRotation;
+    private Accent[] accents = new Accent[0];
     private Quaternion[] wheelRestRotations;
     private Vector3[] wheelRestPositions;
     private Vector3 visualRestPosition;
@@ -56,6 +60,16 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Material driftMaterial;
     private float finishStartedAt = -1f;
     private int recordedFinishPlace;
+
+    private struct Accent
+    {
+        public Transform Part;
+        public Vector3 RestPosition;
+        public Quaternion RestRotation;
+        public float Side;
+        public float Phase;
+        public byte Motion; // 1: soft detail, 2: arm/hand, 3: paired head
+    }
 
     private void Awake()
     {
@@ -270,6 +284,11 @@ public sealed class KartVisualAnimator : MonoBehaviour
         driver.localScale = Vector3.Scale(driverRestScale,
             new Vector3(1f + squash * 0.55f, 1f - squash,
                 1f + squash * 0.3f));
+        UpdateAccents(clock, visualSpeedRatio, visualSteer, hitWeight,
+            itemWeight, celebration, disappointment);
+        if (steeringWheel != null)
+            steeringWheel.localRotation = steeringWheelRestRotation *
+                Quaternion.Euler(0f, 0f, -visualSteer * 15f);
     }
 
     private void BindVisual(Transform root)
@@ -292,14 +311,19 @@ public sealed class KartVisualAnimator : MonoBehaviour
             driverRestRotation = driver.localRotation;
             driverRestScale = driver.localScale;
         }
+        BindAccents();
         Transform kart = root.Find("Kart Visual");
         if (kart == null)
         {
             wheels = new Transform[0];
             wheelRestRotations = new Quaternion[0];
             wheelRestPositions = new Vector3[0];
+            steeringWheel = null;
             return;
         }
+        steeringWheel = kart.Find("Steering Wheel Rim");
+        if (steeringWheel != null)
+            steeringWheelRestRotation = steeringWheel.localRotation;
         Transform[] descendants = kart.GetComponentsInChildren<Transform>(true);
         int count = 0;
         foreach (Transform part in descendants)
@@ -318,6 +342,97 @@ public sealed class KartVisualAnimator : MonoBehaviour
         }
         wheelAngle = 0f;
         CreateEffects(root);
+    }
+
+    private void BindAccents()
+    {
+        if (driver == null)
+        {
+            accents = new Accent[0];
+            return;
+        }
+        List<Accent> found = new List<Accent>();
+        foreach (Transform part in driver.GetComponentsInChildren<Transform>(true))
+        {
+            byte motion = AccentMotion(part.name);
+            if (motion == 0) continue;
+            found.Add(new Accent
+            {
+                Part = part,
+                RestPosition = part.localPosition,
+                RestRotation = part.localRotation,
+                Side = part.localPosition.x < -0.02f ? -1f :
+                    part.localPosition.x > 0.02f ? 1f : 0f,
+                Phase = found.Count * 1.29f + Mathf.Abs(GetInstanceID() % 11) * 0.37f,
+                Motion = motion
+            });
+        }
+        accents = found.ToArray();
+    }
+
+    private static byte AccentMotion(string name)
+    {
+        if (name.Contains("Pigtail") || name.Contains("Hair Wing") ||
+            name.Contains("Cat Ear") || name.Contains("Beaver Ear") ||
+            name.Contains("Broad Beaver Tail") || name.Contains("Ickis Huge Pointed Ear") ||
+            name.Contains("Tall Pointed Star Tip") || name.Contains("Small Hair Wisp"))
+            return 1;
+        if (name.Contains("Arm") || name.Contains("Hand") ||
+            name.Contains("Sleeve") || name.Contains("Shoulder") ||
+            name.Contains("Stimpy Paw"))
+            return 2;
+        if (name == "Beaver Head" || name == "Cat Head" ||
+            name == "Dog Head")
+            return 3;
+        return 0;
+    }
+
+    private void UpdateAccents(float clock, float speedRatio, float steer,
+        float hitWeight, float itemWeight, float celebration,
+        float disappointment)
+    {
+        for (int i = 0; i < accents.Length; i++)
+        {
+            Accent accent = accents[i];
+            if (accent.Part == null) continue;
+            float phase = clock * (6f + speedRatio * 3f) + accent.Phase;
+            float side = accent.Side == 0f ? (i % 2 == 0 ? -1f : 1f) : accent.Side;
+            if (accent.Motion == 1)
+            {
+                float sway = Mathf.Sin(phase) * (1.5f + speedRatio * 5f) -
+                    steer * speedRatio * 3.5f +
+                    Mathf.Sin(clock * 36f + accent.Phase) * hitWeight * 8f;
+                accent.Part.localRotation = accent.RestRotation *
+                    Quaternion.Euler(0f, 0f, side * sway);
+                accent.Part.localPosition = accent.RestPosition +
+                    Vector3.up * Mathf.Sin(phase) * speedRatio * 0.013f;
+            }
+            else if (accent.Motion == 2)
+            {
+                float gesture = itemWeight * 21f +
+                    Mathf.Abs(celebration) * 23f - disappointment * 7f;
+                Quaternion motion = Quaternion.Euler(-itemWeight * 6f, 0f,
+                    side * (gesture + steer * speedRatio * 4f));
+                // Arms, sleeves, hands and shoulder caps are separate meshes.
+                // Rotate their rest offsets around one shoulder point so a
+                // firing or finish gesture keeps the visual joints together.
+                Vector3 shoulder = new Vector3(side * 0.34f, 0.42f, -0.31f);
+                accent.Part.localRotation = motion * accent.RestRotation;
+                accent.Part.localPosition = shoulder +
+                    motion * (accent.RestPosition - shoulder) +
+                    Vector3.up * (itemWeight * 0.04f +
+                        Mathf.Abs(celebration) * 0.065f);
+            }
+            else
+            {
+                accent.Part.localRotation = accent.RestRotation *
+                    Quaternion.Euler(0f, side * steer * speedRatio * 3f,
+                        Mathf.Sin(phase * 0.8f) * 2.2f +
+                        Mathf.Sin(clock * 34f + accent.Phase) * hitWeight * 6f);
+                accent.Part.localPosition = accent.RestPosition +
+                    Vector3.up * Mathf.Sin(phase) * (0.006f + speedRatio * 0.016f);
+            }
+        }
     }
 
     private void CreateEffects(Transform root)
@@ -772,5 +887,13 @@ public sealed class KartVisualAnimator : MonoBehaviour
                     wheels[i].localRotation = wheelRestRotations[i];
                     wheels[i].localPosition = wheelRestPositions[i];
                 }
+        if (steeringWheel != null)
+            steeringWheel.localRotation = steeringWheelRestRotation;
+        for (int i = 0; i < accents.Length; i++)
+            if (accents[i].Part != null)
+            {
+                accents[i].Part.localPosition = accents[i].RestPosition;
+                accents[i].Part.localRotation = accents[i].RestRotation;
+            }
     }
 }

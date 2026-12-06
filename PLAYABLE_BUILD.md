@@ -411,16 +411,44 @@ The Bikini Bottom source now uses seven reusable low-poly meshes for uneven dune
 
 **App Store counterpart note:** the private study's recognizable Bikini Bottom architecture and course identity need original replacements before public release. The authored mesh workflow, road clearance, and performance constraints can be reused.
 
-## Pending next export: weapon handling and music slots
+## Built in 6f586fc: weapon handling and randomized music
 
 Shield duration is now five seconds in source. Camera Flash still darkens the world but no longer prevents its target from firing a held item. Coconut, Bubble, and Trashcan world visuals are modestly larger. Moving Coconut, Bubble, and Jellyfish projectiles now ignore road/ground impact and follow the local road height over bumps and ramps; Crouton's arc stays above the road surface when its landing crosses elevated track. Racer and barrier collisions remain active. Jellyfish locks to the racer one place ahead at launch regardless of their distance, follows route markers until close enough for direct steering, and has no flight-time cutoff while that target remains active. When fired from first place with no racer ahead, it flies straight for four seconds.
 
-The private-prototype music playlist uses user-provided city and town tracks across all four maps, with no fixed map-to-song pairing. It chooses a new eligible theme when the current one finishes, avoiding repeats until the pool is exhausted. Shopping Mall Nine plays on the home page. Results switch to Victory! (Trainer) for first, Route 4 (Summer) for second or third, and a random choice of An Unwavering Heart or Cold Storage for fourth or below. Music swaps fade out before the new clip fades in; one source plays at a time. Imported clips stream from compressed audio to limit iPhone memory use. The synthesized loop remains a fallback for missing local audio. These source changes have not been exported or tested on the phone. The current generated scenes still serialize the earlier four-second Shield duration; the next scene export must update them.
+The private-prototype music playlist uses user-provided city and town tracks across all four maps, with no fixed map-to-song pairing. It chooses a new eligible theme when the current one finishes, avoiding repeats until the pool is exhausted. Shopping Mall Nine plays on the home page. Results switch to Victory! (Trainer) for first, Route 4 (Summer) for second or third, and a random choice of An Unwavering Heart or Cold Storage for fourth or below. Music swaps fade out before the new clip fades in; one source plays at a time. Imported clips stream from compressed audio to limit iPhone memory use. The synthesized loop remains a fallback for missing local audio. Unity export, Xcode build, and iPhone installation succeeded; listening tests on the phone remain to be done. The generated scenes now serialize the five-second Shield duration.
 
 **Soundtrack reference for later private-prototype additions:** https://archive.org/details/pkmn-black-white-soundtrack/Disc+2/19+-+Relic+Castle.flac . Keep this reference out of a public counterpart; use original or properly licensed music there.
 
-Time Machine now targets the racer directly ahead by race place, even when they are on another checkpoint or lap. Its warp also aligns checkpoint progress with that racer, so the jump counts in placement. First-place random draws remain excluded, and the item is replaced if a racer reaches first while its pickup animation is still cycling. This also awaits export and phone testing.
+Time Machine now targets the racer directly ahead by race place, even when they are on another checkpoint or lap. Its warp also aligns checkpoint progress with that racer, so the jump counts in placement. First-place random draws remain excluded, and the item is replaced if a racer reaches first while its pickup animation is still cycling. The warp is in the installed build and awaits phone testing.
 
 **Next phone check:** verify Shield expires after five seconds, fire during Camera Flash, watch each moving item cross both raised lips and shallow bumps, and test Jellyfish pursuit from far behind. Check that larger item visuals do not spawn inside the road. Test Time Machine from far behind and across a lap boundary. Confirm the home, continuous race playlist, and all three result music cases change at the intended moments without clipping or overpowering effects.
 
 **App Store counterpart note:** projectile terrain following, item readability, and per-track music routing are generic systems. Replace Pokémon recordings and licensed item identities with original or licensed assets for public release.
+
+## Pending next export: menu music and boost trail placement
+
+Switching map previews on the home page now saves the current Shopping Mall Nine playback position and resumes from that sample in the new preview scene. A scene load may still introduce a short silence, but it will no longer restart the song. All four generated tracks now use eight closer-spaced yellow boost trails across varied lateral positions, with single and double paths, rather than concentrating pickups on the centerline. The count rises from 24 to 50 yellow pickups; three isolated orange full-charge pickups replace the previous two. Gift-box rows remain separately spaced. These are source-only changes; the generated scenes and installed phone app have not been updated yet.
+
+**Next phone check:** switch repeatedly between all four home-page map previews and listen for the song's position continuing rather than beginning again. Race each map and confirm boost diamonds are close enough to collect in a line, appear across several driving lanes, and remain clear of gift boxes and scenery.
+
+**App Store counterpart note:** continuous menu playback and varied pickup trails are generic presentation and course design choices. Replace the private-prototype recording and licensed visual identity before public release.
+
+## Pending next export: racer and Bikini Bottom art pass
+
+The source builds all thirteen racer visuals with a more sculpted shared kart shell, more distinct pointed/rounded character features, visible wheel spokes, and character-specific secondary motion while steering, firing, taking hits, boosting, and finishing. Front and rear source-art previews are saved in `Docs/Previews/Racers/` for review. The prototype still uses simple materials and some shared buggy proportions; these previews are a fidelity checkpoint rather than finished character assets. The arm and hand gesture pieces now move around a common shoulder point to keep the joints together.
+
+Bikini Bottom now adds a deep blue hand-painted cave rock surface, a warm cave portal rim, bridge chevrons, rounded porthole homes, more sand-bank material variation, and gentle kelp/sea-flower sway. The seven new homes are 31–37 m from the nearest point on the whole route, beyond the 14 m road half-width. Road/collider and checkpoint geometry are unchanged. The generated blue rock texture's creation method and intended use are recorded in `Docs/Art/GeneratedTextures.md`.
+
+**Next phone check:** compare every racer from behind at race speed, especially Patrick, SpongeBob, CatDog, Ickis, and the paired Beavers. Check arm joints during item and finish gestures, wheel-spoke cost with eight racers, and readability of the new cave/bridge/town landmarks in Bikini Bottom. Confirm the animated foliage stays outside the driveable route and frame time remains smooth. The source pass and editor compile do not replace this visual check.
+
+**App Store counterpart note:** kart shape tools, animation hierarchy, material workflows, and road-clearance checks are reusable. Replace all licensed racer identities and recognizable Bikini Bottom landmarks before any public release.
+
+## Pending next export: landing, racer preview, and touch controls
+
+The project gravity remains 9.81 m/s² downward. Karts previously added 4.905 m/s² while airborne, for an effective 14.715 m/s² on ramp jumps. The source now adds 7.2 m/s², bringing ramp-jump gravity to 17.01 m/s²; other physics bodies keep the project gravity. The home-page racer preview accepts a touch drag (or an Editor mouse drag) to rotate the kart and resumes its automatic turn from the released angle.
+
+The steering arrows are now 16% of the safe-area width each, up from 12%, and Reverse has moved to their right on the same row. Separate touch polling lets a player hold Reverse and either steering arrow at once. The revised layout and feel need an iPhone check after the next requested build.
+
+**Next phone check:** drive over ramps and compare airtime, drag and release the racer preview, then hold Reverse and Left or Right simultaneously. Check that the wider controls do not obscure nearby action buttons or cause accidental presses.
+
+**App Store counterpart note:** jump gravity, preview rotation, and simultaneous touch controls are generic systems. The licensed racer art in the preview must be replaced for public release.

@@ -52,7 +52,7 @@ public sealed class MobileKartInput : MonoBehaviour
             CameraRig = Camera.main.GetComponent<FollowKartCamera>();
         Rect left = LeftRect();
         Rect right = RightRect();
-        // Rear fire is above steering; reverse is below the arrows.
+        // Rear fire is above steering; reverse sits beside the wider arrows.
         Rect rearFireButton = RearFireRect();
         Rect reverseButton = ReverseRect();
         Rect brakeButton = BrakeRect();
@@ -326,11 +326,11 @@ public sealed class MobileKartInput : MonoBehaviour
         return icon;
     }
 
-    private static Rect LeftRect() => ControlRect(0.03f, 0.72f, 0.12f, 0.12f);
-    private static Rect RightRect() => ControlRect(0.16f, 0.72f, 0.12f, 0.12f);
+    private static Rect LeftRect() => ControlRect(0.03f, 0.72f, 0.16f, 0.12f);
+    private static Rect RightRect() => ControlRect(0.20f, 0.72f, 0.16f, 0.12f);
     private static Rect LookRect() => ControlRect(0.70f, 0.41f, 0.18f, 0.08f);
     private static Rect RearFireRect() => ControlRect(0.03f, 0.60f, 0.25f, 0.09f);
-    private static Rect ReverseRect() => ControlRect(0.03f, 0.86f, 0.25f, 0.09f);
+    private static Rect ReverseRect() => ControlRect(0.37f, 0.72f, 0.16f, 0.12f);
     private static Rect JumpRect() => FaceRect(0.79f, 0.605f);
     private static Rect FireRect() => FaceRect(0.79f, 0.915f);
     private static Rect BrakeRect() => FaceRect(0.70f, 0.76f);

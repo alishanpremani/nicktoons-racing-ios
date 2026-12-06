@@ -8,7 +8,7 @@ public sealed class KartMotor : MonoBehaviour
     [Min(1f)] public float TopSpeed = 22.47f;
     [Min(1f)] public float MaximumHorizontalSpeed = 33.528f; // 75 mph
     [Min(0.1f)] public float Acceleration = 26f;
-    [Min(0f)] public float AdditionalGravity = 4.905f; // 1.5x Unity's 9.81 m/s² gravity
+    [Min(0f)] public float AdditionalGravity = 7.2f; // 17.01 m/s² total kart gravity
     [Min(0.1f)] public float BrakeDeceleration = 14f;
     [Min(0f)] public float ReverseSpeed = 6f;
     [Min(0f)] public float CoastDeceleration = 4f;

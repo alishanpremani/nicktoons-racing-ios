@@ -10,6 +10,8 @@ The build workflow is in [PLAYABLE_BUILD.md](PLAYABLE_BUILD.md); both scenes and
 
 Build a landscape iPhone and iPad kart racer that reproduces the PlayStation game's race structure, handling concepts, boost tokens, item strategy, cup progression, time trials, and relay. Preserve original character and track names only inside this private prototype. Separate all names, art, sound, and track content from gameplay code so a later public game can use wholly original content or licensed content.
 
+Future room-based multiplayer requirements are recorded in [Docs/FutureMultiplayer.md](Docs/FutureMultiplayer.md); they are not part of the current playable prototype.
+
 ## Current build target
 
 An integrated two-track phone test: Reptar Raceway and Dam Prix, six racing karts, thirteen selectable racer visuals, three laps, touch controls, boost tokens/arrows, all manual item families in a provisional rank-weighted gift-box pool, AI item use, countdown, results, audio, pause, and local records.
