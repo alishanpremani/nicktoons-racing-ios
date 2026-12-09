@@ -215,6 +215,15 @@ public sealed class ItemHolder : MonoBehaviour
 
     public void UseHeldItem(bool fireBackward = false)
     {
+        if (IsShuffling && !fireBackward)
+        {
+            // FIRE during the roulette reveals the reserved item after one
+            // second from pickup. A late press reveals it immediately, but
+            // never fires an item the player has not seen yet.
+            shuffleEndsAt = Mathf.Min(shuffleEndsAt, shuffleStartedAt + 1f);
+            UpdateItemShuffle();
+            return;
+        }
         if (!HasItem || !CanUseItem() || (fireBackward && !CanFireBackward)) return;
         HeldItemKind item = HeldItem;
         // Keep the pickup if there is no racer to warp past.

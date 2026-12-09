@@ -462,3 +462,13 @@ The home-page racer preview's drag yaw now follows the finger's horizontal movem
 **Next phone check:** drag the preview in both directions; drop each rear item directly in front of a close follower and confirm the hit happens immediately; drive back into your own trap after the grace period. Use Stumpy and watch whether the road view stays still while the kart circles, then realigns at the end.
 
 **App Store counterpart note:** direct preview dragging, immediate trap collisions, and temporary camera framing are generic mechanics. Replace licensed item and racer identities before public release.
+
+## Pending next export: race control layout and item roulette
+
+Left and Right steering retain their 16% safe-area width and now extend from 70% to 90% of safe-area height for easier holds. Reverse has moved off the steering row to a circular button beside the circular Look Back button on the right. Both use the same pressed yellow highlight and text fitting as the other face buttons. Touch input continues to read each finger independently, so Reverse and steering can be held together.
+
+An untouched gift-box item still cycles for two seconds. If the player presses FIRE during that cycle, its end is capped at one second after pickup; pressing later than one second reveals it immediately. This press only accelerates the reveal, and a second FIRE press uses the selected item.
+
+**Next phone check:** hold each taller steering arrow through a bend, then combine each with Reverse. Check that Look Back and Reverse are legible and do not overlap Jump/Slide. Pick up a box and compare a normal two-second reveal with a FIRE-shortened reveal; confirm the next FIRE press uses the item.
+
+**App Store counterpart note:** touch layout and item reveal timing can carry over. Replace the licensed item art and names before public release.

@@ -52,14 +52,14 @@ public sealed class MobileKartInput : MonoBehaviour
             CameraRig = Camera.main.GetComponent<FollowKartCamera>();
         Rect left = LeftRect();
         Rect right = RightRect();
-        // Rear fire is above steering; reverse sits beside the wider arrows.
+        // Rear fire is above steering; reverse sits with LOOK BACK on the right.
         Rect rearFireButton = RearFireRect();
         Rect reverseButton = ReverseRect();
         Rect brakeButton = BrakeRect();
         Rect jumpButton = JumpRect();
         Rect itemButton = FireRect();
         Rect boostButton = BoostRect();
-        // LOOK BACK sits above the face buttons on the right.
+        // LOOK BACK and REVERSE sit above the face buttons on the right.
         Rect lookButton = LookRect();
 
         // Steering reads current touches directly. IMGUI's mouse-style repeat
@@ -203,14 +203,14 @@ public sealed class MobileKartInput : MonoBehaviour
         // Passive drawing keeps iOS touch polling authoritative during multi-touch.
         DrawTextControl(LeftRect(), "◀", leftHeld);
         DrawTextControl(RightRect(), "▶", rightHeld);
-        DrawTextControl(ReverseRect(), "▼ REVERSE", reverseHeld);
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.025f));
-        DrawTextControl(LookRect(), "LOOK BACK", LookBehindHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
         {
             DrawTextControl(RearFireRect(), "FIRE BACK", rearFireWasHeld,
                 (ItemHolder != null && ItemHolder.CanFireBackward) || rearFireWasHeld);
         }
+        DrawFaceControl(LookRect(), "LOOK\nBACK", LookBehindHeld);
+        DrawFaceControl(ReverseRect(), "REVERSE", reverseHeld);
         DrawFaceControl(JumpRect(), "JUMP\nSLIDE", jumpHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
             DrawFaceControl(FireRect(), "FIRE", itemHeld);
@@ -326,11 +326,11 @@ public sealed class MobileKartInput : MonoBehaviour
         return icon;
     }
 
-    private static Rect LeftRect() => ControlRect(0.03f, 0.72f, 0.16f, 0.12f);
-    private static Rect RightRect() => ControlRect(0.20f, 0.72f, 0.16f, 0.12f);
-    private static Rect LookRect() => ControlRect(0.70f, 0.41f, 0.18f, 0.08f);
+    private static Rect LeftRect() => ControlRect(0.03f, 0.70f, 0.16f, 0.20f);
+    private static Rect RightRect() => ControlRect(0.20f, 0.70f, 0.16f, 0.20f);
+    private static Rect LookRect() => FaceRect(0.70f, 0.45f);
     private static Rect RearFireRect() => ControlRect(0.03f, 0.60f, 0.25f, 0.09f);
-    private static Rect ReverseRect() => ControlRect(0.37f, 0.72f, 0.16f, 0.12f);
+    private static Rect ReverseRect() => FaceRect(0.88f, 0.45f);
     private static Rect JumpRect() => FaceRect(0.79f, 0.605f);
     private static Rect FireRect() => FaceRect(0.79f, 0.915f);
     private static Rect BrakeRect() => FaceRect(0.70f, 0.76f);
