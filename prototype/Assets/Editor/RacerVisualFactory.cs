@@ -454,28 +454,37 @@ public static class RacerVisualFactory
         // lower points. Separate cones used to read as a ball with spikes.
         Material coral = Mat("Patrick Coral Pink", new Color(1f, 0.56f, 0.53f));
         Material lime = Mat("Patrick Lime Shorts", new Color(0.68f, 0.90f, 0.32f));
+        Material seam = Mat("Patrick Shorts Waist Seam", new Color(0.39f, 0.65f, 0.18f));
         MeshPart("Patrick Continuous Star Body", root, Vector3.zero,
             Vector3.one, Quaternion.identity, coral, PatrickStarMesh());
+        // The previous low, narrow shorts vanished behind the seat in the
+        // chase view. Bring the waistband and pattern above the seat back.
         Part(PrimitiveType.Sphere, "Patrick Lime Shorts", root,
-            new Vector3(0f, 0.20f, -0.34f), new Vector3(0.84f, 0.30f, 0.55f),
+            new Vector3(0f, 0.35f, -0.34f), new Vector3(0.92f, 0.44f, 0.72f),
             Quaternion.identity, lime);
+        Part(PrimitiveType.Sphere, "Patrick Shorts Waistline", root,
+            new Vector3(0f, 0.54f, -0.34f), new Vector3(0.91f, 0.055f, 0.72f),
+            Quaternion.identity, seam);
         for (int side = -1; side <= 1; side += 2)
         {
             Part(PrimitiveType.Sphere, "Purple Shorts Flower Front", root,
-                new Vector3(side * 0.25f, 0.20f, -0.065f),
-                new Vector3(0.17f, 0.10f, 0.025f), Quaternion.identity, purple);
+                new Vector3(side * 0.27f, 0.37f, -0.05f),
+                new Vector3(0.20f, 0.10f, 0.008f), Quaternion.identity, purple);
             Part(PrimitiveType.Sphere, "Purple Shorts Flower Rear", root,
-                new Vector3(side * 0.24f, 0.17f, -0.625f),
-                new Vector3(0.17f, 0.10f, 0.025f), Quaternion.identity, purple);
+                new Vector3(side * 0.25f, 0.37f, -0.64f),
+                new Vector3(0.20f, 0.10f, 0.008f), Quaternion.identity, purple);
+            Part(PrimitiveType.Sphere, "Purple Shorts Petal Rear", root,
+                new Vector3(side * 0.17f, 0.45f, -0.67f),
+                new Vector3(0.11f, 0.08f, 0.008f), Quaternion.identity, purple);
             Part(PrimitiveType.Cube, "Patrick Eyebrow", root,
-                new Vector3(side * 0.18f, 1.16f, 0.015f),
-                new Vector3(0.20f, 0.045f, 0.035f),
+                new Vector3(side * 0.15f, 1.12f, 0.015f),
+                new Vector3(0.18f, 0.045f, 0.035f),
                 Quaternion.Euler(0f, 0f, side * -22f), black);
             Part(PrimitiveType.Sphere, "Patrick Eye", root,
-                new Vector3(side * 0.13f, 0.97f, -0.015f),
-                new Vector3(0.16f, 0.21f, 0.06f), Quaternion.identity, white);
+                new Vector3(side * 0.115f, 0.91f, -0.015f),
+                new Vector3(0.18f, 0.21f, 0.06f), Quaternion.identity, white);
             Part(PrimitiveType.Sphere, "Patrick Pupil", root,
-                new Vector3(side * 0.13f, 0.97f, 0.035f),
+                new Vector3(side * 0.115f, 0.91f, 0.035f),
                 new Vector3(0.075f, 0.10f, 0.035f), Quaternion.identity, black);
         }
         Part(PrimitiveType.Sphere, "Patrick Open Smile", root,
@@ -668,8 +677,13 @@ public static class RacerVisualFactory
     private static void BuildCatDog(Transform root, Material orange,
         Material yellow, Material purple, Material white, Material black)
     {
-        Part(PrimitiveType.Cube, "Long Joined Body", root,
-            new Vector3(0f, 0.3f, -0.35f), new Vector3(0.75f, 0.34f, 0.75f),
+        // Two soft, overlapping halves make the connected torso read as Cat
+        // and Dog in the rear camera instead of one square yellow backpack.
+        Part(PrimitiveType.Sphere, "CatDog Joined Orange Half", root,
+            new Vector3(-0.20f, 0.30f, -0.35f), new Vector3(0.54f, 0.36f, 0.77f),
+            Quaternion.identity, orange);
+        Part(PrimitiveType.Sphere, "CatDog Joined Yellow Half", root,
+            new Vector3(0.20f, 0.30f, -0.35f), new Vector3(0.54f, 0.36f, 0.77f),
             Quaternion.identity, yellow);
         Part(PrimitiveType.Sphere, "Cat Head", root,
             new Vector3(-0.23f, 0.64f, -0.52f), new Vector3(0.45f, 0.45f, 0.43f),
@@ -685,9 +699,6 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Sphere, "Dog Nose", root,
             new Vector3(0.23f, 0.58f, 0.12f), new Vector3(0.22f, 0.18f, 0.15f),
             Quaternion.identity, black);
-        Part(PrimitiveType.Cube, "Joined Stripe", root,
-            new Vector3(0f, 0.38f, -0.74f), new Vector3(0.54f, 0.11f, 0.02f),
-            Quaternion.identity, purple);
     }
 
     private static void BuildArnold(Transform root, Material skin, Material yellow,

@@ -1,0 +1,55 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>Renders chase-view stills of source-built scenery for art review.</summary>
+public static class TrackArtPreviewExport
+{
+    public static void ExportBikiniFresh()
+    {
+        PlayableRaceBootstrap.CreateBikiniBottomBlowout();
+        EditorSceneManager.OpenScene("Assets/Scenes/BikiniBottomBlowout.unity");
+        string output = Path.Combine(Directory.GetParent(Application.dataPath).Parent.FullName,
+            "Docs/Previews/Tracks");
+        Directory.CreateDirectory(output);
+        Camera camera = Camera.main;
+        if (camera == null) throw new System.InvalidOperationException("Track preview camera missing.");
+        RenderTexture target = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+        Texture2D pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        RenderTexture previousTarget = camera.targetTexture;
+        try
+        {
+            camera.targetTexture = target;
+            Capture(camera, target, pixels, 27, Path.Combine(output, "BikiniCave.png"));
+            for (int waypoint = 52; waypoint <= 58; waypoint += 2)
+                Capture(camera, target, pixels, waypoint,
+                    Path.Combine(output, "BikiniTown" + waypoint + ".png"));
+        }
+        finally
+        {
+            camera.targetTexture = previousTarget;
+            RenderTexture.active = null;
+            Object.DestroyImmediate(target);
+            Object.DestroyImmediate(pixels);
+        }
+        Debug.Log("Bikini track art previews exported to " + output);
+    }
+
+    private static void Capture(Camera camera, RenderTexture target, Texture2D pixels,
+        int waypointIndex, string path)
+    {
+        GameObject marker = GameObject.Find("Waypoint " + waypointIndex.ToString("00"));
+        if (marker == null) throw new System.InvalidOperationException("Track waypoint missing.");
+        Transform waypoint = marker.transform;
+        camera.transform.position = waypoint.position - waypoint.forward * 7f +
+            Vector3.up * 3.8f;
+        camera.transform.rotation = Quaternion.LookRotation(
+            waypoint.forward * 12f + Vector3.down * 2.5f, Vector3.up);
+        camera.Render();
+        RenderTexture.active = target;
+        pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+        pixels.Apply();
+        File.WriteAllBytes(path, pixels.EncodeToPNG());
+    }
+}

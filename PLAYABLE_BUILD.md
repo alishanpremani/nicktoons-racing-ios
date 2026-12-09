@@ -472,3 +472,13 @@ An untouched gift-box item still cycles for two seconds. If the player presses F
 **Next phone check:** hold each taller steering arrow through a bend, then combine each with Reverse. Check that Look Back and Reverse are legible and do not overlap Jump/Slide. Pick up a box and compare a normal two-second reveal with a FIRE-shortened reveal; confirm the next FIRE press uses the item.
 
 **App Store counterpart note:** touch layout and item reveal timing can carry over. Replace the licensed item art and names before public release.
+
+## Next visual build: racers, Bikini Bottom, and race effects
+
+Patrick's raised lime shorts and purple pattern are now visible over the kart seat in fresh front/rear previews, while his lower, inset eyes no longer protrude through the rear silhouette. CatDog's joined torso is sculpted as two rounded colored halves. The source-built Bikini Bottom town adds a striped storefront, tower bands, and amber cave coral, with a calmer tan/cyan sand and underwater lighting palette; chase-view stills in `Docs/Previews/Tracks/` show the town and cave before the iPhone build. The new storefront and cave coral are visual-only, and full-route sampling found at least 8.5 m and 3 m respectively between their conservative visible extents and the road edge.
+
+Karts now create a short pooled amber burst at boost onset and warm dust on landing. Impacts show a flash and faceted shards, with new quiet boost and landing sounds. The effect component does not change kart physics. The editor preview export and source compile passed; phone appearance, sound level, and frame time still need review.
+
+**Next phone check:** drive Bikini Bottom's cave and town and compare their lighting, storefront silhouette, road visibility, and prop clearance to the local PS1 reference. Preview Patrick and CatDog on the home page and in a race. Trigger boosts, jumps, and weapon hits with eight racers visible; check whether the new effects stay legible without clutter or frame drops.
+
+**App Store counterpart note:** visual feedback, procedural preview tools, and mobile performance checks are reusable. Replace Patrick/CatDog likenesses, Bikini Bottom landmarks, and licensed item identities with original art before public release.

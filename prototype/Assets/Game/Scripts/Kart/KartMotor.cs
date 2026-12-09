@@ -87,6 +87,10 @@ public sealed class KartMotor : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
+        // Keep lightweight boost and landing feedback attached to every racer,
+        // including karts reconstructed from an older generated scene.
+        if (GetComponent<KartRaceEffects>() == null)
+            gameObject.AddComponent<KartRaceEffects>();
         body.mass = 180f;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;

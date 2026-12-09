@@ -145,7 +145,7 @@ public static class PlayableRaceBootstrap
         Material grass = rancid
             ? MaterialAsset("Rancid Forest Ground", new Color(0.19f, 0.37f, 0.17f))
             : bikini
-            ? MaterialAsset("Bikini Golden Sand", new Color(0.91f, 0.82f, 0.65f))
+            ? MaterialAsset("Bikini Golden Sand", new Color(0.69f, 0.61f, 0.48f))
             : damPrix
             ? MaterialAsset("Dam Ochre Ground", new Color(0.74f, 0.55f, 0.24f))
             : MaterialAsset("Sand", new Color(0.92f, 0.84f, 0.72f));
@@ -200,18 +200,18 @@ public static class PlayableRaceBootstrap
         GameObject sun = new GameObject("Sun");
         Light light = sun.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = damPrix ? 1.25f : rancid ? 1.0f : bikini ? 1.35f : 1.1f;
+        light.intensity = damPrix ? 1.25f : rancid ? 1.0f : bikini ? 1.08f : 1.1f;
         light.shadows = LightShadows.Soft;
         light.shadowStrength = 0.25f;
         sun.transform.rotation = Quaternion.Euler(55f, -25f, 0f);
-        RenderSettings.ambientLight = bikini ? new Color(0.42f, 0.67f, 0.67f) :
+        RenderSettings.ambientLight = bikini ? new Color(0.34f, 0.50f, 0.56f) :
             rancid ? new Color(0.51f, 0.57f, 0.56f) :
             new Color(0.62f, 0.65f, 0.63f);
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.Linear;
         RenderSettings.fogStartDistance = 85f;
         RenderSettings.fogEndDistance = 275f;
-        RenderSettings.fogColor = bikini ? new Color(0.15f, 0.69f, 0.75f) :
+        RenderSettings.fogColor = bikini ? new Color(0.15f, 0.51f, 0.63f) :
             rancid ? new Color(0.52f, 0.67f, 0.72f) :
             damPrix ? new Color(0.62f, 0.52f, 0.64f) :
             new Color(0.52f, 0.69f, 0.77f);
@@ -1727,7 +1727,7 @@ public static class PlayableRaceBootstrap
     private static void BuildBikiniScenery()
     {
         Transform root = new GameObject("Bikini Bottom Landmarks").transform;
-        Material sand = MaterialAsset("Bikini Dune Sand", new Color(0.91f, 0.81f, 0.54f));
+        Material sand = MaterialAsset("Bikini Dune Sand", new Color(0.72f, 0.63f, 0.48f));
         Material kelp = MaterialAsset("Bikini Kelp", new Color(0.08f, 0.42f, 0.23f));
         Material kelpLight = MaterialAsset("Bikini Kelp Sunlit Edge",
             new Color(0.19f, 0.61f, 0.30f));
@@ -1750,6 +1750,8 @@ public static class PlayableRaceBootstrap
             new Color(0.80f, 0.30f, 0.66f));
         Material caveLip = MaterialAsset("Bikini Cave Mouth Rust Lip",
             new Color(0.68f, 0.32f, 0.12f));
+        Material caveCoral = MaterialAsset("Bikini Cave Amber Coral",
+            new Color(0.85f, 0.43f, 0.15f));
         Material chevronBlack = MaterialAsset("Bikini Bridge Chevron Black",
             new Color(0.10f, 0.13f, 0.17f));
         Material chevronWhite = MaterialAsset("Bikini Bridge Chevron White",
@@ -1814,10 +1816,20 @@ public static class PlayableRaceBootstrap
                 new Vector3(39f, 8f, 12f), along,
                 i % 4 == 0 ? caveHighlight : cave);
             for (int side = -1; side <= 1; side += 2)
+            {
                 AddVisual(PrimitiveType.Sphere, "Deep Blue Cave Wall Rock", root,
                     center + Normal(angle) * side * (RoadHalfWidth + 9.5f) + Vector3.up * 5.4f,
                     new Vector3(14f, 12f + i % 3 * 2f, 13f), along,
                     i % 5 == 0 ? caveHighlight : cave);
+                if (i % 3 == 0)
+                    AddBikiniMesh("Cave Wall Amber Coral", root,
+                        BikiniCoralFanMesh(),
+                        center + Normal(angle) * side * (RoadHalfWidth + 4.7f) +
+                            Vector3.up * (1.1f + i % 2 * 0.45f),
+                        new Vector3(0.48f, 0.70f + i % 4 * 0.12f, 0.48f),
+                        Quaternion.LookRotation(-Normal(angle) * side),
+                        caveCoral);
+            }
         }
         foreach (float route in new[] { 0.34f, 0.505f })
         {
@@ -2063,6 +2075,12 @@ public static class PlayableRaceBootstrap
         Material skylinePurple = MaterialAsset("Bikini Violet Skyline",
             new Color(0.37f, 0.34f, 0.70f));
 
+        // The longplay's town bend has a red-and-cream striped shopfront on
+        // the left before the giant blue T building. Stage it as a broad,
+        // low landmark so it reads from a moving chase camera.
+        BuildBikiniTownStorefront(root, blueRim, glass, blueShadow,
+            sand, kelp, purple, pink);
+
         for (int i = 0; i < 24; i++)
         {
             float route = 0.82f + i * 0.007f;
@@ -2141,6 +2159,11 @@ public static class PlayableRaceBootstrap
         AddVisual(PrimitiveType.Sphere, "Red Tower Soft Crown", red,
             new Vector3(0f, 18.1f, 0f), new Vector3(5.7f, 2.1f, 5.7f),
             Quaternion.identity, towerShade);
+        for (int level = 0; level < 3; level++)
+            AddVisual(PrimitiveType.Cylinder, "Tower Aged Horizontal Band", red,
+                new Vector3(0f, 6.3f + level * 4.1f, 0f),
+                new Vector3(5.85f, 0.11f, 5.85f),
+                Quaternion.identity, towerShade);
         AddVisual(PrimitiveType.Cube, "Tower Arched Door Recess", red,
             new Vector3(-2.65f, 1.3f, 0f), new Vector3(0.12f, 2.6f, 1.25f),
             Quaternion.identity, blueShadow);
@@ -2177,6 +2200,72 @@ public static class PlayableRaceBootstrap
                     new Vector3(3f, 2.1f, 3f), Quaternion.identity,
                     i % 2 == 0 ? pink : skylinePurple);
         }
+    }
+
+    private static void BuildBikiniTownStorefront(Transform root,
+        Material portholeRim, Material glass, Material doorShadow,
+        Material sand, Material kelp, Material purple, Material pink)
+    {
+        Material stucco = MaterialAsset("Bikini Storefront Warm Stucco",
+            new Color(0.57f, 0.31f, 0.34f));
+        ApplyAlbedo(stucco, "UnderseaCoralStoneAlbedo_v1.png", Vector2.one);
+        Material trim = MaterialAsset("Bikini Storefront Pale Trim",
+            new Color(0.77f, 0.61f, 0.52f));
+        Material awningRed = MaterialAsset("Bikini Storefront Awning Red",
+            new Color(0.46f, 0.09f, 0.13f));
+        Material awningCream = MaterialAsset("Bikini Storefront Awning Cream",
+            new Color(0.89f, 0.79f, 0.66f));
+        Transform store = BikiniTownGroup(root, "Striped Town Storefront",
+            Angle(881, 1000), -1, RoadHalfWidth + 17f);
+        // Increase height and canopy width so the shop is visible above the
+        // sand bank from the chase camera. The canopy front remains well past
+        // the road edge and the whole shop is decorative, without colliders.
+        AddBikiniMesh("Rounded Storefront Wall", store,
+            BikiniTownSpireMesh(), Vector3.zero,
+            new Vector3(6.1f, 12.4f, 6.1f), Quaternion.identity, stucco);
+        AddVisual(PrimitiveType.Sphere, "Storefront Soft Roof", store,
+            new Vector3(0f, 12.1f, 0f), new Vector3(6.3f, 2.2f, 6.5f),
+            Quaternion.identity, trim);
+        AddVisual(PrimitiveType.Capsule, "Storefront Shadow Door", store,
+            new Vector3(5.25f, 2.2f, 0f),
+            new Vector3(0.14f, 3.3f, 2.5f), Quaternion.identity, doorShadow);
+        BikiniTownPorthole(store, new Vector3(5.72f, 7.0f, -3.7f), true,
+            portholeRim, glass);
+        BikiniTownPorthole(store, new Vector3(5.72f, 7.0f, 3.7f), true,
+            portholeRim, glass);
+        AddVisual(PrimitiveType.Cube, "Storefront Awning Shadow", store,
+            new Vector3(6.4f, 6.35f, 0f),
+            new Vector3(3.2f, 0.18f, 12.8f),
+            Quaternion.Euler(0f, 0f, -11f), doorShadow);
+        for (int stripe = 0; stripe < 12; stripe++)
+        {
+            AddVisual(PrimitiveType.Cube, "Striped Fabric Canopy", store,
+                new Vector3(6.4f, 6.52f, (stripe - 5.5f) * 1.06f),
+                new Vector3(3.25f, 0.12f, 1.06f),
+                Quaternion.Euler(0f, 0f, -11f),
+                stripe % 2 == 0 ? awningRed : awningCream);
+            AddVisual(PrimitiveType.Sphere, "Awning Scalloped Hem", store,
+                new Vector3(7.97f, 5.98f, (stripe - 5.5f) * 1.06f),
+                new Vector3(0.26f, 0.39f, 0.98f), Quaternion.identity,
+                stripe % 2 == 0 ? awningRed : awningCream);
+        }
+        AddBikiniMesh("Shop Sand Apron", store, BikiniDuneMesh(),
+            new Vector3(3.8f, 0.02f, 0f),
+            new Vector3(7.5f, 0.65f, 10f), Quaternion.identity, sand);
+        for (int i = 0; i < 5; i++)
+        {
+            AddBikiniMesh("Shop Kelp Planter", store, BikiniKelpMesh(),
+                new Vector3(4.5f + i % 2, 0f, (i - 2) * 2.8f),
+                new Vector3(0.55f, 0.72f + i % 2 * 0.18f, 0.55f),
+                Quaternion.Euler(0f, i * 47f, 0f), kelp,
+                3.4f, i * 0.71f);
+        }
+        AddBikiniMesh("Shop Coral Fan", store, BikiniCoralFanMesh(),
+            new Vector3(5f, 0f, -5.4f), new Vector3(0.88f, 0.9f, 0.88f),
+            Quaternion.identity, purple);
+        AddBikiniMesh("Shop Coral Fan", store, BikiniCoralFanMesh(),
+            new Vector3(5f, 0f, 5.4f), new Vector3(0.75f, 0.75f, 0.75f),
+            Quaternion.Euler(0f, 53f, 0f), pink);
     }
 
     private static void BuildBikiniNeighborhood(Transform root, Material rim,
@@ -2691,17 +2780,17 @@ public static class PlayableRaceBootstrap
         }
         sky.shader = shader;
         sky.SetColor("_SkyTint", kind == TrackKind.Bikini
-            ? new Color(0.18f, 0.88f, 0.94f) :
+            ? new Color(0.16f, 0.60f, 0.78f) :
             kind == TrackKind.Dam ? new Color(0.69f, 0.50f, 0.80f) :
             kind == TrackKind.Rancid ? new Color(0.45f, 0.70f, 0.77f) :
             new Color(0.21f, 0.51f, 0.94f));
         sky.SetColor("_GroundColor", kind == TrackKind.Bikini
-            ? new Color(0.06f, 0.54f, 0.62f) :
+            ? new Color(0.06f, 0.36f, 0.53f) :
             kind == TrackKind.Dam ? new Color(0.58f, 0.42f, 0.60f) :
             kind == TrackKind.Rancid ? new Color(0.42f, 0.53f, 0.55f) :
             new Color(0.55f, 0.68f, 0.83f));
-        sky.SetFloat("_AtmosphereThickness", kind == TrackKind.Bikini ? 0.85f : 1.25f);
-        sky.SetFloat("_Exposure", kind == TrackKind.Bikini ? 1.1f : 1.25f);
+        sky.SetFloat("_AtmosphereThickness", kind == TrackKind.Bikini ? 0.72f : 1.25f);
+        sky.SetFloat("_Exposure", kind == TrackKind.Bikini ? 0.88f : 1.25f);
         sky.SetFloat("_SunSize", 0.02f);
         RenderSettings.skybox = sky;
         EditorUtility.SetDirty(sky);

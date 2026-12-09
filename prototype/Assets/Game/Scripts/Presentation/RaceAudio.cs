@@ -37,6 +37,11 @@ public sealed class RaceAudio : MonoBehaviour
     private AudioClip blockedClip;
     private AudioClip finishClip;
     private AudioClip driftClip;
+    private AudioClip boostIgnitionClip;
+    private AudioClip landingClip;
+    private KartRaceEffects kartEffects;
+    private float previousBoostStart = -100f;
+    private float previousLanding = -100f;
     private RaceState previousState = RaceState.Menu;
     private int previousCount = -1;
     private int previousLaps;
@@ -84,6 +89,9 @@ public sealed class RaceAudio : MonoBehaviour
         blockedClip = MakeTone("Shield Block", 930f, 0.26f, 0.56f);
         finishClip = MakeTone("Race Finish", 590f, 0.68f, 0.70f);
         driftClip = MakeDriftNoise();
+        boostIgnitionClip = MakeBoostIgnition();
+        landingClip = MakeLandingThump();
+        if (Motor != null) kartEffects = Motor.GetComponent<KartRaceEffects>();
         drift.clip = driftClip;
         drift.Play();
         music.clip = musicClip;
@@ -174,6 +182,19 @@ public sealed class RaceAudio : MonoBehaviour
         {
             effects.PlayOneShot(pickupClip);
             previousPickup = Boost.LastPickupTime;
+        }
+        if (kartEffects != null && Director.State == RaceState.Racing)
+        {
+            if (kartEffects.LastBoostStartTime > previousBoostStart)
+            {
+                effects.PlayOneShot(boostIgnitionClip, 0.38f);
+                previousBoostStart = kartEffects.LastBoostStartTime;
+            }
+            if (kartEffects.LastLandingTime > previousLanding)
+            {
+                effects.PlayOneShot(landingClip, 0.30f);
+                previousLanding = kartEffects.LastLandingTime;
+            }
         }
         if (Item != null)
         {
@@ -304,6 +325,52 @@ public sealed class RaceAudio : MonoBehaviour
         return clip;
     }
 
+    private static AudioClip MakeBoostIgnition()
+    {
+        const float seconds = 0.32f;
+        int count = Mathf.CeilToInt(SampleRate * seconds);
+        float[] samples = new float[count];
+        float filtered = 0f;
+        uint noiseState = 0xD3C4B671u;
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)SampleRate;
+            float phase = t / seconds;
+            noiseState = noiseState * 1664525u + 1013904223u;
+            float noise = ((noiseState >> 8) / 16777216f) * 2f - 1f;
+            filtered = filtered * 0.72f + noise * 0.28f;
+            float engine = Mathf.Sin(2f * Mathf.PI * (155f + phase * 165f) * t);
+            float envelope = Mathf.Sin(Mathf.PI * phase) * (1f - phase * 0.35f);
+            samples[i] = (engine * 0.20f + filtered * 0.13f) * envelope;
+        }
+        AudioClip clip = AudioClip.Create("Turbo Ignition", count, 1, SampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private static AudioClip MakeLandingThump()
+    {
+        const float seconds = 0.20f;
+        int count = Mathf.CeilToInt(SampleRate * seconds);
+        float[] samples = new float[count];
+        uint noiseState = 0x1B71A90Fu;
+        float filtered = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)SampleRate;
+            noiseState = noiseState * 1664525u + 1013904223u;
+            float noise = ((noiseState >> 8) / 16777216f) * 2f - 1f;
+            filtered = filtered * 0.80f + noise * 0.20f;
+            float envelope = Mathf.Exp(-20f * t);
+            samples[i] = envelope * (Mathf.Sin(2f * Mathf.PI * 95f * t) * 0.25f +
+                filtered * 0.08f);
+        }
+        AudioClip clip = AudioClip.Create("Kart Landing Thump", count,
+            1, SampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
     private static AudioClip MakeMusic()
     {
         // Four original two-second bars: a simple arcade motif with bass,
@@ -343,5 +410,6 @@ public sealed class RaceAudio : MonoBehaviour
         Destroy(lapClip); Destroy(pickupClip); Destroy(itemClip);
         Destroy(hitClip); Destroy(blockedClip); Destroy(finishClip);
         Destroy(driftClip);
+        Destroy(boostIgnitionClip); Destroy(landingClip);
     }
 }
