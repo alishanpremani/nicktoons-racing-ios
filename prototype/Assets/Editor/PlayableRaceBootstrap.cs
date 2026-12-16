@@ -166,7 +166,7 @@ public static class PlayableRaceBootstrap
         Material stripe = rancid
             ? MaterialAsset("Rancid White Stripe", new Color(0.87f, 0.83f, 0.68f))
             : bikini
-            ? MaterialAsset("Bikini Chalk Stripe", new Color(0.91f, 0.90f, 0.77f))
+            ? MaterialAsset("Bikini Chalk Stripe", new Color(0.47f, 0.50f, 0.48f))
             : damPrix
             ? MaterialAsset("Dam Yellow Stripe", new Color(0.94f, 0.76f, 0.08f))
             : MaterialAsset("Track Stripe", new Color(0.96f, 0.95f, 0.82f));
@@ -1522,7 +1522,9 @@ public static class PlayableRaceBootstrap
             float angle = Angle(i, 106);
             AddVisual(PrimitiveType.Cube, "Yellow Center Dash", root,
                 Center(angle) + Vector3.up * 0.09f,
-                new Vector3(0.28f, 0.025f, 2.2f),
+                buildingTrack == TrackKind.Bikini
+                    ? new Vector3(0.18f, 0.025f, 1.1f)
+                    : new Vector3(0.28f, 0.025f, 2.2f),
                 Quaternion.LookRotation(Tangent(angle)), yellow);
         }
     }
@@ -2179,6 +2181,7 @@ public static class PlayableRaceBootstrap
             Quaternion.identity, towerShade);
 
         BuildBikiniNeighborhood(root, blueRim, glass, blueShadow);
+        BuildBikiniStreetCorridor(root, sand, blueRim, glass, blueShadow);
 
         // Distant saturated silhouettes make the town read as a place rather
         // than six isolated cylinders, while staying well outside the road.
@@ -2199,6 +2202,69 @@ public static class PlayableRaceBootstrap
                     point + Vector3.up * (14f + i % 4 * 4f),
                     new Vector3(3f, 2.1f, 3f), Quaternion.identity,
                     i % 2 == 0 ? pink : skylinePurple);
+        }
+    }
+
+    private static void BuildBikiniStreetCorridor(Transform root, Material sand,
+        Material rim, Material glass, Material shadow)
+    {
+        // The PS1 town road winds between tall, close-set facades and sand
+        // walls. Keep the 28 m driveable road and its existing colliders, but
+        // fill its skyline with large silhouettes just beyond the low curb.
+        // All new pieces are visual-only; gaps preserve the violet arch,
+        // blue civic T, and red tower as distinct landmarks.
+        Material[] walls =
+        {
+            MaterialAsset("Bikini Street Ochre", new Color(0.60f, 0.44f, 0.36f)),
+            MaterialAsset("Bikini Street Slate Blue", new Color(0.23f, 0.46f, 0.61f)),
+            MaterialAsset("Bikini Street Lilac", new Color(0.45f, 0.37f, 0.59f)),
+            MaterialAsset("Bikini Street Coral", new Color(0.63f, 0.33f, 0.34f))
+        };
+        Material trim = MaterialAsset("Bikini Street Cream Trim",
+            new Color(0.77f, 0.66f, 0.52f));
+        Material duneShade = MaterialAsset("Bikini Street Sand Wall",
+            new Color(0.53f, 0.44f, 0.34f));
+        ApplyAlbedo(duneShade, "CoastalSandAlbedo_v1.png", Vector2.one);
+        for (int i = 0; i < 12; i++)
+        {
+            float route = 0.78f + i * 0.018f;
+            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // Sculpted banks occupy the visual gaps between town fronts.
+                Vector3 bank = Center(angle) + Normal(angle) * side *
+                    (RoadHalfWidth + 6.1f);
+                AddBikiniMesh("Town Raised Sand Wall", root, BikiniDuneMesh(),
+                    bank, new Vector3(8.0f, 4.2f + i % 3 * 0.8f, 10.0f),
+                    Quaternion.LookRotation(Tangent(angle)),
+                    i % 3 == 0 ? duneShade : sand);
+
+                bool landmarkGap = (side < 0 && route >= 0.84f && route <= 0.925f) ||
+                    (side > 0 && route >= 0.925f && route <= 0.945f);
+                if (landmarkGap) continue;
+                Transform front = BikiniTownGroup(root,
+                    "Near Road Town Facade " + i + " " + side, angle, side,
+                    RoadHalfWidth + 8.0f + i % 3 * 0.9f);
+                float height = 10.5f + (i * 3 + (side > 0 ? 1 : 0)) % 4 * 2.1f;
+                float inward = side < 0 ? 1f : -1f;
+                Material paint = walls[(i + (side > 0 ? 2 : 0)) % walls.Length];
+                AddBikiniMesh("Tall Curved Town Front", front,
+                    BikiniTownSpireMesh(), Vector3.zero,
+                    new Vector3(5.2f, height, 6.4f), Quaternion.identity, paint);
+                AddVisual(PrimitiveType.Sphere, "Soft Facade Crown", front,
+                    new Vector3(0f, height - 0.2f, 0f),
+                    new Vector3(5.5f, 1.6f, 6.7f), Quaternion.identity, trim);
+                AddVisual(PrimitiveType.Capsule, "Inset Arch Door", front,
+                    new Vector3(inward * 2.38f, 1.8f, 0f),
+                    new Vector3(0.15f, 2.8f, 1.8f),
+                    Quaternion.identity, shadow);
+                BikiniTownPorthole(front,
+                    new Vector3(inward * 2.42f, height * 0.59f, -2.15f),
+                    side < 0, rim, glass);
+                BikiniTownPorthole(front,
+                    new Vector3(inward * 2.42f, height * 0.59f, 2.15f),
+                    side < 0, rim, glass);
+            }
         }
     }
 

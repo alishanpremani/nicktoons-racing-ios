@@ -3,8 +3,8 @@ using UnityEngine;
 public sealed class FollowKartCamera : MonoBehaviour
 {
     public Transform Target;
-    public float FollowDistance = 6.5f;
-    public float Height = 3.8f;
+    public float FollowDistance = 5.5f;
+    public float Height = 3.3f;
     public float PositionSharpness = 6f;
     public float RotationSharpness = 8f;
     public bool LookBehind;

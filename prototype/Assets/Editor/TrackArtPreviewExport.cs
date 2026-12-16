@@ -42,10 +42,17 @@ public static class TrackArtPreviewExport
         GameObject marker = GameObject.Find("Waypoint " + waypointIndex.ToString("00"));
         if (marker == null) throw new System.InvalidOperationException("Track waypoint missing.");
         Transform waypoint = marker.transform;
-        camera.transform.position = waypoint.position - waypoint.forward * 7f +
-            Vector3.up * 3.8f;
+        GameObject player = GameObject.Find("Player Kart");
+        if (player == null) throw new System.InvalidOperationException("Preview kart missing.");
+        player.transform.position = waypoint.position + Vector3.up * 0.28f;
+        player.transform.rotation = waypoint.rotation;
+        FollowKartCamera follow = camera.GetComponent<FollowKartCamera>();
+        float distance = follow != null ? follow.FollowDistance : 5.5f;
+        float height = follow != null ? follow.Height : 3.3f;
+        camera.transform.position = player.transform.position - waypoint.forward * distance +
+            Vector3.up * height;
         camera.transform.rotation = Quaternion.LookRotation(
-            waypoint.forward * 12f + Vector3.down * 2.5f, Vector3.up);
+            waypoint.forward * 12f + Vector3.down * (height - 1.3f), Vector3.up);
         camera.Render();
         RenderTexture.active = target;
         pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);

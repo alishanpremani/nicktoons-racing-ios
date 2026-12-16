@@ -482,3 +482,11 @@ Karts now create a short pooled amber burst at boost onset and warm dust on land
 **Next phone check:** drive Bikini Bottom's cave and town and compare their lighting, storefront silhouette, road visibility, and prop clearance to the local PS1 reference. Preview Patrick and CatDog on the home page and in a race. Trigger boosts, jumps, and weapon hits with eight racers visible; check whether the new effects stay legible without clutter or frame drops.
 
 **App Store counterpart note:** visual feedback, procedural preview tools, and mobile performance checks are reusable. Replace Patrick/CatDog likenesses, Bikini Bottom landmarks, and licensed item identities with original art before public release.
+
+## Next visual build: fuller Bikini Bottom town and larger racers
+
+The Bikini Bottom street now has raised sand walls and a denser sequence of colorful near-road facades. Kart bodies have lower, two-tone rear decks, fenders, stripes, vents, and badges; drivers are larger in the chase view. The chase camera is closer and slightly lower (5.5 m behind, 3.3 m above). Fresh racer and track previews are in `Docs/Previews/`. The added scenery is visual-only and does not change the road collision or kart physics.
+
+**Next phone check:** race the Bikini Bottom town section and check the building scale, silhouette variety, clear road edge, racer readability, and frame rate. Compare the kart size and camera view to the previous build.
+
+**App Store counterpart note:** the denser scene and camera tuning can carry over. Replace recognizable Bikini Bottom buildings, racers, and kart designs with original equivalents before a public release.

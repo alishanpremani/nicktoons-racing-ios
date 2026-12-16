@@ -57,6 +57,13 @@ public static class RacerVisualFactory
         }
         BuildDrivingHands(driverBody.transform, racerId, skin, brown,
             orange, yellow, black);
+        // The phone chase camera made the shared buggy read larger than most
+        // drivers. Scale only the visual figure, keeping the kart collider and
+        // steering geometry unchanged. Patrick already has broad star arms.
+        float driverScale = racerId == 1 ? 1.10f :
+            racerId == 0 || racerId == 5 ? 1.14f : 1.18f;
+        driverBody.transform.localScale = Vector3.one * driverScale;
+        driverBody.transform.localPosition = new Vector3(0f, 0.045f, 0.02f);
         kart.gameObject.AddComponent<KartVisualAnimator>();
         return identity;
     }
@@ -103,6 +110,11 @@ public static class RacerVisualFactory
         Material wood = Mat("Racer Wood", new Color(0.48f, 0.30f, 0.14f));
         Material sand = Mat("Racer Warm Sand", new Color(0.83f, 0.60f, 0.26f));
         Material forest = Mat("Racer Bug Green", new Color(0.35f, 0.49f, 0.14f));
+        Material accent = id == 0 ? orange : id == 1 ? white :
+            id == 2 ? purple : id == 3 ? yellow : id == 4 ? sand :
+            id == 5 ? orange : id == 6 ? blue : id == 7 ? dustyPink :
+            id == 8 ? red : id == 9 ? sand : id == 10 ? yellow :
+            id == 11 ? yellow : blue;
         paint = id == 0 ? darkBlue : id == 1 ? red : id == 2 || id == 4 ? olive :
             id == 3 || id == 7 ? dustyPink : id == 5 ? grayGreen :
             id == 6 || id == 9 ? wood : id == 8 ? yellow :
@@ -120,11 +132,26 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Sphere, "Rear Molded Cowling", root,
             new Vector3(0f, -0.03f, -0.83f), new Vector3(1.22f, 0.32f, 0.56f),
             Quaternion.identity, paint);
+        // This raised two-tone deck occupies a large part of the rear chase
+        // view. The old uninterrupted oval cowling obscured kart identity.
+        Part(PrimitiveType.Sphere, "Swept Rear Engine Deck", root,
+            new Vector3(0f, 0.09f, -0.87f), new Vector3(1.01f, 0.25f, 0.58f),
+            Quaternion.identity, paint);
+        Part(PrimitiveType.Sphere, "Swept Rear Engine Color Insert", root,
+            new Vector3(0f, 0.215f, -0.87f), new Vector3(0.76f, 0.025f, 0.40f),
+            Quaternion.identity, accent);
         Part(PrimitiveType.Cube, "Undertray", root,
             new Vector3(0f, -0.31f, 0.01f), new Vector3(1.04f, 0.09f, 1.84f),
             Quaternion.identity, black);
         for (int side = -1; side <= 1; side += 2)
         {
+            Part(PrimitiveType.Sphere, "Swept Rear Shoulder Cowl", root,
+                new Vector3(side * 0.53f, 0.13f, -0.70f),
+                new Vector3(0.28f, 0.24f, 0.57f),
+                Quaternion.Euler(0f, side * -8f, 0f), paint);
+            Part(PrimitiveType.Sphere, "Swept Rear Shoulder Stripe", root,
+                new Vector3(side * 0.53f, 0.255f, -0.70f),
+                new Vector3(0.15f, 0.015f, 0.38f), Quaternion.identity, accent);
             Part(PrimitiveType.Sphere, "Low Sculpted Side Pod", root,
                 new Vector3(side * 0.53f, -0.16f, 0.01f),
                 new Vector3(0.30f, 0.22f, 1.52f), Quaternion.identity, paint);
@@ -158,6 +185,16 @@ public static class RacerVisualFactory
         Part(PrimitiveType.Sphere, "Low Rear Transom", root,
             new Vector3(0f, -0.16f, -0.97f),
             new Vector3(1.26f, 0.24f, 0.17f), Quaternion.identity, paint);
+        Part(PrimitiveType.Cube, "Rear Engine Dark Inset", root,
+            new Vector3(0f, -0.08f, -1.135f),
+            new Vector3(0.73f, 0.18f, 0.045f), Quaternion.identity, black);
+        for (int slat = -1; slat <= 1; slat++)
+            Part(PrimitiveType.Cube, "Rear Engine Vent Slat", root,
+                new Vector3(0f, -0.08f + slat * 0.045f, -1.165f),
+                new Vector3(0.61f, 0.018f, 0.025f), Quaternion.identity, chrome);
+        Part(PrimitiveType.Cube, "Rear Color Badge", root,
+            new Vector3(0f, 0.02f, -1.165f),
+            new Vector3(0.47f, 0.085f, 0.04f), Quaternion.identity, accent);
         Part(PrimitiveType.Cube, "Rear Bumper", root, new Vector3(0f, -0.25f, -1.06f),
             new Vector3(1.33f, 0.09f, 0.12f), Quaternion.identity, chrome);
         Part(PrimitiveType.Cube, "Steering Wheel Rim", root,
