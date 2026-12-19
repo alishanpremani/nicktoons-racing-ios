@@ -66,6 +66,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
         public Transform Part;
         public Vector3 RestPosition;
         public Quaternion RestRotation;
+        public Vector3 RestScale;
+        public float Reach;
         public float Side;
         public float Phase;
         public byte Motion; // 1: soft detail, 2: arm/hand, 3: paired head
@@ -284,12 +286,46 @@ public sealed class KartVisualAnimator : MonoBehaviour
         driver.localScale = Vector3.Scale(driverRestScale,
             new Vector3(1f + squash * 0.55f, 1f - squash,
                 1f + squash * 0.3f));
+        PoseSteering(visualSteer);
         UpdateAccents(clock, visualSpeedRatio, visualSteer, hitWeight,
             itemWeight, celebration, disappointment);
+    }
+
+    private void PoseSteering(float input)
+    {
         if (steeringWheel != null)
             steeringWheel.localRotation = steeringWheelRestRotation *
-                Quaternion.Euler(0f, 0f, -visualSteer * 15f);
+                Quaternion.Euler(0f, 0f, -input * 42f);
     }
+
+#if UNITY_EDITOR
+    public void PreviewSteering(Transform root, float input)
+    {
+        driver = root.Find("Driver Visual");
+        if (!steeringWheel)
+        {
+            steeringWheel = root.Find("Kart Visual/Steering Wheel Rim");
+            steeringWheelRestRotation = steeringWheel.localRotation;
+            driverRestPosition = driver.localPosition;
+            driverRestRotation = driver.localRotation;
+            driverRestScale = driver.localScale;
+            BindAccents();
+        }
+        PoseSteering(input);
+        UpdateAccents(0,1,input,0,0,0,0);
+        int count = 0;
+        foreach (var grip in accents)
+        {
+            if (grip.Motion != 4) continue;
+            var palm = grip.Part.Find("Palm anchor");
+            var expected = steeringWheel.TransformPoint(Vector3.right * (.25f * grip.Side));
+            if (Vector3.Distance(palm.position, expected) > .003f)
+                throw new System.InvalidOperationException("Grip outside steering rim");
+            count++;
+        }
+        if (count != 2) throw new System.InvalidOperationException("Expected two wheel grips");
+    }
+#endif
 
     private void BindVisual(Transform root)
     {
@@ -354,12 +390,15 @@ public sealed class KartVisualAnimator : MonoBehaviour
         List<Accent> found = new List<Accent>();
         foreach (Transform part in driver.GetComponentsInChildren<Transform>(true))
         {
+            if (part.parent != driver && (part.name.Contains("Arm") || part.name.Contains("Hand"))) continue;
             byte motion = AccentMotion(part.name);
             if (motion == 0) continue;
             found.Add(new Accent
             {
                 Part = part,
                 RestPosition = part.localPosition,
+                RestScale = part.localScale,
+                Reach = motion == 4 ? part.Find("Palm anchor").localPosition.z : 0f,
                 RestRotation = part.localRotation,
                 Side = part.localPosition.x < -0.02f ? -1f :
                     part.localPosition.x > 0.02f ? 1f : 0f,
@@ -372,6 +411,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
 
     private static byte AccentMotion(string name)
     {
+        if (name == "Wheel reach") return 4;
         if (name.Contains("Pigtail") || name.Contains("Hair Wing") ||
             name.Contains("Cat Ear") || name.Contains("Beaver Ear") ||
             name.Contains("Broad Beaver Tail") || name.Contains("Ickis Huge Pointed Ear") ||
@@ -397,7 +437,17 @@ public sealed class KartVisualAnimator : MonoBehaviour
             if (accent.Part == null) continue;
             float phase = clock * (6f + speedRatio * 3f) + accent.Phase;
             float side = accent.Side == 0f ? (i % 2 == 0 ? -1f : 1f) : accent.Side;
-            if (accent.Motion == 1)
+            if (accent.Motion == 4 && steeringWheel != null)
+            {
+                Vector3 target = driver.InverseTransformPoint(steeringWheel.TransformPoint(
+                    Vector3.right * (side * .25f))) - accent.RestPosition;
+                Vector3 rest = accent.RestRotation * Vector3.forward;
+                float lift = Mathf.Max(itemWeight, Mathf.Abs(celebration));
+                var aim = Quaternion.FromToRotation(rest, target) * accent.RestRotation;
+                accent.Part.localRotation = Quaternion.Euler(-lift*25f,0,side*lift*18f) * aim;
+                accent.Part.localScale = new Vector3(1,1,target.magnitude / accent.Reach);
+            }
+            else if (accent.Motion == 1)
             {
                 float sway = Mathf.Sin(phase) * (1.5f + speedRatio * 5f) -
                     steer * speedRatio * 3.5f +
@@ -892,6 +942,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
         for (int i = 0; i < accents.Length; i++)
             if (accents[i].Part != null)
             {
+                accents[i].Part.localScale = accents[i].RestScale;
                 accents[i].Part.localPosition = accents[i].RestPosition;
                 accents[i].Part.localRotation = accents[i].RestRotation;
             }

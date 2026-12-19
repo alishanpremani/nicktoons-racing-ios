@@ -9,12 +9,16 @@ internal static class PatrickDriver
 {
     public static void Build(Transform root, params Material[] palette)
     {
-        const string path = "Assets/Game/Generated/PatrickSeated_v2.asset";
+        const string path = "Assets/Game/Generated/PatrickSeated_v3.asset";
         Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if (!mesh)
         {
             mesh = Sculpt();
             AssetDatabase.CreateAsset(mesh, path);
+        }
+        for(int side=-1;side<=1;side+=2)
+        {
+            RacerVisualFactory.Flipper(root,side,palette[0]);
         }
         GameObject figure = new GameObject("Patrick Seated Star");
         figure.transform.SetParent(root, false);
@@ -87,17 +91,6 @@ internal static class PatrickDriver
 
         for (int side = -1; side <= 1; side += 2)
         {
-            // Taper the star points forward and inward to meet the wheel.
-            Patch(0, 24, 26, (u,v) => {
-                float t = 1f-v;
-                Vector3 center = new Vector3(side*(.245f + .32f*Mathf.Sin(Mathf.PI*t) - .065f*t),
-                    .72f - .54f*t, -.35f + .52f*t);
-                Vector3 up = new Vector3(side*(.065f - .32f*Mathf.PI*Mathf.Cos(Mathf.PI*t)),.54f,-.52f).normalized;
-                Vector3 right = Vector3.Cross(up, Vector3.forward).normalized;
-                Vector3 front = Vector3.Cross(right, up);
-                float r = Mathf.Sqrt(Mathf.Clamp01(t * 10f)) * (.214f - .148f*t) * Mathf.Sqrt(1f-Mathf.Pow(t,16f));
-                return center + r*(right*Mathf.Sin(tau*u) + front*Mathf.Cos(tau*u));
-            }, true);
             Oval(4, new Vector3(side*.114f,.96f,-.077f), new Vector3(.119f,.155f,.091f));
             Oval(5, new Vector3(side*.086f,.951f,.007f), new Vector3(.043f,.056f,.02f));
             Oval(4, new Vector3(side*.086f-.012f,.974f,.025f), Vector3.one*.012f);

@@ -53,12 +53,29 @@ public static partial class RacerVisualFactory
     }
 
     private static void BuildReefRoadster(Transform root, Material rubber, Material seat,
-        Material chrome, Material white, Material red, Material black, Material orange)
+        Material chrome, Material white, Material red, Material black, Material orange, int id, Material paint)
     {
         Material enamel = Mat("Lagoon Enamel", new Color(.035f, .35f, .74f));
+        if (id != 0)
+            enamel = Mat("Touring Enamel " + id, paint.color);
         enamel.SetFloat("_Glossiness", .66f);
         enamel.SetFloat("_Metallic", .25f);
         Material ice = Mat("Surf Stripe", new Color(.25f, .93f, .96f));
+        bool wing = id == 0 || id == 1 || id == 7 || id == 12;
+        bool utility = id == 2 || id == 4 || id == 5 || id == 6 || id == 8;
+        Material accent = id switch
+        {
+            0 => orange,
+            1 => white,
+            2 => Mat("Plum Guard",new Color(.59f,.33f,.77f)),
+            3 or 7 => Mat("Rose Gold",new Color(1f,.72f,.26f)),
+            4 or 9 => Mat("Oak Trim",new Color(.88f,.63f,.34f)),
+            5 => orange,
+            6 => Mat("Enamel Azure",new Color(.09f,.58f,.86f)),
+            8 => red,
+            10 or 11 => Mat("Sunburst",new Color(1f,.87f,.08f)),
+            _ => ice
+        };
         var neutral = Quaternion.identity;
         var hull = RoadsterLoft("Hull", false,
             (-1.19f,.46f,-.20f,.08f),(-1.16f,.57f,-.26f,.14f),
@@ -82,29 +99,31 @@ public static partial class RacerVisualFactory
         void Trim(string name, Vector3 p, Vector3 size, Material mat, float pitch = 0) =>
             Part(PrimitiveType.Cube,name,root,p,size,Quaternion.Euler(pitch,0,0),mat);
         Trim("Seat",new Vector3(0,.08f,-.34f),new Vector3(.72f,.35f,.65f),seat);
-        Trim("Steering Wheel Rim",new Vector3(0,.325f,.16f),new Vector3(.58f,.073f,.13f),rubber,25);
+        SteeringRim(root,rubber,chrome,accent);
         Trim("Steering column",new Vector3(0,.14f,.215f),new Vector3(.095f,.41f,.095f),chrome,-17);
         for (int end = -1; end <= 1; end += 2)
         {
             Part(PrimitiveType.Cylinder,"Axle",root,new Vector3(0,-.25f,end*.67f),
                 new Vector3(.115f,.69f,.115f),Quaternion.Euler(0,0,90),black);
-            Trim("Wing pedestal",new Vector3(end*.36f,.236f,-1.035f),new Vector3(.063f,.204f,.113f),chrome,-12);
+            if (wing) Trim("Wing pedestal",new Vector3(end*.36f,.236f,-1.035f),new Vector3(.063f,.204f,.113f),chrome,-12);
         }
         Trim("Rear diffuser",new Vector3(0,-.215f,-1.16f),new Vector3(1.12f,.135f,.14f),black);
         Trim("Rear air intake",new Vector3(0,-.033f,-1.19f),new Vector3(.61f,.17f,.04f),black);
         for(int i=-1;i<=1;i++)
             Trim("Intake louver",new Vector3(0,-.033f+i*.042f,-1.215f),new Vector3(.54f,.014f,.028f),chrome);
-        Trim("Sunrise wing",new Vector3(0,.335f,-1.035f),new Vector3(1.44f,.07f,.225f),orange,9);
-        Trim("Wing lip",new Vector3(0,.355f,-1.14f),new Vector3(1.36f,.037f,.035f),white);
-        Trim("Front splitter",new Vector3(0,-.222f,1.186f),new Vector3(1.17f,.072f,.30f),orange);
-        Trim("Orange bonnet",new Vector3(0,.099f,.986f),new Vector3(.46f,.098f,.61f),orange,16);
+        if (wing) Trim("Sunrise wing",new Vector3(0,.335f,-1.035f),new Vector3(1.44f,.07f,.225f),accent,9);
+        if (wing) Trim("Wing lip",new Vector3(0,.355f,-1.14f),new Vector3(1.36f,.037f,.035f),white);
+        Trim("Front splitter",new Vector3(0,-.222f,1.186f),new Vector3(1.17f,.072f,.30f),accent);
+        if (id != 0)
+            Coachwork(root,id,enamel,accent,white,black,chrome,tire,utility);
+        else Trim("Orange bonnet",new Vector3(0,.099f,.986f),new Vector3(.46f,.098f,.61f),orange,16);
         for(int side=-1;side<=1;side+=2)
         {
             MeshPart("Wave fairing",root,new Vector3(.545f*side,0,0),Vector3.one,neutral,enamel,pod);
-            MeshPart("Wave piping",root,new Vector3(.558f*side,.009f,0),new Vector3(.42f,1,.984f),neutral,ice,pod);
-            Trim("Wing end plate",new Vector3(side*.70f,.344f,-1.032f),new Vector3(.05f,.16f,.28f),enamel,9);
+            MeshPart("Wave piping",root,new Vector3(.558f*side,.009f,0),new Vector3(.42f,1,.984f),neutral,id == 0 ? ice : accent,pod);
+            if (wing) Trim("Wing end plate",new Vector3(side*.70f,.344f,-1.032f),new Vector3(.05f,.16f,.28f),enamel,9);
             Trim("Tail lamp",new Vector3(side*.458f,.023f,-1.17f),new Vector3(.235f,.088f,.082f),red);
-            Trim("Headlamp",new Vector3(side*.392f,-.025f,1.211f),new Vector3(.235f,.11f,.104f),white,23);
+            if (!utility && id != 10) Trim("Headlamp",new Vector3(side*.392f,-.025f,1.211f),new Vector3(.235f,.11f,.104f),white,23);
             for(int k=0;k<2;k++)
                 Part(PrimitiveType.Cylinder,k==0?"Exhaust collar":"Exhaust throat",root,
                     new Vector3(side*.30f,-.214f,-1.244f-k*.057f),
@@ -118,7 +137,7 @@ public static partial class RacerVisualFactory
                 {
                     float d = k==0?.31f:k==1?.245f:.098f;
                     Part(PrimitiveType.Cylinder,"Wheel Hub",wheel,new Vector3(0,-side*(.181f+k*.013f),0),
-                        new Vector3(d,.009f,d),neutral,k==0?chrome:k==1?enamel:orange);
+                        new Vector3(d,.009f,d),neutral,k==0?chrome:k==1?enamel:accent);
                 }
                 for(int spoke=0;spoke<5;spoke++)
                 {

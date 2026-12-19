@@ -62,6 +62,17 @@ public static class RacerArtPreviewExport
                 light.type = LightType.Directional;
                 light.intensity = 1.1f;
                 lamp.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                Texture2D front = new Texture2D(1536,1536,TextureFormat.RGB24,false);
+                Texture2D rear = new Texture2D(1536,1536,TextureFormat.RGB24,false);
+                void Tile(Texture2D sheet,int index)
+                {
+                    var tile = RenderTexture.GetTemporary(384,384,0);
+                    Graphics.Blit(target,tile);
+                    RenderTexture.active=tile;
+                    sheet.ReadPixels(new Rect(0,0,384,384),384*(index%4),384*(3-index/4));
+                    RenderTexture.active=null;
+                    RenderTexture.ReleaseTemporary(tile);
+                }
                 for (int i = 0; i < RacerVisualIdentity.Names.Length; i++)
                 {
                     GameObject donor = new GameObject("Fresh Preview Donor");
@@ -71,8 +82,31 @@ public static class RacerArtPreviewExport
                     SetLayer(racer.VisualRoot);
                     CaptureRacer(camera, target, pixels, stage.transform.position,
                         output, racer);
+                    Tile(rear,i);
+                    camera.transform.position=stage.transform.position+new Vector3(2.2f,1.55f,3.6f);
+                    camera.transform.LookAt(stage.transform.position+Vector3.up*.48f);
+                    camera.Render();
+                    Tile(front,i);
+                    var animator=donor.GetComponent<KartVisualAnimator>();
+                    for(int turn=-1;turn<=1;turn++)
+                    {
+                        animator.PreviewSteering(racer.VisualRoot,turn);
+                        if(i!=0) continue;
+                        foreach(bool back in new[]{false,true})
+                        {
+                            camera.transform.position=stage.transform.position+
+                                (back?new Vector3(1.25f,1.56f,-.34f):new Vector3(0,.92f,1.82f));
+                            camera.transform.LookAt(stage.transform.position+new Vector3(0,.435f,.13f));
+                            camera.Render();
+                            Tile(back?rear:front,14+turn);
+                        }
+                    }
                     Object.DestroyImmediate(donor);
                 }
+                File.WriteAllBytes(Path.Combine(output,"RosterFront.png"),front.EncodeToPNG());
+                File.WriteAllBytes(Path.Combine(output,"RosterRear.png"),rear.EncodeToPNG());
+                Object.DestroyImmediate(front);
+                Object.DestroyImmediate(rear);
                 AssetDatabase.SaveAssets();
             }
             else
