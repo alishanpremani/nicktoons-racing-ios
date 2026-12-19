@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 
 /// <summary>Straight bubble that briefly traps one racer. The kart stays on the flat physics plane.</summary>
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
@@ -26,8 +25,8 @@ public sealed class BubbleProjectile : MonoBehaviour
             Vector3.up * 0.55f;
         bubble.transform.localScale = Vector3.one * 1.18f;
         bubble.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
-        Material material = CreateBubbleMaterial(0.34f);
-        bubble.GetComponent<Renderer>().sharedMaterial = material;
+        if (WeaponVisual.Mount(bubble.transform, HeldItemKind.Bubble, 1f) != null)
+            bubble.GetComponent<Renderer>().enabled = false;
         Rigidbody body = bubble.AddComponent<Rigidbody>();
         body.useGravity = false;
         body.mass = 0.2f;
@@ -40,7 +39,6 @@ public sealed class BubbleProjectile : MonoBehaviour
         Collider collider = bubble.GetComponent<Collider>();
         foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())
             Physics.IgnoreCollision(collider, ownCollider);
-        Destroy(material, projectile.Lifetime + 0.2f);
     }
 
     private void Awake()
@@ -87,31 +85,7 @@ public sealed class BubbleProjectile : MonoBehaviour
 
     private static void ShowTrap(Transform victim, float seconds)
     {
-        GameObject shell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        shell.name = "Bubble Trap Visual";
-        shell.transform.SetParent(victim, false);
-        shell.transform.localPosition = new Vector3(0f, 0.55f, 0f);
-        shell.transform.localScale = new Vector3(2.9f, 2.5f, 3.2f);
-        Destroy(shell.GetComponent<Collider>());
-        Material material = CreateBubbleMaterial(0.22f);
-        shell.GetComponent<Renderer>().sharedMaterial = material;
-        Destroy(shell, seconds);
-        Destroy(material, seconds + 0.1f);
-    }
-
-    private static Material CreateBubbleMaterial(float alpha)
-    {
-        Material material = new Material(Shader.Find("Standard"));
-        material.color = new Color(0.36f, 0.91f, 1f, alpha);
-        material.SetFloat("_Mode", 2f);
-        material.SetOverrideTag("RenderType", "Transparent");
-        material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-        material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-        material.SetInt("_ZWrite", 0);
-        material.DisableKeyword("_ALPHATEST_ON");
-        material.EnableKeyword("_ALPHABLEND_ON");
-        material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-        material.renderQueue = (int)RenderQueue.Transparent;
-        return material;
+        Transform shell = WeaponVisual.Mount(victim, HeldItemKind.Bubble, 2.95f, 0.55f);
+        if (shell != null) Destroy(shell.gameObject, seconds);
     }
 }

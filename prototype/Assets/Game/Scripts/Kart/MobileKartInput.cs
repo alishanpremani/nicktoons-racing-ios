@@ -10,6 +10,24 @@ public sealed class MobileKartInput : MonoBehaviour
     public RaceDirector RaceDirector;
     public FollowKartCamera CameraRig;
 
+    private const string SteeringKey = "Controls.UseJoystick";
+    public static bool UseJoystick
+    {
+        get => PlayerPrefs.GetInt(SteeringKey, 0) == 1;
+        set
+        {
+            PlayerPrefs.SetInt(SteeringKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+
+    private int? stickFinger;
+    private Vector2 stickOffset;
+    private const float StickTravel = 0.30f;
+#if UNITY_EDITOR
+    private bool mouseOnStick;
+#endif
+
     private float steer;
     private float throttle;
     private float brake;
@@ -78,19 +96,36 @@ public sealed class MobileKartInput : MonoBehaviour
         bool rearFireDown = Input.GetKey(KeyCode.F);
         bool rearFirePressed = Input.GetKeyDown(KeyCode.F);
 
+        bool joystick = UseJoystick;
+        Rect pad = StickRect();
+        bool allowStick = joystick && Time.timeScale > 0f &&
+            (RaceDirector == null || (RaceDirector.State != RaceState.Menu &&
+                                      RaceDirector.State != RaceState.Results));
+        stickOffset = Vector2.zero;
         TouchCount = Input.touchCount;
-        for (int i = 0; i < Input.touchCount; i++)
+        // Capture by ID, not touch index. A second thumb can press any action
+        // while the steering thumb moves outside the pad without firing.
+        if (!allowStick || !IsFingerActive(stickFinger)) stickFinger = null;
+        for (int i = 0; i < TouchCount; i++)
         {
             Touch touch = Input.GetTouch(i);
             if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) continue;
             Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
+            if (allowStick && !stickFinger.HasValue && touch.phase == TouchPhase.Began &&
+                pad.Contains(point))
+                stickFinger = touch.fingerId;
+            if (stickFinger == touch.fingerId)
+            {
+                MoveStick(point, pad);
+                continue;
+            }
             if (touch.phase == TouchPhase.Began)
             {
                 itemPressed |= itemButton.Contains(point);
                 rearFirePressed |= rearFireButton.Contains(point);
             }
-            leftDown |= left.Contains(point);
-            rightDown |= right.Contains(point);
+            leftDown |= !joystick && left.Contains(point);
+            rightDown |= !joystick && right.Contains(point);
             brakeDown |= brakeButton.Contains(point);
             reverseDown |= reverseButton.Contains(point);
             boostDown |= boostButton.Contains(point);
@@ -102,11 +137,15 @@ public sealed class MobileKartInput : MonoBehaviour
         // Unity can synthesize mouse state from iOS touches. Keep the mouse
         // fallback in the Editor only so a stale pointer cannot steer a phone.
 #if UNITY_EDITOR
-        if (Input.GetMouseButton(0) && Input.touchCount == 0)
+        Vector2 mouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+        if (!allowStick || TouchCount > 0 || !Input.GetMouseButton(0)) mouseOnStick = false;
+        else if (Input.GetMouseButtonDown(0)) mouseOnStick = pad.Contains(mouse);
+        if (mouseOnStick) MoveStick(mouse, pad);
+        else if (Input.GetMouseButton(0) && Input.touchCount == 0)
         {
-            Vector2 point = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
-            leftDown |= left.Contains(point);
-            rightDown |= right.Contains(point);
+            Vector2 point = mouse;
+            leftDown |= !joystick && left.Contains(point);
+            rightDown |= !joystick && right.Contains(point);
             brakeDown |= brakeButton.Contains(point);
             reverseDown |= reverseButton.Contains(point);
             boostDown |= boostButton.Contains(point);
@@ -115,7 +154,7 @@ public sealed class MobileKartInput : MonoBehaviour
             lookDown |= lookButton.Contains(point);
             rearFireDown |= rearFireButton.Contains(point);
         }
-        if (Input.GetMouseButtonDown(0) && Input.touchCount == 0)
+        if (!mouseOnStick && Input.GetMouseButtonDown(0) && Input.touchCount == 0)
         {
             Vector2 point = new Vector2(Input.mousePosition.x,
                 Screen.height - Input.mousePosition.y);
@@ -131,6 +170,8 @@ public sealed class MobileKartInput : MonoBehaviour
         rearFirePressed |= rearFireDown && !rearFireWasHeld;
 
         steer = (rightDown ? 1f : 0f) - (leftDown ? 1f : 0f);
+        if (joystick && !leftDown && !rightDown)
+            steer = Mathf.Sign(stickOffset.x) * Mathf.InverseLerp(0.09f, 1f, Mathf.Abs(stickOffset.x));
         leftHeld = leftDown;
         rightHeld = rightDown;
         itemHeld = itemDown;
@@ -156,8 +197,35 @@ public sealed class MobileKartInput : MonoBehaviour
         rearFireWasHeld = rearFireDown;
     }
 
+    private bool IsFingerActive(int? id)
+    {
+        if (!id.HasValue) return false;
+        for (int i = 0; i < TouchCount; i++)
+        {
+            Touch touch = Input.GetTouch(i);
+            if (touch.fingerId == id && touch.phase != TouchPhase.Ended &&
+                touch.phase != TouchPhase.Canceled) return true;
+        }
+        return false;
+    }
+
+    private void MoveStick(Vector2 point, Rect pad)
+    {
+        // Ignore vertical drift for steering, even on a diagonal swipe.
+        Vector2 delta = (point - pad.center) / (pad.width * StickTravel);
+        float x = Mathf.Clamp(delta.x, -1f, 1f);
+        float maxY = Mathf.Sqrt(1f - x * x);
+        stickOffset = new Vector2(x, Mathf.Clamp(delta.y, -maxY, maxY));
+    }
+
     private void OnDisable()
     {
+        stickFinger = null;
+        stickOffset = Vector2.zero;
+        steer = 0f;
+#if UNITY_EDITOR
+        mouseOnStick = false;
+#endif
         LookBehindHeld = false;
         RearFireHeld = false;
         rearFireWasHeld = false;
@@ -201,8 +269,12 @@ public sealed class MobileKartInput : MonoBehaviour
         EnsureControlArt();
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.037f));
         // Passive drawing keeps iOS touch polling authoritative during multi-touch.
-        DrawTextControl(LeftRect(), "◀", leftHeld);
-        DrawTextControl(RightRect(), "▶", rightHeld);
+        if (UseJoystick) DrawStick();
+        else
+        {
+            DrawTextControl(LeftRect(), "◀", leftHeld);
+            DrawTextControl(RightRect(), "▶", rightHeld);
+        }
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.025f));
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
         {
@@ -216,6 +288,32 @@ public sealed class MobileKartInput : MonoBehaviour
             DrawFaceControl(FireRect(), "FIRE", itemHeld);
         DrawFaceControl(BrakeRect(), "BRAKE", brake > 0f && !reverseHeld);
         DrawFaceControl(BoostRect(), "BOOST", boostHeld);
+    }
+
+    private static Rect StickRect()
+    {
+        Rect zone = ControlRect(0.03f, 0.705f, 0.25f, 0.28f);
+        float side = Mathf.Min(zone.width, zone.height);
+        return new Rect(zone.center.x - side * 0.5f, zone.center.y - side * 0.5f, side, side);
+    }
+
+    private void DrawStick()
+    {
+        Rect pad = StickRect();
+        bool active = stickFinger.HasValue;
+#if UNITY_EDITOR
+        active |= mouseOnStick;
+#endif
+        GUI.DrawTexture(pad, faceCircle);
+        captionStyle.fontSize = Mathf.RoundToInt(pad.width * 0.115f);
+        Rect arrow = new Rect(pad.x + pad.width * 0.09f, pad.y, pad.width * 0.20f, pad.height);
+        GUI.Label(arrow, "◀", captionStyle);
+        arrow.x += pad.width * 0.62f;
+        GUI.Label(arrow, "▶", captionStyle);
+        float knob = pad.width * 0.40f;
+        Vector2 center = pad.center + stickOffset * (pad.width * StickTravel);
+        GUI.DrawTexture(new Rect(center.x - knob * 0.5f, center.y - knob * 0.5f, knob, knob),
+            active ? faceCirclePressed : faceCircle);
     }
 
     private void DrawTextControl(Rect rect, string text, bool pressed, bool enabled = true)

@@ -1,239 +1,146 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>Landscape launch menu and live racer selection for the private slice.</summary>
 public sealed class RaceModeMenu : MonoBehaviour
 {
     public RaceDirector Director;
     public RacerSelection Selector;
-
-    private GUIStyle titleStyle;
-    private GUIStyle buttonStyle;
-    private GUIStyle detailStyle;
-    private GUIStyle racerStyle;
-    private GUIStyle trackStyle;
-    private int cupDifficulty;
+    private int cupDifficulty, track;
+    private Texture2D stage, landscape;
+    private GUIStyle type;
+    private readonly Color navy = new Color32(8,18,40,255);
+    private readonly Color tile = new Color32(29,54,88,255);
+    private readonly Color ice = new Color32(118,225,255,255);
+    private readonly Color gold = new Color32(255,192,59,255);
 
     private void Start()
     {
         cupDifficulty = CupProgression.MenuDifficulty;
+        track = Mathf.Max(0,System.Array.IndexOf(CupProgression.Scenes,SceneManager.GetActiveScene().name));
+        stage = Resources.Load<Texture2D>("Garage/Stage");
+        landscape = Resources.Load<Texture2D>("Garage/Track"+track);
     }
 
     private void OnGUI()
     {
-        if (Director == null || Director.State != RaceState.Menu) return;
-        InitializeStyles();
-        GUI.depth = -110;
-        Rect safe = Screen.safeArea;
-        float top = Screen.height - safe.yMax;
-        float scale = safe.height / 1000f;
-        titleStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(48f * scale, 26f, 68f));
-        buttonStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(38f * scale, 22f, 56f));
-        detailStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(25f * scale, 16f, 36f));
-        racerStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(43f * scale, 24f, 64f));
-        trackStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(43f * scale, 24f, 64f));
-
-        Rect panel = new Rect(safe.x + safe.width * 0.08f,
-            top + safe.height * 0.07f, safe.width * 0.84f, safe.height * 0.86f);
-        Color previousColor = GUI.color;
-        GUI.color = new Color(0.035f, 0.085f, 0.15f, 0.82f);
-        GUI.DrawTexture(panel, Texture2D.whiteTexture);
-        GUI.color = previousColor;
-        GUI.Box(panel, GUIContent.none);
-
-        Rect title = new Rect(panel.x + panel.width * 0.04f,
-            panel.y + panel.height * 0.035f, panel.width * 0.92f,
-            panel.height * 0.095f);
-        GUI.Label(title, "NICKTOONS RACING", titleStyle);
-
-        float leftX = panel.x + panel.width * 0.055f;
-        float leftWidth = panel.width * 0.46f;
-        float rightX = panel.x + panel.width * 0.55f;
-        float rightWidth = panel.width * 0.395f;
-        float bodyY = panel.y + panel.height * 0.15f;
-        float bodyHeight = panel.height * 0.69f;
-        Rect modeBackdrop = new Rect(rightX - 12f * scale,
-            bodyY - 10f * scale, rightWidth + 24f * scale,
-            bodyHeight * 0.98f);
-        GUI.color = new Color(0.045f, 0.12f, 0.20f, 0.88f);
-        GUI.DrawTexture(modeBackdrop, Texture2D.whiteTexture);
-        GUI.color = previousColor;
-
-        if (Selector != null)
+        if (!Director || Director.State != RaceState.Menu) return;
+        if(type==null) type=new GUIStyle(GUIStyle.none)
         {
-            GUI.Label(new Rect(leftX, bodyY, leftWidth, bodyHeight * 0.075f),
-                "CHOOSE RACER", detailStyle);
-
-            float previewSize = Mathf.Min(leftWidth * 0.81f, bodyHeight * 0.70f);
-            Rect preview = new Rect(leftX + (leftWidth - previewSize) * 0.5f,
-                bodyY + bodyHeight * 0.08f, previewSize, previewSize);
-            GUI.Box(preview, GUIContent.none);
-            Rect previewImage = new Rect(preview.x + 4f, preview.y + 4f,
-                preview.width - 8f, preview.height - 8f);
-            Selector.SetPreviewInteractionRect(previewImage);
-            if (Selector.PreviewTexture != null)
-                GUI.DrawTexture(previewImage, Selector.PreviewTexture,
-                    ScaleMode.ScaleToFit);
-
-            float selectorY = preview.yMax + bodyHeight * 0.025f;
-            float selectorHeight = bodyHeight * 0.13f;
-            float arrowWidth = leftWidth * 0.17f;
-            float nameWidth = leftWidth - arrowWidth * 2f;
-            while (racerStyle.fontSize > 16 &&
-                racerStyle.CalcSize(new GUIContent(Selector.SelectedName)).x > nameWidth)
-                racerStyle.fontSize--;
-            if (GUI.Button(new Rect(leftX, selectorY, arrowWidth, selectorHeight),
-                "◀", buttonStyle)) Selector.Cycle(-1);
-            GUI.Label(new Rect(leftX + arrowWidth, selectorY,
-                nameWidth, selectorHeight),
-                Selector.SelectedName, racerStyle);
-            if (GUI.Button(new Rect(leftX + leftWidth - arrowWidth,
-                selectorY, arrowWidth, selectorHeight),
-                "▶", buttonStyle)) Selector.Cycle(1);
-            GUI.Label(new Rect(leftX, selectorY + selectorHeight,
-                leftWidth, bodyHeight * 0.08f),
-                (Selector.SelectedId + 1) + " / " + RacerVisualIdentity.Names.Length,
-                detailStyle);
+            font=GUI.skin.font, fontStyle=FontStyle.Bold, alignment=TextAnchor.MiddleCenter
+        };
+        GUI.depth=-110;
+        var safe=Screen.safeArea;
+        var top=Screen.height-safe.yMax;
+        float h=safe.height;
+        float w=Mathf.Min(safe.width,2.2f*h);
+        float left=safe.center.x-w*.5f;
+        float bay=Mathf.Min(h,w*.51f);
+        float gutter=.034f*h;
+        float right=left+bay+gutter;
+        float span=w-bay-gutter*2;
+        var saved=GUI.color;
+        GUI.color=Color.white;
+        void Plate(Rect r,Color c,float radius=0)
+        {
+            GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,radius*h);
+        }
+        void Text(Rect rect,string label,float size,Color color)
+        {
+            type.fontSize=Mathf.RoundToInt(size*h);
+            var content=new GUIContent(label);
+            float measured=type.CalcSize(content).x;
+            if(measured>rect.width*.95f) type.fontSize=Mathf.Max(1,Mathf.FloorToInt(type.fontSize*rect.width*.95f/measured));
+            type.normal.textColor=color;
+            GUI.Label(rect,content,type);
+        }
+        bool Tap(Rect r,string label,float size,Color fill,Color ink)
+        {
+            bool hit=GUI.Button(r,GUIContent.none,GUIStyle.none);
+            bool held=GUIUtility.hotControl!=0 && r.Contains(Event.current.mousePosition);
+            Plate(new Rect(r.x,r.y+.006f*h,r.width,r.height),new Color(0,.018f,.065f,.8f),.019f);
+            Plate(r,held?gold:fill,.019f);
+            Text(r,label,size,held?navy:ink);
+            return hit;
+        }
+        Rect R(float x,float y,float width,float height) =>
+            new Rect(right+x*span,top+y*h,width*span,height*h);
+        Plate(new Rect(0,0,Screen.width,Screen.height),navy);
+        if(stage) GUI.DrawTexture(new Rect(left,top,bay,h),stage);
+        Plate(new Rect(left+bay,top,.003f*h,h),tile);
+        if(Selector)
+        {
+            Rect L(float x,float y,float width,float height) =>
+                new Rect(left+x*bay,top+y*h,width*bay,height*h);
+            var preview=L(.12f,.133f,.76f,.70f);
+            Selector.SetPreviewInteractionRect(preview);
+            Plate(L(.292f,.62f,.416f,.055f),new Color(0,0,.035f,.57f),.028f);
+            if(Selector.PreviewTexture) GUI.DrawTexture(preview,Selector.PreviewTexture,ScaleMode.ScaleToFit);
+            if(Tap(L(.045f,.738f,.125f,.103f),"◀",.045f,tile,ice)) Selector.Cycle(-1);
+            if(Tap(L(.83f,.738f,.125f,.103f),"▶",.045f,tile,ice)) Selector.Cycle(1);
+            Text(L(.177f,.725f,.646f,.078f),Selector.SelectedName,.055f,Color.white);
+            Text(L(.19f,.796f,.62f,.044f),"RACER  "+(Selector.SelectedId+1).ToString("00")+"  /  "+RacerVisualIdentity.Names.Length,.024f,ice);
+            bool stick=MobileKartInput.UseJoystick;
+            Text(L(.035f,.873f,.215f,.099f),"STEERING",.025f,ice);
+            if(Tap(L(.264f,.873f,.335f,.099f),"ARROWS",.03f,stick?tile:ice,stick?Color.white:navy))
+                MobileKartInput.UseJoystick=false;
+            if(Tap(L(.62f,.873f,.335f,.099f),"JOYSTICK",.03f,stick?ice:tile,stick?navy:Color.white))
+                MobileKartInput.UseJoystick=true;
         }
 
-        string scene = SceneManager.GetActiveScene().name;
-        int trackIndex = System.Array.IndexOf(CupProgression.Scenes, scene);
-        if (trackIndex < 0) trackIndex = 0;
-        float trackY = bodyY + bodyHeight * 0.015f;
-        float trackArrowWidth = rightWidth * 0.14f;
-        if (GUI.Button(new Rect(rightX, trackY, trackArrowWidth,
-            bodyHeight * 0.12f), "◀", buttonStyle))
+        Plate(R(0,.04f,1,.346f),tile,.025f);
+        if(landscape) GUI.DrawTexture(R(.006f,.046f,.988f,.226f),landscape,ScaleMode.ScaleAndCrop);
+        Plate(R(.023f,.061f,.22f,.053f),navy,.013f);
+        Text(R(.023f,.061f,.22f,.053f),"TRACK  0"+(track+1)+" / 04",.0215f,ice);
+        if(Tap(R(0,.27f,.127f,.116f),"◀",.037f,tile,ice)) LoadTrackPreview((track+3)%4);
+        Text(R(.13f,.27f,.74f,.116f),CupProgression.TrackNames[track],.046f,Color.white);
+        if(Tap(R(.873f,.27f,.127f,.116f),"▶",.037f,tile,ice)) LoadTrackPreview((track+1)%4);
+        Text(R(0,.41f,.216f,.051f),"DIFFICULTY",.024f,ice);
+        Text(R(.22f,.41f,.39f,.051f),new[]{"5 MPH ADVANTAGE","EQUAL TOP SPEED","5 MPH HANDICAP"}[cupDifficulty],.022f,Color.white);
+        int laps=CupProgression.MenuLaps;
+        Text(R(.65f,.41f,.35f,.051f),"LAPS",.024f,ice);
+        for(int d=0;d<3;d++)
         {
-            LoadTrackPreview((trackIndex + CupProgression.Scenes.Length - 1) %
-                CupProgression.Scenes.Length);
-            return;
+            bool chosen=d==cupDifficulty;
+            if(Tap(R(d*.207f,.468f,.193f,.099f),d==0?"EASY":d==1?"MEDIUM":"HARD",.031f,
+                chosen?ice:tile,chosen?navy:Color.white))
+            {
+                cupDifficulty=d;
+                CupProgression.SetMenuDifficulty(d);
+            }
+            int count=3+2*d;
+            if(Tap(R(.65f+d*.121f,.468f,.108f,.099f),count.ToString(),.035f,
+                count==laps?ice:tile,count==laps?navy:Color.white)) CupProgression.MenuLaps=count;
         }
-        float trackNameWidth = rightWidth - trackArrowWidth * 2f;
-        while (trackStyle.fontSize > 15 &&
-            trackStyle.CalcSize(new GUIContent(CupProgression.TrackNames[trackIndex])).x > trackNameWidth)
-            trackStyle.fontSize--;
-        GUI.Label(new Rect(rightX + trackArrowWidth, trackY,
-            trackNameWidth, bodyHeight * 0.12f),
-            CupProgression.TrackNames[trackIndex], trackStyle);
-        if (GUI.Button(new Rect(rightX + rightWidth - trackArrowWidth,
-            trackY, trackArrowWidth, bodyHeight * 0.12f), "▶", buttonStyle))
-        {
-            LoadTrackPreview((trackIndex + 1) % CupProgression.Scenes.Length);
-            return;
-        }
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.155f,
-            rightWidth, bodyHeight * 0.055f),
-            "TRACK " + (trackIndex + 1) + " / 4  •  SELECT A MODE", detailStyle);
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.235f,
-            rightWidth, bodyHeight * 0.115f), "RACE FOR FUN", buttonStyle))
+        if(Tap(R(0,.594f,.578f,.127f),"RACE FOR FUN   ▶",.042f,gold,navy))
             Director.BeginRace(RaceMode.RaceForFun);
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.375f,
-            rightWidth, bodyHeight * 0.115f), "TIME TRIAL", buttonStyle))
+        if(Tap(R(.598f,.594f,.402f,.127f),"TIME TRIAL",.035f,tile,Color.white))
             Director.BeginRace(RaceMode.TimeTrial);
-        bool cupInProgress = CupProgression.Active && !CupProgression.CupFinished;
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.535f,
-            rightWidth, bodyHeight * 0.055f),
-            "RACE/CUP DIFFICULTY", detailStyle);
-        if (GUI.Button(new Rect(rightX, bodyY + bodyHeight * 0.61f,
-            rightWidth * 0.26f, bodyHeight * 0.105f), "◀", buttonStyle))
-            ChangeDifficulty(-1);
-        GUI.Label(new Rect(rightX + rightWidth * 0.26f,
-            bodyY + bodyHeight * 0.61f,
-            rightWidth * 0.48f, bodyHeight * 0.105f),
-            DifficultySpeedLabel(cupDifficulty), detailStyle);
-        if (GUI.Button(new Rect(rightX + rightWidth * 0.74f,
-            bodyY + bodyHeight * 0.61f,
-            rightWidth * 0.26f, bodyHeight * 0.105f), "▶", buttonStyle))
-            ChangeDifficulty(1);
-        Rect cupButton = new Rect(rightX, bodyY + bodyHeight * 0.755f,
-            rightWidth, bodyHeight * 0.115f);
-        buttonStyle.fontSize = Mathf.RoundToInt(Mathf.Clamp(33f * scale, 20f, 48f));
-        if (cupInProgress)
+        bool active=CupProgression.Active && !CupProgression.CupFinished;
+        if(active && Tap(R(0,.746f,.58f,.098f),"RESUME CUP  /  "+CupProgression.DifficultyName+" / "+CupProgression.CupLaps+" LAPS",.031f,tile,ice))
         {
-            // Changing the selection prepares a new Cup without silently
-            // replacing the current Cup's saved difficulty and points.
-            Rect resume = new Rect(cupButton.x, cupButton.y,
-                cupButton.width * 0.49f, cupButton.height);
-            Rect startNew = new Rect(cupButton.x + cupButton.width * 0.51f,
-                cupButton.y, cupButton.width * 0.49f, cupButton.height);
-            if (GUI.Button(resume, "RESUME CUP", buttonStyle))
-            {
-                if (CupProgression.ResultRecorded) CupProgression.Advance();
-                RaceDirector.LaunchRace(CupProgression.Scenes[CupProgression.RaceIndex],
-                    RaceMode.Cup);
-                return;
-            }
-            if (GUI.Button(startNew, "NEW CUP", buttonStyle))
-            {
-                CupProgression.StartNew(cupDifficulty);
-                RaceDirector.LaunchRace(CupProgression.Scenes[0], RaceMode.Cup);
-                return;
-            }
+            if(CupProgression.ResultRecorded) CupProgression.Advance();
+            RaceDirector.LaunchRace(CupProgression.Scenes[CupProgression.RaceIndex],RaceMode.Cup);
         }
-        else if (GUI.Button(cupButton, "START CUP 1", buttonStyle))
+        string caption=active?"NEW CUP":CupProgression.EverQualified?"START CUP 1    /    QUALIFIED":
+            "START CUP 1    /    "+CupProgression.UnlockedTrackCount+" OF 4 UNLOCKED";
+        if(Tap(active?R(.6f,.746f,.4f,.098f):R(0,.746f,1,.098f),caption,.031f,tile,Color.white))
         {
             CupProgression.StartNew(cupDifficulty);
-            RaceDirector.LaunchRace(CupProgression.Scenes[0], RaceMode.Cup);
-            return;
+            RaceDirector.LaunchRace(CupProgression.Scenes[0],RaceMode.Cup);
         }
-        GUI.Label(new Rect(rightX, bodyY + bodyHeight * 0.895f,
-            rightWidth, bodyHeight * 0.06f),
-            cupInProgress ? "CURRENT CUP: " + CupProgression.DifficultyName :
-                CupProgression.EverQualified ? "CUP 1 QUALIFIED" :
-                "CUP 1: " + CupProgression.UnlockedTrackCount + "/4 TRACKS UNLOCKED", detailStyle);
-
-        float bestRace = PlayerPrefs.GetFloat(
-            "nicktoons_private.best_race." + Director.TrackId, 0f);
-        float bestLap = PlayerPrefs.GetFloat(
-            "nicktoons_private.best_time_trial_lap." + Director.TrackId, 0f);
-        string records = "RACE BEST: " + (bestRace > 0f ? bestRace.ToString("0.0") + "s" : "—") +
-            "     TIME TRIAL LAP: " + (bestLap > 0f ? bestLap.ToString("0.0") + "s" : "—");
-        GUI.Label(new Rect(panel.x + panel.width * 0.04f,
-            panel.yMax - panel.height * 0.11f,
-            panel.width * 0.92f, panel.height * 0.07f), records, detailStyle);
-    }
-
-    private static string DifficultySpeedLabel(int difficulty)
-    {
-        return difficulty == 0 ? "EASY  +5 MPH" :
-            difficulty == 2 ? "HARD  -5 MPH" : "MEDIUM  EVEN";
+        string Record(string key)
+        {
+            float time=PlayerPrefs.GetFloat(key=="best_race"?Director.RecordKey(RaceMode.RaceForFun,laps):"nicktoons_private."+key+"."+Director.TrackId,0);
+            return time>0?time.ToString("0.0")+"s":"—";
+        }
+        Text(R(0,.88f,.5f,.069f),"BEST RACE   "+Record("best_race"),.024f,ice);
+        Text(R(.5f,.88f,.5f,.069f),"BEST TRIAL LAP   "+Record("best_time_trial_lap"),.024f,ice);
+        GUI.color=saved;
     }
 
     private static void LoadTrackPreview(int index)
     {
         RaceAudio.PreserveMenuPlaybackForPreview();
         SceneManager.LoadScene(CupProgression.Scenes[index]);
-    }
-
-    private void ChangeDifficulty(int direction)
-    {
-        cupDifficulty = (cupDifficulty + direction + 3) % 3;
-        CupProgression.SetMenuDifficulty(cupDifficulty);
-    }
-
-    private void InitializeStyles()
-    {
-        if (titleStyle != null) return;
-        titleStyle = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontStyle = FontStyle.Bold
-        };
-        titleStyle.normal.textColor = Color.white;
-        buttonStyle = new GUIStyle(GUI.skin.button)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontStyle = FontStyle.Bold
-        };
-        buttonStyle.normal.textColor = Color.white;
-        PressedButtonTheme.Apply(buttonStyle);
-        detailStyle = new GUIStyle(GUI.skin.label)
-        {
-            alignment = TextAnchor.MiddleCenter,
-            fontStyle = FontStyle.Bold
-        };
-        detailStyle.normal.textColor = Color.white;
-        racerStyle = new GUIStyle(detailStyle);
-        trackStyle = new GUIStyle(detailStyle);
     }
 }

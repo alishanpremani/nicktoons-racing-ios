@@ -10,65 +10,10 @@ public sealed class RearStatusHazard : MonoBehaviour
     // first physics step, including when they overlap the newly placed trap.
     public float OwnerGraceSeconds = 0.65f;
 
-    private Material material;
     private Transform visual;
     private float bornAt;
     private bool spent;
-    private static Mesh trashcanMesh;
-
-    // The runtime Cylinder primitive requires a CapsuleCollider. The iOS
-    // player can strip that component when scene cylinders are visual-only;
-    // the old build then threw while creating a trashcan and never cleared
-    // the held item. This visual has no collider because the root trigger
-    // handles gameplay collision.
-    public static GameObject CreateTrashcanVisual(string name)
-    {
-        if (trashcanMesh == null) trashcanMesh = BuildTrashcanMesh();
-        GameObject art = new GameObject(name);
-        art.AddComponent<MeshFilter>().sharedMesh = trashcanMesh;
-        art.AddComponent<MeshRenderer>();
-        return art;
-    }
-
-    private static Mesh BuildTrashcanMesh()
-    {
-        const int sides = 12;
-        Vector3[] vertices = new Vector3[sides * 2 + 2];
-        int[] triangles = new int[sides * 12];
-        for (int i = 0; i < sides; i++)
-        {
-            float angle = i * Mathf.PI * 2f / sides;
-            float x = Mathf.Cos(angle);
-            float z = Mathf.Sin(angle);
-            vertices[i] = new Vector3(x * 0.44f, -0.5f, z * 0.44f);
-            vertices[sides + i] = new Vector3(x * 0.5f, 0.5f, z * 0.5f);
-        }
-        vertices[sides * 2] = new Vector3(0f, -0.5f, 0f);
-        vertices[sides * 2 + 1] = new Vector3(0f, 0.5f, 0f);
-        for (int i = 0; i < sides; i++)
-        {
-            int next = (i + 1) % sides;
-            int t = i * 12;
-            triangles[t] = i;
-            triangles[t + 1] = sides + i;
-            triangles[t + 2] = next;
-            triangles[t + 3] = next;
-            triangles[t + 4] = sides + i;
-            triangles[t + 5] = sides + next;
-            triangles[t + 6] = sides * 2;
-            triangles[t + 7] = i;
-            triangles[t + 8] = next;
-            triangles[t + 9] = sides * 2 + 1;
-            triangles[t + 10] = sides + next;
-            triangles[t + 11] = sides + i;
-        }
-        Mesh mesh = new Mesh { name = "Trashcan Visual Mesh" };
-        mesh.vertices = vertices;
-        mesh.triangles = triangles;
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
-    }
+    private float restHeight;
 
     public static RearStatusHazard Spawn(ItemHolder owner, HeldItemKind kind)
     {
@@ -89,29 +34,9 @@ public sealed class RearStatusHazard : MonoBehaviour
     private void Build()
     {
         bornAt = Time.time;
-        material = new Material(Shader.Find("Standard"));
-        material.color = Kind == HeldItemKind.Trashcan ?
-            new Color(0.38f, 0.46f, 0.51f) :
-            Kind == HeldItemKind.GrittyLitter ?
-                new Color(0.75f, 0.66f, 0.40f) :
-                new Color(0.22f, 0.80f, 0.29f);
-        GameObject art = Kind == HeldItemKind.Trashcan
-            ? CreateTrashcanVisual(Kind + " Art")
-            : GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        art.name = Kind + " Art";
-        art.transform.SetParent(transform, false);
-        art.transform.localPosition = new Vector3(0f, -0.24f, 0f);
-        art.transform.localScale = Kind == HeldItemKind.Trashcan ?
-            new Vector3(0.90f, 0.85f, 0.90f) :
-            new Vector3(1.45f, 0.28f, 1.45f);
-        Collider artCollider = art.GetComponent<Collider>();
-        if (artCollider != null)
-        {
-            artCollider.enabled = false;
-            Destroy(artCollider);
-        }
-        art.GetComponent<Renderer>().sharedMaterial = material;
-        visual = art.transform;
+        restHeight = Kind == HeldItemKind.GrittyLitter ? 0.04f : 0.16f;
+        visual = WeaponVisual.Mount(transform, Kind,
+            Kind == HeldItemKind.Trashcan ? 1.07f : 1.5f, restHeight);
     }
 
     private void Update()
@@ -122,15 +47,16 @@ public sealed class RearStatusHazard : MonoBehaviour
         // Goooze bounces briefly before settling, as described by the manual.
         if (Kind == HeldItemKind.Goooze && age < 1.1f)
             visual.localPosition = new Vector3(0f,
-                -0.24f + Mathf.Abs(Mathf.Sin(age * 13f)) * (1f - age / 1.1f), 0f);
+                restHeight + Mathf.Abs(Mathf.Sin(age * 13f)) * (1f - age / 1.1f), 0f);
         else if (Kind != HeldItemKind.Goooze && age < 0.32f)
         {
             // The can/litter drops into place rather than blinking into a
             // fully settled pose behind the kart.
             float settle = 1f - Mathf.SmoothStep(0f, 1f, age / 0.32f);
-            visual.localPosition = new Vector3(0f, -0.24f + 0.42f * settle, 0f);
+            visual.localPosition = new Vector3(0f, restHeight + 0.42f * settle, 0f);
         }
-        visual.Rotate(0f, 35f * Time.deltaTime, 0f, Space.Self);
+        visual.localRotation = Quaternion.Euler(0f, 22f * Mathf.Sin(age * 3f),
+            Mathf.Sin(age * 25f) * 20f * Mathf.Exp(-age * 6f));
     }
 
     private void OnTriggerEnter(Collider other)
@@ -161,8 +87,4 @@ public sealed class RearStatusHazard : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private void OnDestroy()
-    {
-        if (material != null) Destroy(material);
-    }
 }

@@ -13,6 +13,18 @@ public static class CupProgression
     // still participate in the standings and tie breakers.
     private static readonly int[] Awards = { 10, 7, 5, 3, 1, 0, 0, 0 };
 
+    private static int ValidLaps(int count) => count == 5 || count == 7 ? count : 3;
+    public static int CupLaps => ValidLaps(PlayerPrefs.GetInt(Prefix + "laps", 3));
+    public static int MenuLaps
+    {
+        get => ValidLaps(PlayerPrefs.GetInt(Prefix + "menu_laps", 3));
+        set
+        {
+            PlayerPrefs.SetInt(Prefix + "menu_laps", ValidLaps(value));
+            PlayerPrefs.Save();
+        }
+    }
+
     public static bool Active => PlayerPrefs.GetInt(Prefix + "active", 0) == 1;
     public static int RaceIndex => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "race", 0), 0, Scenes.Length - 1);
     public static int Difficulty => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "difficulty", 0), 0, 2);
@@ -40,6 +52,7 @@ public static class CupProgression
     public static void StartNew(int difficulty)
     {
         SetMenuDifficulty(difficulty);
+        PlayerPrefs.SetInt(Prefix + "laps", MenuLaps);
         PlayerPrefs.SetInt(Prefix + "active", 1);
         PlayerPrefs.SetInt(Prefix + "race", 0);
         PlayerPrefs.SetInt(Prefix + "recorded", -1);

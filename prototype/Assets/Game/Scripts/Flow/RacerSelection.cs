@@ -208,11 +208,12 @@ public sealed class RacerSelection : MonoBehaviour
         };
         previewTexture.Create();
         previewStage = new GameObject("Racer Preview Stage").transform;
+        previewStage.localRotation = Quaternion.Euler(0, -32, 0);
         previewStage.position = new Vector3(0f, -10000f, 0f);
         GameObject cameraObject = new GameObject("Racer Preview Camera");
         previewCamera = cameraObject.AddComponent<Camera>();
         previewCamera.clearFlags = CameraClearFlags.SolidColor;
-        previewCamera.backgroundColor = new Color(0.11f, 0.22f, 0.34f, 1f);
+        previewCamera.backgroundColor = Color.clear;
         previewCamera.cullingMask = 1 << PreviewLayer;
         previewCamera.orthographic = true;
         previewCamera.orthographicSize = 1.5f;
@@ -252,10 +253,10 @@ public sealed class RacerSelection : MonoBehaviour
             bounds.Encapsulate(renderers[i].bounds);
 
         float radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
-        previewCamera.orthographicSize = Mathf.Max(1.35f,
-            Mathf.Max(bounds.extents.y * 1.55f, radius * 1.45f));
-        Vector3 target = bounds.center;
-        previewCamera.transform.position = target + new Vector3(0f, 0.6f, 5f);
+        previewCamera.orthographicSize = Mathf.Max(1.59f,
+            Mathf.Max(bounds.extents.y * 1.5f, radius * 1.09f));
+        Vector3 target = previewStage.position + Vector3.up * .41f;
+        previewCamera.transform.position = target + new Vector3(0f, 1.36f, 5f);
         previewCamera.transform.LookAt(target);
     }
 

@@ -11,24 +11,35 @@ public sealed class CoconutHitEffect : MonoBehaviour
     private Transform flashCore;
     private float age;
 
-    public static void Spawn(Transform kart, bool successful)
+    public static void Spawn(Transform kart, bool successful,
+        HeldItemKind kind = HeldItemKind.Coconut)
     {
         GameObject effect = new GameObject(successful ? "Coconut Hit" : "Coconut Blocked");
         effect.transform.position = kart.position + Vector3.up * 0.45f;
         CoconutHitEffect burst = effect.AddComponent<CoconutHitEffect>();
-        burst.Build(successful);
+        burst.Build(successful, kind);
     }
 
-    private void Build(bool successful)
+    private void Build(bool successful, HeldItemKind kind)
     {
         sparkMaterial = new Material(Shader.Find("Standard"));
-        sparkMaterial.color = successful
-            ? new Color(1f, 0.47f, 0.08f)
-            : new Color(0.08f, 0.9f, 1f);
+        Color tint = successful ? kind switch
+        {
+            HeldItemKind.Jellyfish => (Color)new Color32(255, 62, 162, 255),
+            HeldItemKind.Goooze => (Color)new Color32(156, 255, 32, 255),
+            HeldItemKind.Powder => (Color)new Color32(255, 184, 225, 255),
+            HeldItemKind.CameraFlash => Color.white,
+            HeldItemKind.TimeMachine => (Color)new Color32(73, 255, 197, 255),
+            HeldItemKind.TotemMagic => (Color)new Color32(200, 94, 255, 255),
+            HeldItemKind.Trashcan => (Color)new Color32(159, 205, 234, 255),
+            HeldItemKind.GrittyLitter => (Color)new Color32(255, 197, 116, 255),
+            HeldItemKind.Stumpy => (Color)new Color32(213, 134, 53, 255),
+            HeldItemKind.Crouton => (Color)new Color32(255, 194, 47, 255),
+            _ => new Color(1f, 0.47f, 0.08f)
+        } : new Color(0.08f, 0.9f, 1f);
+        sparkMaterial.color = tint;
         sparkMaterial.EnableKeyword("_EMISSION");
-        sparkMaterial.SetColor("_EmissionColor", successful
-            ? new Color(0.66f, 0.19f, 0.02f)
-            : new Color(0.06f, 0.50f, 0.68f));
+        sparkMaterial.SetColor("_EmissionColor", tint * 0.55f);
         GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         core.name = successful ? "Impact Flash" : "Shield Flash";
         core.transform.SetParent(transform, false);

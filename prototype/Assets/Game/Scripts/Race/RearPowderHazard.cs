@@ -34,6 +34,7 @@ public sealed class RearPowderHazard : MonoBehaviour
 
     private void BuildVisual()
     {
+        WeaponVisual.Mount(transform, HeldItemKind.Powder, 0.9f, 0.15f);
         powderMaterial = new Material(Shader.Find("Standard"));
         powderMaterial.color = new Color(0.88f, 0.96f, 1f);
         powderMaterial.EnableKeyword("_EMISSION");
@@ -90,7 +91,7 @@ public sealed class RearPowderHazard : MonoBehaviour
         if (victim == Owner && Time.time - bornAt < OwnerGraceSeconds) return;
         bool hit = victim.TryApplySlow(SlowSeconds, SpeedMultiplier);
         if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
-        CoconutHitEffect.Spawn(victim.transform, hit);
+        CoconutHitEffect.Spawn(victim.transform, hit, HeldItemKind.Powder);
         spent = true;
         Destroy(gameObject);
     }

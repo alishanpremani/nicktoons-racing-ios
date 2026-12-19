@@ -19,7 +19,6 @@ public sealed class JellyfishProjectile : MonoBehaviour
     private int nextWaypoint;
     private ProjectileRoadFollower roadFollower;
     private RaceDirector director;
-    private Material visualMaterial;
 
     public static void Spawn(ItemHolder owner)
     {
@@ -29,22 +28,11 @@ public sealed class JellyfishProjectile : MonoBehaviour
             owner.transform.forward * 2f + Vector3.up * 0.55f;
         jellyfish.transform.rotation = owner.transform.rotation;
         jellyfish.transform.localScale = new Vector3(0.9f, 0.55f, 0.9f);
-        Material material = new Material(Shader.Find("Standard"));
-        material.color = new Color(0.26f, 0.83f, 0.92f);
-        material.EnableKeyword("_EMISSION");
-        material.SetColor("_EmissionColor", new Color(0.04f, 0.28f, 0.35f));
-        jellyfish.GetComponent<Renderer>().sharedMaterial = material;
-        for (int i = 0; i < 4; i++)
-        {
-            GameObject tentacle = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            tentacle.name = "Jellyfish Tentacle";
-            tentacle.transform.SetParent(jellyfish.transform, false);
-            tentacle.transform.localPosition = new Vector3((i % 2 == 0 ? -1f : 1f) * 0.26f,
-                -0.7f, (i < 2 ? -1f : 1f) * 0.22f);
-            tentacle.transform.localScale = new Vector3(0.15f, 0.5f, 0.15f);
-            Destroy(tentacle.GetComponent<Collider>());
-            tentacle.GetComponent<Renderer>().sharedMaterial = material;
-        }
+        Transform mount = new GameObject("Jellyfish Anchor").transform;
+        mount.SetParent(jellyfish.transform, false);
+        mount.localScale = new Vector3(1f, 0.9f / 0.55f, 1f);
+        if (WeaponVisual.Mount(mount, HeldItemKind.Jellyfish, 1.24f, 0.09f) != null)
+            jellyfish.GetComponent<Renderer>().enabled = false;
         Rigidbody body = jellyfish.AddComponent<Rigidbody>();
         body.useGravity = false;
         body.mass = 0.3f;
@@ -53,7 +41,6 @@ public sealed class JellyfishProjectile : MonoBehaviour
         JellyfishProjectile projectile = jellyfish.AddComponent<JellyfishProjectile>();
         projectile.Owner = owner;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
-        projectile.visualMaterial = material;
         body.linearVelocity = owner.transform.forward * projectile.Speed;
         Collider collider = jellyfish.GetComponent<Collider>();
         foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())
@@ -176,13 +163,9 @@ public sealed class JellyfishProjectile : MonoBehaviour
         {
             bool hit = victim.TryApplyHit(ShockSeconds);
             if (Owner != null) Owner.RecordWeaponImpact(hit);
-            CoconutHitEffect.Spawn(victim.transform, hit);
+            CoconutHitEffect.Spawn(victim.transform, hit, HeldItemKind.Jellyfish);
         }
         Destroy(gameObject);
     }
 
-    private void OnDestroy()
-    {
-        if (visualMaterial != null) Destroy(visualMaterial);
-    }
 }

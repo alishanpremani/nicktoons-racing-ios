@@ -254,12 +254,14 @@ public static partial class PlayableRaceBootstrap
         {
             BuildDamRoadMarkings(stripe);
             BuildRancidScenery();
+            BuildMarshStudio();
             BuildBoostPads();
         }
         else if (bikini)
         {
             BuildDamRoadMarkings(stripe);
             BuildBikiniScenery();
+            BuildReefStudio();
             BuildBoostPads();
         }
         else
@@ -268,9 +270,10 @@ public static partial class PlayableRaceBootstrap
             BuildProvisionalLandmarks(landmarkGreen, landmarkDark, landmarkPink, stripe);
             BuildTrackDressing(coral, cream, teal, landmarkGreen, bark);
             BuildReferenceSections();
+            BuildCoastStudio();
             BuildBoostPads();
         }
-        BuildDistantClouds(kind);
+
 
         GameObject routeRoot = new GameObject("Race Route");
         Transform[] waypoints = new Transform[WaypointCount];
@@ -1007,19 +1010,6 @@ public static partial class PlayableRaceBootstrap
                 new Vector3(27f + i % 3 * 8f, 5f + i % 3 * 2f, 16f),
                 Quaternion.identity, island);
         }
-        // The PS1 coastal straight has layered white cloud shapes above the
-        // distant islands. Keep them far beyond the drivable shore.
-        for (int i = 0; i < 8; i++)
-        {
-            Vector3 basePosition = new Vector3(-155f + i * 45f,
-                16f + i % 3 * 2.5f, 226f + i % 2 * 12f);
-            for (int puff = 0; puff < 3; puff++)
-                AddVisual(PrimitiveType.Sphere, "Coastal Cloud Puff", root.transform,
-                    basePosition + new Vector3((puff - 1) * 7f,
-                        puff == 1 ? 1.8f : 0f, 0f),
-                    new Vector3(puff == 1 ? 12f : 9f, 3.3f, 2.5f),
-                    Quaternion.identity, cloud);
-        }
         BuildCoastalWater(root.transform, sea);
         BuildFairgroundGround(root.transform, park);
         BuildFlyingReptar(root.transform, warmOrange, cliff, cream: yellow,
@@ -1066,7 +1056,7 @@ public static partial class PlayableRaceBootstrap
         tower.transform.SetParent(root.transform);
         tower.transform.position = Center(towerAngle) - Normal(towerAngle) *
             (RoadHalfWidth + 12f);
-        tower.transform.rotation = Quaternion.LookRotation(Tangent(towerAngle));
+        tower.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Tangent(towerAngle),Vector3.up));
         AddVisual(PrimitiveType.Cube, "Castle Main Wall", tower.transform,
             new Vector3(0f, 7.2f, 0f), new Vector3(8.8f, 14.4f, 12f),
             Quaternion.identity, stone);
@@ -1219,7 +1209,7 @@ public static partial class PlayableRaceBootstrap
                 Quaternion.identity, blue);
             for (int mark = 0; mark < 2; mark++)
                 AddVisual(PrimitiveType.Cube, "Yellow Chevron", sign.transform,
-                    new Vector3(-0.09f, 0f, (mark - 0.5f) * 1.2f),
+                    new Vector3(0.09f, 0f, (mark - 0.5f) * 1.2f),
                     new Vector3(0.15f, 0.35f, 1.1f),
                     Quaternion.Euler(45f, 0f, 0f), yellow);
         }
@@ -1252,7 +1242,8 @@ public static partial class PlayableRaceBootstrap
         for (int i = 36; i <= 60; i++)
         {
             float angle = Angle(i, 64);
-            Vector3 center = Center(angle) + Vector3.up * 0.018f;
+            Vector3 center = Center(angle);
+            center.y = .018f;
             Vector3 normal = Normal(angle);
             vertices.Add(center - normal * 55f);
             vertices.Add(center + normal * 55f);
@@ -2729,7 +2720,7 @@ public static partial class PlayableRaceBootstrap
 
     private static bool ConfigureTrackSky(TrackKind kind)
     {
-        Shader shader = Shader.Find(kind == TrackKind.Dam ? "Skybox/Panoramic" : "Skybox/Procedural");
+        Shader shader = Shader.Find(kind != TrackKind.Bikini ? "Skybox/Panoramic" : "Skybox/Procedural");
         if (shader == null) return false;
         string path = GeneratedFolder + "/" + kind + "GradientSky.mat";
         Material sky = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -2739,9 +2730,10 @@ public static partial class PlayableRaceBootstrap
             AssetDatabase.CreateAsset(sky, path);
         }
         sky.shader = shader;
-        if (kind == TrackKind.Dam)
+        if (kind != TrackKind.Bikini)
         {
-            sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/AutumnSky.png"));
+            string skyName = kind == TrackKind.Reptar ? "Coast" : kind == TrackKind.Rancid ? "Marsh" : "Autumn";
+            sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/"+skyName+"Sky.png"));
             sky.SetFloat("_Exposure",1f);
             sky.SetColor("_Tint",Color.gray);
             RenderSettings.skybox=sky;
@@ -2764,29 +2756,6 @@ public static partial class PlayableRaceBootstrap
         RenderSettings.skybox = sky;
         EditorUtility.SetDirty(sky);
         return true;
-    }
-
-    private static void BuildDistantClouds(TrackKind kind)
-    {
-        // A few distant, low-poly cloud banks add depth to the chase camera
-        // without placing geometry above the drivable road or its pickups.
-        if (kind == TrackKind.Bikini || kind == TrackKind.Dam) return;
-        Transform root = new GameObject("Distant Sky Layers").transform;
-        Material cloud = MaterialAsset(kind == TrackKind.Dam
-            ? "Dam Mauve Cloud" : "Coastal Soft Cloud", kind == TrackKind.Dam
-            ? new Color(0.87f, 0.76f, 0.84f) : new Color(0.94f, 0.96f, 0.93f));
-        for (int cluster = 0; cluster < 12; cluster++)
-        {
-            float angle = cluster * Mathf.PI * 2f / 12f + 0.13f;
-            Vector3 center = new Vector3(Mathf.Cos(angle) * 190f,
-                25f + cluster % 4 * 4f, Mathf.Sin(angle) * 190f);
-            for (int puff = 0; puff < 3; puff++)
-                AddVisual(PrimitiveType.Sphere, "Soft Cloud Puff", root,
-                    center + new Vector3((puff - 1) * 8f,
-                        puff == 1 ? 1.4f : -0.8f, (puff % 2) * 2f),
-                    new Vector3(puff == 1 ? 13f : 9f,
-                        2.8f + cluster % 2, 4.5f), Quaternion.identity, cloud);
-        }
     }
 
     private static float Angle(int index, int count) => -Mathf.PI / 2f + index * Mathf.PI * 2f / count;

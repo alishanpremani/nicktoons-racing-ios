@@ -35,7 +35,14 @@ def ramp(source,x,y,colors):
 coord=node('TexCoord',-1350,0)
 xyz=node('SeparateXYZ',-1080,280)
 link(coord.outputs['Generated'],xyz.inputs[0])
+import sys
+coast="--coast" in sys.argv
+marsh="--marsh" in sys.argv
 sky=ramp(xyz.outputs[2],-750,350,[(0,(1.35,.97,.59)),(.74,(.055,.21,.55)),(.24,(.41,.713,1.15))])
+if coast:
+    sky=ramp(xyz.outputs[2],-760,590,[(0,(.49,1.21,1.68)),(.75,(.008,.14,.68)),(.24,(.07,.56,1.37))])
+if marsh:
+    sky=ramp(xyz.outputs[2],-760,590,[(0,(1.1,.55,.33)),(.75,(.028,.029,.16)),(.25,(.23,.14,.38))])
 warp=node('VectorMath',-1070,-100)
 warp.operation='MULTIPLY'
 warp.inputs[1].default_value=(1,1,3.4)
@@ -49,6 +56,7 @@ mix=node('MixRGB',-240,210)
 link(sky,mix.inputs[1])
 link(cloud,mix.inputs[0])
 mix.inputs[2].default_value=(1.7,1.5,1.28,1)
+if marsh: mix.inputs[2].default_value=(.58,.35,.44,1)
 link(mix.outputs[0],nodes.get('Background').inputs[0])
-s.render.filepath=str(base/'Assets/Game/Art/AutumnSky.png')
+s.render.filepath=str(base/'Assets/Game/Art'/('CoastSky.png' if coast else 'MarshSky.png' if marsh else 'AutumnSky.png'))
 bpy.ops.render.render(write_still=True)

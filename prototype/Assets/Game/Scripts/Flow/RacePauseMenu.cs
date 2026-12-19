@@ -82,21 +82,21 @@ public sealed class RacePauseMenu : MonoBehaviour
             return;
         }
 
-        Rect panel = new Rect(safe.xMin + safe.width * 0.28f,
-            top + safe.height * 0.18f, safe.width * 0.44f, safe.height * 0.60f);
-        GUI.Box(panel, GUIContent.none, panelStyle);
-        GUI.Label(new Rect(panel.x + unit * 0.2f, panel.y + unit * 0.2f,
-            panel.width - unit * 0.4f, unit * 1.35f), "PAUSED", titleStyle);
-
-        float buttonWidth = panel.width * 0.6f;
-        float buttonX = panel.center.x - buttonWidth * 0.5f;
-        float buttonHeight = unit * 1.1f;
-        if (GUI.Button(new Rect(buttonX, panel.y + unit * 1.75f,
-            buttonWidth, buttonHeight), "RESUME", buttonStyle)) Resume();
-        if (GUI.Button(new Rect(buttonX, panel.y + unit * 3.1f,
-            buttonWidth, buttonHeight), "RESTART RACE", buttonStyle)) Restart();
-        if (GUI.Button(new Rect(buttonX, panel.y + unit * 4.45f,
-            buttonWidth, buttonHeight), "HOME", buttonStyle)) Home();
+        float padding = unit * .36f;
+        float buttonWidth = Mathf.Min(safe.width * .6f, unit * 8.2f);
+        float buttonHeight = unit * 1.85f;
+        float gap = unit * .22f;
+        float title = unit * 1.6f;
+        float height = padding * 2 + title + 3 * (buttonHeight + gap);
+        float x = safe.center.x - buttonWidth * .5f;
+        float y = top + (safe.height - height) * .5f;
+        GUI.Box(new Rect(x - padding, y, buttonWidth + padding * 2, height), GUIContent.none, panelStyle);
+        GUI.Label(new Rect(x, y + padding, buttonWidth, title), "PAUSED", titleStyle);
+        Rect Row(int index) => new Rect(x, y + padding + title + gap + index * (buttonHeight + gap),
+            buttonWidth, buttonHeight);
+        if (GUI.Button(Row(0), "RESUME", buttonStyle)) Resume();
+        if (GUI.Button(Row(1), "RESTART RACE", buttonStyle)) Restart();
+        if (GUI.Button(Row(2), "HOME", buttonStyle)) Home();
     }
 
     private void InitializeStyles()

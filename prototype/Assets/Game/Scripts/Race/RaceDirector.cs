@@ -67,6 +67,7 @@ public sealed class RaceDirector : MonoBehaviour
     {
         if (State != RaceState.Menu) return;
         Mode = mode;
+        TotalLaps = mode == RaceMode.Cup ? CupProgression.CupLaps : CupProgression.MenuLaps;
         BestRaceSeconds = PlayerPrefs.GetFloat(BestRaceKey(mode), 0f);
         BestLapSeconds = mode == RaceMode.TimeTrial
             ? PlayerPrefs.GetFloat(BestLapKey, 0f) : 0f;
@@ -194,9 +195,10 @@ public sealed class RaceDirector : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    private string BestRaceKey(RaceMode mode) => mode == RaceMode.TimeTrial
+    private string BestRaceKey(RaceMode mode) => RecordKey(mode, TotalLaps);
+    public string RecordKey(RaceMode mode, int laps) => (mode == RaceMode.TimeTrial
         ? "nicktoons_private.best_time_trial_race." + TrackId
-        : "nicktoons_private.best_race." + TrackId;
+        : "nicktoons_private.best_race." + TrackId) + (laps == 3 ? "" : "." + laps);
     private string BestLapKey => "nicktoons_private.best_time_trial_lap." + TrackId;
 
     public int GetPlace(RacerProgress racer)

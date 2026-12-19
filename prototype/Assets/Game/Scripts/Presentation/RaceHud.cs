@@ -297,7 +297,7 @@ public sealed class RaceHud : MonoBehaviour
                 return;
             }
             Rect panel = new Rect(safe.xMin + safe.width * 0.16f, top + safe.height * 0.19f,
-                safe.width * 0.68f, unit * 6.0f);
+                safe.width * 0.68f, unit * (6f + Mathf.Max(0, Director.TotalLaps - 3) * .65f));
             GUI.Box(panel, "", labelStyle);
             centerStyle.fontSize = Mathf.RoundToInt(unit * 1.35f);
             GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 0.18f,

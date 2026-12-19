@@ -11,7 +11,10 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
     private Vector3 origin;
     private Vector3 landing;
     private float bornAt;
-    private Material material;
+    private Mesh blastBand;
+    private Material blastMaterial;
+    private float blastTime;
+    private Transform toast;
     private bool landed;
     private ProjectileRoadFollower roadFollower;
 
@@ -22,10 +25,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
         Vector3 direction = fireBackward ? -owner.transform.forward : owner.transform.forward;
         direction.y = 0f;
         direction.Normalize();
-        GameObject art = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        art.name = "Crouton Launcher Projectile";
-        art.transform.localScale = Vector3.one * 0.65f;
-        Destroy(art.GetComponent<Collider>());
+        GameObject art = new GameObject("Crouton Launcher Projectile");
         ArcCroutonProjectile projectile = art.AddComponent<ArcCroutonProjectile>();
         projectile.Owner = owner;
         projectile.origin = owner.transform.position + direction * 1.8f;
@@ -42,9 +42,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
             owner.Motor.ProjectileSpeedMetersPerSecond;
         projectile.transform.position = projectile.origin;
         projectile.bornAt = Time.time;
-        projectile.material = new Material(Shader.Find("Standard"));
-        projectile.material.color = new Color(0.97f, 0.59f, 0.19f);
-        art.GetComponent<Renderer>().sharedMaterial = projectile.material;
+        projectile.toast = WeaponVisual.Mount(art.transform, HeldItemKind.Crouton, 0.83f);
         return projectile;
     }
 
@@ -64,10 +62,9 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
         }
         else
         {
-            transform.localScale += Vector3.one * (BlastRadius * 1.8f * Time.deltaTime);
-            Color color = material.color;
-            color.a = Mathf.Max(0f, color.a - 2.5f * Time.deltaTime);
-            material.color = color;
+            float tBlast = Mathf.Clamp01((Time.time - blastTime) / 0.35f);
+            float radius = BlastRadius * (1f - (1f - tBlast) * (1f - tBlast));
+            transform.localScale = new Vector3(radius, 1f - tBlast, radius);
         }
     }
 
@@ -75,7 +72,16 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
     {
         landed = true;
         transform.position = landing;
-        transform.localScale = Vector3.one * 0.4f;
+        transform.rotation = Quaternion.identity;
+        if (toast != null) Destroy(toast.gameObject);
+        blastTime = Time.time;
+        CoconutHitEffect.Spawn(transform, true, HeldItemKind.Crouton);
+        transform.localScale = Vector3.one * 0.1f;
+        GameObject wave = new GameObject("Crouton shock wave");
+        wave.transform.SetParent(transform, false);
+        wave.AddComponent<MeshFilter>().sharedMesh = blastBand = ItemHolder.CreateShieldBandMesh();
+        wave.AddComponent<MeshRenderer>().sharedMaterial = blastMaterial = new Material(Shader.Find("Standard"));
+        blastMaterial.color = new Color(1f, 0.66f, 0.13f);
         foreach (ItemHolder victim in FindObjectsByType<ItemHolder>(FindObjectsSortMode.None))
         {
             if (victim == null || victim == Owner ||
@@ -85,13 +91,14 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
             if (offset.sqrMagnitude > BlastRadius * BlastRadius) continue;
             bool hit = victim.TryApplyHit(StunSeconds);
             if (Owner != null) Owner.RecordWeaponImpact(hit);
-            CoconutHitEffect.Spawn(victim.transform, hit);
+            CoconutHitEffect.Spawn(victim.transform, hit, HeldItemKind.Crouton);
         }
         Destroy(gameObject, 0.35f);
     }
 
     private void OnDestroy()
     {
-        if (material != null) Destroy(material);
+        if (blastMaterial != null) Destroy(blastMaterial);
+        if (blastBand != null) Destroy(blastBand);
     }
 }

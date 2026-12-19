@@ -61,7 +61,6 @@ public sealed class ItemHolder : MonoBehaviour
     private Mesh shieldBandMesh;
     private float shieldActivatedAt;
     private GameObject statusVisual;
-    private Material statusMaterial;
     private HeldItemKind pendingItem;
     private HeldItemKind previewItem;
     private float shuffleStartedAt;
@@ -98,9 +97,7 @@ public sealed class ItemHolder : MonoBehaviour
         {
             ActiveStatus = HeldItemKind.None;
             if (statusVisual != null) Destroy(statusVisual);
-            if (statusMaterial != null) Destroy(statusMaterial);
             statusVisual = null;
-            statusMaterial = null;
         }
         if (statusVisual != null && ActiveStatus == HeldItemKind.Goooze)
             statusVisual.transform.localPosition = new Vector3(0f,
@@ -108,7 +105,8 @@ public sealed class ItemHolder : MonoBehaviour
         if (shieldRings != null)
         {
             bool visible = ShieldRemaining > 0f;
-            foreach (Renderer segment in shieldRings) segment.enabled = visible;
+            if (shieldRoot.gameObject.activeSelf != visible)
+                shieldRoot.gameObject.SetActive(visible);
             if (visible)
             {
                 float age = Time.time - shieldActivatedAt;
@@ -252,6 +250,10 @@ public sealed class ItemHolder : MonoBehaviour
         LastUsedItemTime = Time.time;
         LastUsedItemBackward = aimBackward;
         if (Motor != null) Motor.NotifyItemUsed();
+        if (item == HeldItemKind.CameraFlash || item == HeldItemKind.Stumpy ||
+            item == HeldItemKind.TotemMagic || item == HeldItemKind.TimeMachine ||
+            item == HeldItemKind.Shield)
+            WeaponVisual.Mount(transform, item, 1.1f, 1.57f, 0.95f);
         if (item == HeldItemKind.Shield)
         {
             ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds);
@@ -293,7 +295,7 @@ public sealed class ItemHolder : MonoBehaviour
             LastItemResult = stoleItem ? "STOLE " + stolen.ToString().ToUpperInvariant() :
                 "NO ITEM TO STEAL";
             LastItemResultTime = Time.time;
-            CoconutHitEffect.Spawn(transform, stoleItem);
+            CoconutHitEffect.Spawn(transform, stoleItem, item);
             return;
         }
         if (item == HeldItemKind.CameraFlash || item == HeldItemKind.Stumpy)
@@ -303,7 +305,7 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (item == HeldItemKind.TimeMachine)
         {
-            CoconutHitEffect.Spawn(transform, true);
+            CoconutHitEffect.Spawn(transform, true, item);
             return;
         }
 
@@ -311,6 +313,8 @@ public sealed class ItemHolder : MonoBehaviour
         // the jellyfish item, not the coconut.
         GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         projectile.name = "Coconut Projectile";
+        if (WeaponVisual.Mount(projectile.transform, item, 1.12f) != null)
+            projectile.GetComponent<Renderer>().enabled = false;
         projectile.transform.localScale = Vector3.one * 0.9f;
         Vector3 direction = aimBackward ? -transform.forward : transform.forward;
         direction.y = 0f;
@@ -398,44 +402,25 @@ public sealed class ItemHolder : MonoBehaviour
             body.linearVelocity *= kind == HeldItemKind.GrittyLitter ? 0.32f :
                 kind == HeldItemKind.Trashcan ? 0.48f : 0.55f;
         BuildStatusVisual(kind);
-        CoconutHitEffect.Spawn(transform, true);
+        CoconutHitEffect.Spawn(transform, true, kind);
         return true;
     }
 
     private void BuildStatusVisual(HeldItemKind kind)
     {
         if (statusVisual != null) Destroy(statusVisual);
-        if (statusMaterial != null) Destroy(statusMaterial);
-        PrimitiveType shape = kind == HeldItemKind.Goooze ?
-            PrimitiveType.Sphere : PrimitiveType.Cube;
-        statusVisual = kind == HeldItemKind.Trashcan
-            ? RearStatusHazard.CreateTrashcanVisual(kind + " Impact Status")
-            : GameObject.CreatePrimitive(shape);
-        statusVisual.name = kind + " Impact Status";
-        statusVisual.transform.SetParent(transform, false);
-        statusVisual.transform.localPosition = kind == HeldItemKind.Goooze ?
-            new Vector3(0f, 0.55f, 0f) : new Vector3(0f, 1.45f, 0f);
-        statusVisual.transform.localScale = kind == HeldItemKind.Trashcan ?
-            new Vector3(0.72f, 0.43f, 0.72f) :
-            kind == HeldItemKind.Goooze ?
-                new Vector3(1.6f, 0.16f, 1.6f) :
-                new Vector3(0.5f, 0.4f, 0.5f);
-        Collider statusCollider = statusVisual.GetComponent<Collider>();
-        if (statusCollider != null) Destroy(statusCollider);
-        statusMaterial = new Material(Shader.Find("Standard"));
-        statusMaterial.color = kind == HeldItemKind.Trashcan ?
-            new Color(0.43f, 0.50f, 0.55f) :
-            kind == HeldItemKind.Goooze ? new Color(0.25f, 0.82f, 0.30f) :
-            kind == HeldItemKind.Stumpy ? new Color(0.48f, 0.30f, 0.15f) :
-            new Color(0.82f, 0.68f, 0.39f);
-        statusVisual.GetComponent<Renderer>().sharedMaterial = statusMaterial;
+        float diameter = kind == HeldItemKind.Goooze ? 1.55f :
+            kind == HeldItemKind.GrittyLitter ? 1.08f : 0.92f;
+        Transform icon = WeaponVisual.Mount(transform, kind, diameter,
+            kind == HeldItemKind.Goooze ? 0.55f : 1.6f);
+        if (icon != null) statusVisual = icon.gameObject;
     }
 
     public bool TryApplyFlash(float seconds)
     {
         if (ShieldRemaining > 0f) return false;
         flashUntil = Mathf.Max(flashUntil, Time.time + Mathf.Max(0f, seconds));
-        CoconutHitEffect.Spawn(transform, true);
+        CoconutHitEffect.Spawn(transform, true, HeldItemKind.CameraFlash);
         return true;
     }
 
@@ -485,7 +470,7 @@ public sealed class ItemHolder : MonoBehaviour
         stolen = target.HeldItem;
         target.HeldItem = HeldItemKind.None;
         RecordWeaponImpact(true);
-        CoconutHitEffect.Spawn(target.transform, true);
+        CoconutHitEffect.Spawn(target.transform, true, HeldItemKind.TotemMagic);
         return true;
     }
 
@@ -615,6 +600,13 @@ public sealed class ItemHolder : MonoBehaviour
         shieldBandMesh = CreateShieldBandMesh();
         shieldRoot = new GameObject("Animated Shield").transform;
         shieldRoot.SetParent(transform, false);
+        for (int i = 0; i < 3; i++)
+        {
+            Transform emblem = WeaponVisual.Mount(shieldRoot, HeldItemKind.Shield, 0.48f);
+            if (emblem == null) break;
+            emblem.localRotation = Quaternion.Euler(0f, 120f * i, 0f);
+            emblem.localPosition = emblem.localRotation * new Vector3(0f, 0.64f, -1.34f);
+        }
         shieldRings = new Renderer[4];
         shieldBands = new Transform[4];
         for (int ring = 0; ring < shieldBands.Length; ring++)
@@ -632,7 +624,7 @@ public sealed class ItemHolder : MonoBehaviour
         }
     }
 
-    private static Mesh CreateShieldBandMesh()
+    internal static Mesh CreateShieldBandMesh()
     {
         const int segments = 32;
         const int tubeSides = 6;
@@ -675,6 +667,5 @@ public sealed class ItemHolder : MonoBehaviour
         if (Motor != null) Motor.ItemSpinDegreesPerSecond = 0f;
         if (shieldMaterial != null) Destroy(shieldMaterial);
         if (shieldBandMesh != null) Destroy(shieldBandMesh);
-        if (statusMaterial != null) Destroy(statusMaterial);
     }
 }
