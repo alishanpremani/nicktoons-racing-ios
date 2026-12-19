@@ -6,10 +6,17 @@ using UnityEngine;
 /// <summary>Renders chase-view stills of source-built scenery for art review.</summary>
 public static class TrackArtPreviewExport
 {
-    public static void ExportBikiniFresh()
+    public static void ExportBikiniFresh() => Export(false);
+    public static void ExportDamFresh() => Export(true);
+
+    private static void Export(bool dam)
     {
+        if (dam) PlayableRaceBootstrap.CreateDamPrix();
+        else
+        {
         PlayableRaceBootstrap.CreateBikiniBottomBlowout();
         EditorSceneManager.OpenScene("Assets/Scenes/BikiniBottomBlowout.unity");
+        }
         string output = Path.Combine(Directory.GetParent(Application.dataPath).Parent.FullName,
             "Docs/Previews/Tracks");
         Directory.CreateDirectory(output);
@@ -21,6 +28,12 @@ public static class TrackArtPreviewExport
         try
         {
             camera.targetTexture = target;
+            if (dam)
+            {
+                foreach(int index in new[]{4,14,21,25,30,40,56,62})
+                    Capture(camera,target,pixels,index,Path.Combine(output,"Dam"+index+".png"));
+                return;
+            }
             Capture(camera, target, pixels, 27, Path.Combine(output, "BikiniCave.png"));
             for (int waypoint = 52; waypoint <= 58; waypoint += 2)
                 Capture(camera, target, pixels, waypoint,
@@ -52,8 +65,9 @@ public static class TrackArtPreviewExport
         camera.transform.position = player.transform.position - waypoint.forward * distance +
             Vector3.up * height;
         camera.transform.rotation = Quaternion.LookRotation(
-            waypoint.forward * 12f + Vector3.down * (height - 1.3f), Vector3.up);
+            waypoint.forward * 12f + Vector3.down * (height - (path.Contains("Dam") ? .12f : 1.3f)), Vector3.up);
         camera.Render();
+        if (path.EndsWith("Dam56.png")) DamReview.Write(camera);
         RenderTexture.active = target;
         pixels.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
         pixels.Apply();

@@ -24,3 +24,9 @@ On-device QA should drive a complete three-lap race, verify all checkpoint cross
 The first phone recording (`user feedback/screenshots/ScreenRecording_11-29-2026 18-06-01_1.mov`) shows orange decorative bank slabs extending into the cave roadway; those slabs had no colliders. The scenery builder now omits banks across the cave and its approaches and places the remaining banks farther from the route. A sampled 1,024-point clearance check finds no remaining bank centers close enough for their 9×9 m footprint to reach the road. A separate geometry check found inverted quads in the sharp provisional S-bend, so four spline points were smoothed; the 256-segment road mesh now has no inverted or degenerate quads. These changes still need an iPhone visual check.
 
 **App Store counterpart note:** replace the Dam Prix name, recognizable Angry Beavers setting, route, props, and visual identity with an original course for a public game. The shared track builder, checkpoints, pickups, and race rules can remain.
+
+## Copper Falls art revision
+
+The eight-kart course now passes through autumn groves, a timber spillway with cascades, and a mill village. The skyline, kerbs, forests, mill and trusses are decorative. The wheel and cascades are static. Check the approach to the arch, spillway clearance, and frame time on device. Public counterpart art direction can use the original mill village and mountain landscape with a new route and identity.
+
+Run TrackArtPreviewExport.ExportDamFresh in Unity to refresh the scene, eight chase stills and temporary comparison data in prototype/Logs. Run Blender in background mode with -P prototype/render_dam.py to render the same waypoint 56 in Cycles. The comparison approximates diffuse materials and uses separate sky and sunlight settings. The offline lighting is not baked into the game.

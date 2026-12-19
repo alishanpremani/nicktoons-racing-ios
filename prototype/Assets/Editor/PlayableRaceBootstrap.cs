@@ -7,7 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public static class PlayableRaceBootstrap
+public static partial class PlayableRaceBootstrap
 {
     private static Mesh bikiniOrganicRockMesh;
     private static Mesh bikiniDuneMesh;
@@ -217,10 +217,33 @@ public static class PlayableRaceBootstrap
             new Color(0.52f, 0.69f, 0.77f);
         bool hasGradientSky = ConfigureTrackSky(kind);
 
+        if (damPrix)
+        {
+            light.color=new Color(1,.864f,.69f);
+            light.intensity=1.04f;
+            light.shadowStrength=.64f;
+            sun.transform.rotation=Quaternion.Euler(32,-42,0);
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor=new Color(.59f,.69f,.83f);
+            RenderSettings.ambientEquatorColor=new Color(.49f,.473f,.49f);
+            RenderSettings.ambientGroundColor=new Color(.37f,.268f,.209f);
+            RenderSettings.fogStartDistance=39f;
+            RenderSettings.fogEndDistance=305f;
+            RenderSettings.fogColor=new Color(.76f,.818f,.864f);
+            grass.color=new Color(.68f,.505f,.265f);
+            ApplyAlbedo(grass,"CoastalSandAlbedo_v1.png",new Vector2(34,34));
+            ApplyAlbedo(grassRoad,"CoastalSandAlbedo_v1.png",new Vector2(3,.3f));
+            ApplyAlbedo(tunnelRoad,"WornAsphaltAlbedo_v1.png",new Vector2(3,.32f));
+            tunnelRoad.color=new Color(.42f,.75f,.82f);
+            tunnelRoad.SetFloat("_Glossiness",.68f);
+            barrier.color=new Color(.84f,.735f,.53f);
+            barrierBlue.color=new Color(.09f,.32f,.39f);
+            stripe.color=new Color(1,.675f,.19f);
+        }
         GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground";
         ground.transform.localScale = bikini
-            ? new Vector3(46f, 1f, 42f) : new Vector3(30f, 1f, 26f);
+            ? new Vector3(46f, 1f, 42f) : damPrix ? new Vector3(58f,1,58f) : new Vector3(30f, 1f, 26f);
         ground.GetComponent<MeshRenderer>().sharedMaterial = grass;
 
         BuildRoad(road, tunnelRoad, grassRoad, barrier, barrierBlue);
@@ -1531,122 +1554,27 @@ public static class PlayableRaceBootstrap
 
     private static void BuildDamPrixScenery()
     {
-        Transform root = new GameObject("Dam Prix Landmarks").transform;
-        Material bank = MaterialAsset("Dam Golden Bank", new Color(0.91f, 0.68f, 0.23f));
-        Material bankShade = MaterialAsset("Dam Bank Shade", new Color(0.61f, 0.35f, 0.18f));
-        Material pine = MaterialAsset("Dam Pine Green", new Color(0.06f, 0.22f, 0.19f));
-        Material pineLight = MaterialAsset("Dam Pine Highlight", new Color(0.10f, 0.36f, 0.28f));
-        Material trunk = MaterialAsset("Dam Tree Trunk", new Color(0.35f, 0.21f, 0.13f));
-        Material orange = MaterialAsset("Dam Autumn Orange", new Color(0.95f, 0.43f, 0.11f));
-        Material plum = MaterialAsset("Dam Cave Plum", new Color(0.38f, 0.21f, 0.36f));
-        Material caveDark = MaterialAsset("Dam Cave Shadow", new Color(0.14f, 0.11f, 0.22f));
-        Material water = MaterialAsset("Dam Blue Water", new Color(0.10f, 0.51f, 0.77f));
-        Material timber = MaterialAsset("Dam Timber", new Color(0.56f, 0.27f, 0.18f));
-        Material white = MaterialAsset("Dam Sign White", new Color(0.91f, 0.90f, 0.80f));
-
-        // Continuous ochre banks and conifers give the long open-road segment
-        // the same broad color rhythm as the directly inspected PS1 frames.
-        for (int i = 0; i < 64; i++)
-        {
-            float route = (i + 0.5f) / 64f;
-            float angle = Angle(i, 64);
-            // Timber walls and water define the cave. Decorative banks here
-            // used to cut across its drivable road without a collider.
-            if (route >= 0.28f && route < 0.58f) continue;
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float bankHeight = 1.8f + (i % 5) * 0.42f;
-                Vector3 bankPosition = Center(angle) +
-                    Normal(angle) * side * 24f + Vector3.up * (bankHeight * 0.45f);
-                AddVisual(PrimitiveType.Sphere, "Rounded Golden Road Bank", root,
-                    bankPosition, new Vector3(9f, bankHeight, 9f),
-                    Quaternion.LookRotation(Tangent(angle)),
-                    (i + side) % 3 == 0 ? bankShade : bank);
-                if (i % 2 == 0)
-                    BuildDamPine(root, Center(angle) + Normal(angle) * side *
-                        (25f + i % 4 * 2f), 6f + (i % 4) * 1.1f,
-                        pine, pineLight, trunk);
-                if (i % 9 == 3)
-                    BuildDamAutumnTree(root, Center(angle) + Normal(angle) * side * 23f,
-                        trunk, orange);
-            }
-        }
-
-        // The water/timber passage occupies a dedicated section of the route.
-        // Roof beams and supports are visual only; the tested road collider and
-        // checkpoints remain unobstructed by scenery.
-        for (int i = 0; i < 13; i++)
-        {
-            float route = 0.35f + i * 0.013f;
-            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
-            Vector3 center = Center(angle);
-            Quaternion along = Quaternion.LookRotation(Tangent(angle));
-            AddVisual(PrimitiveType.Cube, "Purple Cave Roof", root,
-                center + Vector3.up * 7.3f,
-                new Vector3(29f, 2.2f, 8f), along,
-                i % 3 == 0 ? plum : caveDark);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                AddVisual(PrimitiveType.Cube, "Timber Passage Wall", root,
-                    center + Normal(angle) * side * 13f + Vector3.up * 3.1f,
-                    new Vector3(2.4f, 6.2f, 8.2f), along,
-                    i % 2 == 0 ? timber : plum);
-                AddVisual(PrimitiveType.Cube, "Blue Water Channel", root,
-                    center + Normal(angle) * side * 18.2f + Vector3.up * 0.10f,
-                    new Vector3(8.3f, 0.13f, 8f), along, water);
-            }
-        }
-        for (int i = 0; i < 5; i++)
-        {
-            float angle = Angle(Mathf.RoundToInt((0.35f + i * 0.039f) * 1000f), 1000);
-            Vector3 center = Center(angle);
-            Quaternion along = Quaternion.LookRotation(Tangent(angle));
-            AddVisual(PrimitiveType.Cube, "Cross Timber Beam", root,
-                center + Vector3.up * 5.7f,
-                new Vector3(28f, 0.9f, 1.1f), along, timber);
-        }
-
-        // A simple dam gate and white roadside huts provide silhouette cues
-        // visible in the open sandy stretches of the reference recording.
-        for (int i = 0; i < 3; i++)
-        {
-            float angle = Angle(205 + i * 26, 1000);
-            Vector3 place = Center(angle) + Normal(angle) * 22f;
-            AddVisual(PrimitiveType.Cube, "White Dam Hut", root,
-                place + Vector3.up * 1.6f,
-                new Vector3(4f, 3.2f, 4.5f),
-                Quaternion.LookRotation(Tangent(angle)), white);
-            AddVisual(PrimitiveType.Cube, "Ochre Hut Roof", root,
-                place + Vector3.up * 3.3f,
-                new Vector3(4.6f, 0.6f, 5f),
-                Quaternion.LookRotation(Tangent(angle)), bankShade);
-        }
+        Transform root = new GameObject("Copper Falls").transform;
+        BuildRidgeline(root);
+        BuildMillVillage(root);
+        BuildSpillway(root);
+        BuildAutumnForest(root);
     }
 
-    private static void BuildDamPine(Transform parent, Vector3 point, float height,
-        Material dark, Material light, Material trunk)
+    private static bool DamClear(Vector3 point,float radius)
     {
-        AddVisual(PrimitiveType.Cylinder, "Pine Trunk", parent,
-            point + Vector3.up * 0.9f,
-            new Vector3(0.32f, 0.95f, 0.32f), Quaternion.identity, trunk);
-        for (int tier = 0; tier < 3; tier++)
-            AddVisual(PrimitiveType.Cylinder, "Pine Canopy", parent,
-                point + Vector3.up * (2.2f + tier * height * 0.23f),
-                new Vector3(2.2f - tier * 0.44f, 1.1f + tier * 0.18f,
-                    2.2f - tier * 0.44f),
-                Quaternion.identity, tier % 2 == 0 ? dark : light);
-    }
-
-    private static void BuildDamAutumnTree(Transform parent, Vector3 point,
-        Material trunk, Material orange)
-    {
-        AddVisual(PrimitiveType.Cylinder, "Autumn Tree Trunk", parent,
-            point + Vector3.up * 2.1f,
-            new Vector3(0.38f, 2.1f, 0.38f), Quaternion.identity, trunk);
-        for (int i = 0; i < 3; i++)
-            AddVisual(PrimitiveType.Sphere, "Autumn Crown", parent,
-                point + new Vector3((i - 1) * 1.2f, 4.5f + i % 2 * 0.5f, 0f),
-                new Vector3(2.3f, 2.6f, 2.3f), Quaternion.identity, orange);
+        point.y=0;
+        Vector3 a=Center(Angle(0,RoadSegments));
+        for(int i=1;i<=RoadSegments;i++)
+        {
+            Vector3 b=Center(Angle(i,RoadSegments));
+            b.y=0;
+            Vector3 span=b-a;
+            Vector3 closest=a+span*Mathf.Clamp01(Vector3.Dot(point-a,span)/span.sqrMagnitude);
+            if((point-closest).sqrMagnitude < Mathf.Pow(RoadHalfWidth+radius+.35f,2)) return false;
+            a=b;
+        }
+        return true;
     }
 
     private static void BuildRancidScenery()
@@ -2847,16 +2775,16 @@ public static class PlayableRaceBootstrap
         sky.shader = shader;
         sky.SetColor("_SkyTint", kind == TrackKind.Bikini
             ? new Color(0.16f, 0.60f, 0.78f) :
-            kind == TrackKind.Dam ? new Color(0.69f, 0.50f, 0.80f) :
+            kind == TrackKind.Dam ? new Color(.45f,.56f,.67f) :
             kind == TrackKind.Rancid ? new Color(0.45f, 0.70f, 0.77f) :
             new Color(0.21f, 0.51f, 0.94f));
         sky.SetColor("_GroundColor", kind == TrackKind.Bikini
             ? new Color(0.06f, 0.36f, 0.53f) :
-            kind == TrackKind.Dam ? new Color(0.58f, 0.42f, 0.60f) :
+            kind == TrackKind.Dam ? new Color(.59f,.66f,.72f) :
             kind == TrackKind.Rancid ? new Color(0.42f, 0.53f, 0.55f) :
             new Color(0.55f, 0.68f, 0.83f));
         sky.SetFloat("_AtmosphereThickness", kind == TrackKind.Bikini ? 0.72f : 1.25f);
-        sky.SetFloat("_Exposure", kind == TrackKind.Bikini ? 0.88f : 1.25f);
+        sky.SetFloat("_Exposure", kind == TrackKind.Bikini ? 0.88f : kind == TrackKind.Dam ? .94f : 1.25f);
         sky.SetFloat("_SunSize", 0.02f);
         RenderSettings.skybox = sky;
         EditorUtility.SetDirty(sky);
@@ -2867,7 +2795,7 @@ public static class PlayableRaceBootstrap
     {
         // A few distant, low-poly cloud banks add depth to the chase camera
         // without placing geometry above the drivable road or its pickups.
-        if (kind == TrackKind.Bikini) return;
+        if (kind == TrackKind.Bikini || kind == TrackKind.Dam) return;
         Transform root = new GameObject("Distant Sky Layers").transform;
         Material cloud = MaterialAsset(kind == TrackKind.Dam
             ? "Dam Mauve Cloud" : "Coastal Soft Cloud", kind == TrackKind.Dam
