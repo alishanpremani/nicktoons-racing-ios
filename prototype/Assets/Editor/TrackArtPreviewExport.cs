@@ -1,7 +1,6 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
-using UnityEditor;
 using UnityEngine;
 
 /// <summary>Renders chase-view stills of source-built scenery for art review.</summary>

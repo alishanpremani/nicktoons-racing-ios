@@ -27,6 +27,18 @@ The first phone recording (`user feedback/screenshots/ScreenRecording_11-29-2026
 
 ## Copper Falls art revision
 
-The eight-kart course now passes through autumn groves, a timber spillway with cascades, and a mill village. The skyline, kerbs, forests, mill and trusses are decorative. The wheel and cascades are static. Check the approach to the arch, spillway clearance, and frame time on device. Public counterpart art direction can use the original mill village and mountain landscape with a new route and identity.
+The eight-kart course now passes through autumn groves, a timber spillway with cascades, and a mill village. The skyline, kerbs, forests, mill and trusses are decorative. The mill wheel rotates at 16 degrees per second. A Unity shader animates falling water and foam. Check the approach to the arch, spillway clearance, and frame time on device. Public counterpart art direction can use the original mill village and mountain landscape with a new route and identity.
 
 Run TrackArtPreviewExport.ExportDamFresh in Unity to refresh the scene, eight chase stills and temporary comparison data in prototype/Logs. Run Blender in background mode with -P prototype/render_dam.py to render the same waypoint 56 in Cycles. The comparison approximates diffuse materials and uses separate sky and sunlight settings. The offline lighting is not baked into the game.
+
+## Blender art sources for build 2d4842a
+
+Use Blender for future scenery and pickup modeling, then inspect the imported results in Unity. From prototype, use Blender in background mode with -P and one of the following scripts.
+
+- mill_art.py exports the waterwheel FBX, cedar and shingle textures.
+- valley_sky.py renders the panoramic sky.
+- Assets/Game/Art/Grove/grow.py creates the tree library with baked shading.
+- Assets/Game/Art/Falls/spillway.py exports cascade geometry.
+- weapon_art.py exports Ribbon, Pulse and Cargo plus a studio comparison. Pulse is the current default on all tracks. DamChoices.png is a review-only substitution after the playable scene is saved.
+
+The current passes use baked tree shading and a rendered sky with real-time sunlight. Full-scene indirect lighting from the earlier Cycles comparison is not baked into Unity. Device launch succeeded. Check frame time, animated water and wheel, and pickup readability in motion.
