@@ -177,9 +177,6 @@ public static partial class PlayableRaceBootstrap
         Material landmarkPink = MaterialAsset("Landmark Pink", new Color(0.98f, 0.37f, 0.66f));
         Material boostYellow = MaterialAsset("Boost Token Sun Yellow", new Color(1f, 0.82f, 0.08f));
         Material boostOrange = MaterialAsset("Boost Token Fire Orange", new Color(1f, 0.36f, 0.04f));
-        Material giftGold = MaterialAsset("Gift Gold", new Color(1f, 0.74f, 0.08f));
-        Material giftEdge = MaterialAsset("Gift Orange Edge", new Color(0.94f, 0.25f, 0.05f));
-        Material giftMark = MaterialAsset("Gift Dark Mark", new Color(0.46f, 0.09f, 0.05f));
         Material tokenCore = MaterialAsset("Token White Core", new Color(0.91f, 1f, 0.98f));
         Material tokenSpark = MaterialAsset("Token Gold Spark", new Color(1f, 0.89f, 0.12f));
         Material coral = MaterialAsset("Track Coral", new Color(0.93f, 0.31f, 0.27f));
@@ -473,8 +470,7 @@ public static partial class PlayableRaceBootstrap
         {
             float angle = Angle(rowPositions[row], 1000);
             for (int column = 0; column < 4; column++)
-                BuildGiftBox(pickups.transform, row, column, angle,
-                    giftGold, giftEdge, giftMark);
+                BuildGiftBox(pickups.transform, row, column, angle);
         }
 
         GameObject cameraObject = new GameObject("Main Camera");
@@ -595,7 +591,7 @@ public static partial class PlayableRaceBootstrap
     }
 
     private static void BuildGiftBox(Transform parent, int row, int column,
-        float angle, Material gold, Material edge, Material mark)
+        float angle)
     {
         GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
         box.name = "Gift Row " + row.ToString("00") + " Lane " + column;
@@ -608,38 +604,8 @@ public static partial class PlayableRaceBootstrap
         trigger.isTrigger = true;
         GameObject art = new GameObject("Gift Art");
         art.transform.SetParent(box.transform, false);
-        AddVisual(PrimitiveType.Cube, "Golden Package", art.transform,
-            Vector3.zero, Vector3.one * 1.14f, Quaternion.identity, gold);
-        for (int x = -1; x <= 1; x += 2)
-        for (int z = -1; z <= 1; z += 2)
-        {
-            AddVisual(PrimitiveType.Cube, "Orange Corner Trim", art.transform,
-                new Vector3(x * 0.57f, 0f, z * 0.57f),
-                new Vector3(0.09f, 1.2f, 0.09f), Quaternion.identity, edge);
-            AddVisual(PrimitiveType.Cube, "Orange Top Trim", art.transform,
-                new Vector3(0f, x * 0.57f, z * 0.57f),
-                new Vector3(1.2f, 0.09f, 0.09f), Quaternion.identity, edge);
-            AddVisual(PrimitiveType.Cube, "Orange Side Trim", art.transform,
-                new Vector3(x * 0.57f, z * 0.57f, 0f),
-                new Vector3(0.09f, 0.09f, 1.2f), Quaternion.identity, edge);
-        }
-        for (int side = -1; side <= 1; side += 2)
-        {
-            // The PS1 face print is unresolved at 502x360. A clean red mark
-            // captures its contrast without pretending to trace exact pixels.
-            AddVisual(PrimitiveType.Cube, "Reddish Face Mark", art.transform,
-                new Vector3(0f, 0.12f, side * 0.6f),
-                new Vector3(0.61f, 0.16f, 0.035f),
-                Quaternion.Euler(0f, 0f, 26f), mark);
-            AddVisual(PrimitiveType.Cube, "Reddish Face Mark", art.transform,
-                new Vector3(0.18f, -0.1f, side * 0.6f),
-                new Vector3(0.21f, 0.24f, 0.035f),
-                Quaternion.identity, mark);
-            AddVisual(PrimitiveType.Cube, "Reddish Side Mark", art.transform,
-                new Vector3(side * 0.6f, 0.12f, 0f),
-                new Vector3(0.035f, 0.16f, 0.61f),
-                Quaternion.Euler(26f, 0f, 0f), mark);
-        }
+        InstallPackage(art.transform, PackageStyle.Pulse);
+        art.transform.rotation=Quaternion.LookRotation(Tangent(angle));
         box.AddComponent<ItemBox>();
     }
 
@@ -2763,7 +2729,7 @@ public static partial class PlayableRaceBootstrap
 
     private static bool ConfigureTrackSky(TrackKind kind)
     {
-        Shader shader = Shader.Find("Skybox/Procedural");
+        Shader shader = Shader.Find(kind == TrackKind.Dam ? "Skybox/Panoramic" : "Skybox/Procedural");
         if (shader == null) return false;
         string path = GeneratedFolder + "/" + kind + "GradientSky.mat";
         Material sky = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -2773,6 +2739,15 @@ public static partial class PlayableRaceBootstrap
             AssetDatabase.CreateAsset(sky, path);
         }
         sky.shader = shader;
+        if (kind == TrackKind.Dam)
+        {
+            sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/AutumnSky.png"));
+            sky.SetFloat("_Exposure",1f);
+            sky.SetColor("_Tint",Color.gray);
+            RenderSettings.skybox=sky;
+            EditorUtility.SetDirty(sky);
+            return true;
+        }
         sky.SetColor("_SkyTint", kind == TrackKind.Bikini
             ? new Color(0.16f, 0.60f, 0.78f) :
             kind == TrackKind.Dam ? new Color(.45f,.56f,.67f) :

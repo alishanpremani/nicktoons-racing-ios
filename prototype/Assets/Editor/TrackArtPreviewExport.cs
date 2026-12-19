@@ -1,6 +1,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>Renders chase-view stills of source-built scenery for art review.</summary>
@@ -32,6 +33,15 @@ public static class TrackArtPreviewExport
             {
                 foreach(int index in new[]{4,14,21,25,30,40,56,62})
                     Capture(camera,target,pixels,index,Path.Combine(output,"Dam"+index+".png"));
+                // Swap only the review copy after the playable scene was saved.
+                for(int lane=0;lane<4;lane++)
+                {
+                    var art=GameObject.Find("Gift Row 00 Lane "+lane).transform.Find("Gift Art");
+                    Object.DestroyImmediate(art.GetChild(0).gameObject);
+                    PlayableRaceBootstrap.InstallPackage(art,(PlayableRaceBootstrap.PackageStyle)Mathf.Min(2,lane));
+                }
+                Capture(camera,target,pixels,4,Path.Combine(output,"DamChoices.png"));
+                AssetDatabase.SaveAssets();
                 return;
             }
             Capture(camera, target, pixels, 27, Path.Combine(output, "BikiniCave.png"));

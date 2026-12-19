@@ -4,10 +4,25 @@ using UnityEngine;
 
 public static partial class PlayableRaceBootstrap
 {
+    [System.Serializable]
+    private class CrownTemplate
+    {
+        public float[] points;
+        public int[] indices;
+    }
+
+    [System.Serializable]
+    private class CrownLibrary
+    {
+        public CrownTemplate[] trees;
+    }
+
     // Each grove is one culled mesh. UVs sample a shared palette so tree
     // variation and darker branch undersides do not cost extra draw calls.
     private static void BuildAutumnForest(Transform root)
     {
+        var source = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Art/Grove/Crowns.json");
+        var trees = JsonUtility.FromJson<CrownLibrary>(source.text).trees;
         int[] swatches = {
             0x53362b,0x815034,0x123e3b,0x195449,0x26725b,0x63924e,
             0xa43524,0xd84a20,0xef7521,0xffac26,0xf9d45d,
@@ -17,14 +32,22 @@ public static partial class PlayableRaceBootstrap
         var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(palettePath);
         if (!atlas)
         {
-            atlas = new Texture2D(swatches.Length, 1, TextureFormat.RGBA32, false)
+            atlas = new Texture2D(swatches.Length, 16, TextureFormat.RGBA32, false)
                 { name = "Dam grove pigments", wrapMode = TextureWrapMode.Clamp };
             AssetDatabase.CreateAsset(atlas, palettePath);
         }
+        if (atlas.height != 16) atlas.Reinitialize(swatches.Length,16);
         for (int i = 0; i < swatches.Length; i++)
         {
             int c = swatches[i];
-            atlas.SetPixel(i, 0, new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255));
+            Color color = new Color32((byte)(c >> 16), (byte)(c >> 8), (byte)c, 255);
+            // Horizontal axis selects pigment. Vertical axis stores the baked
+            // sky visibility from Blender while retaining neutral bank colors.
+            for (int row=0; row<16; row++)
+            {
+                float gain = .55f + row * .06f;
+                atlas.SetPixel(i,row,new Color(color.r*gain,color.g*gain,color.b*gain));
+            }
         }
         atlas.Apply();
         EditorUtility.SetDirty(atlas);
@@ -70,34 +93,19 @@ public static partial class PlayableRaceBootstrap
         }
         void Tree(Vector3 p, float height, bool maple)
         {
-            Ring(p,.047f*height,7,0,0,0,true);
-            Ring(p+Vector3.up*(height*.23f),.029f*height,7,0,.55f,0,false);
-            Ring(p+Vector3.up*(height*.74f),.011f*height,7,0,1,0,false);
-            if (maple)
+            CrownTemplate tree=trees[(maple ? 2 : 0)+random.Next(2)];
+            int start=vertices.Count;
+            var rotation=Quaternion.Euler(0,Range(0,360),0);
+            float hue=maple ? Range(-.23f,1.42f) : Range(-.13f,.42f);
+            for(int i=0;i<tree.points.Length;i+=5)
             {
-                int shade = random.Next(6,9);
-                for (int j=0; j<3; j++)
-                {
-                    Vector3 branch=Radial(j*2.094f+height)*(.153f*height);
-                    Vector3 fork=p+Vector3.up*(height*.32f);
-                    Ring(fork,.021f*height,5,0,.3f,0,true);
-                    Ring(fork+branch+Vector3.up*(height*.29f),.009f*height,5,0,1,0,false);
-                    Crown(p+branch+Vector3.up*(height*Range(.43f,.57f)),.174f*height,.36f*height,shade);
-                }
-                Crown(p+Vector3.up*(height*.57f),height*.21f,height*.43f,shade+1,10);
-                return;
+                float[] q=tree.points;
+                vertices.Add(p+rotation*new Vector3(q[i],q[i+1],q[i+2])*height);
+                float shade=q[i+3];
+                if(shade>1f) shade=Mathf.Min(10,shade+hue);
+                uv.Add(new Vector2((shade+.5f)/swatches.Length,q[i+4]));
             }
-            for (int j=0; j<4; j++)
-            {
-                float r = height*(.195f-j*.027f);
-                float phase = height+j*.73f;
-                Vector3 basePoint = p+Vector3.up*(height*(.20f+j*.15f));
-                float tint = 2f + j*.31f + Range(0,.35f);
-                Ring(basePoint,0,12,phase,tint,0,true);
-                Ring(basePoint,r,12,phase,tint+.28f,.34f,false);
-                Ring(basePoint+Vector3.up*(height*.13f),r*.54f,12,phase,tint+1,.18f,false);
-                Ring(basePoint+Vector3.up*(height*.35f),0,12,phase,tint+1.3f,0,false);
-            }
+            foreach(int index in tree.indices) faces.Add(start+index);
         }
 
         for (int sector=0; sector<10; sector++)
@@ -130,7 +138,7 @@ public static partial class PlayableRaceBootstrap
                         float h= Range(7.5f,14.5f)+tier*6f;
                         bool maple=tier==0 && Mathf.Sin(i*.33f+side)>-.18f;
                         var point=edge+outward*Range(6f+tier*10,10f+tier*13);
-                        if(DamClear(point,h*(maple ? .34f : .2f)))
+                        if(DamClear(point,h*(maple ? .37f : .22f)))
                             Tree(point-Vector3.up*.14f,h,maple);
                     }
                     for(int j=0;j<3;j++)

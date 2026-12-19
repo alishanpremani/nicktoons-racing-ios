@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEditor;
+using System.IO;
 
 public static partial class PlayableRaceBootstrap
 {
@@ -84,6 +86,24 @@ public static partial class PlayableRaceBootstrap
                 Drum(i%2,x-side*2,-.9f,0,rad*.65f,Range(3,9),rad*.7f,.79f);
             }
         }
+        const string art = "Assets/Game/Art/Falls/";
+        var shader = AssetDatabase.LoadAssetAtPath<Shader>(art+"Cascade.shader");
+        if (!shader) throw new FileNotFoundException("Cascade shader missing");
+        // Blender X points out of the gate and Z is vertical. Keep both
+        // banks right-handed when turning the local frame toward the road.
+        var shapes = new Vector3[2][];
+        var indices = new int[2][];
+        using (var source = new BinaryReader(File.OpenRead(art+"Cascade.bytes")))
+        {
+            for (int k=0;k<2;k++)
+            {
+                shapes[k]=new Vector3[source.ReadInt32()];
+                indices[k]=new int[source.ReadInt32()*3];
+                for (int j=0;j<shapes[k].Length;j++)
+                    shapes[k][j]=new Vector3(source.ReadSingle(),source.ReadSingle(),source.ReadSingle());
+                for (int j=0;j<indices[k].Length;j++) indices[k][j]=source.ReadInt32();
+            }
+        }
         for(int i=0;i<15;i++)
         {
             Frame(345+i*11);
@@ -94,15 +114,12 @@ public static partial class PlayableRaceBootstrap
                 float high=Range(8.7f,13);
                 Box(4,s*21,high+.6f,0,3,1.3f,6.7f);
                 Box(3,s*19.5f,high+1.15f,0,.32f,.26f,6.75f);
-                for(int j=0;j<9;j++)
+                for (int k=0;k<2;k++)
                 {
-                    float z=(j-4)*.68f;
-                    float run=Range(1,2.4f);
-                    float angle=Mathf.Atan(run/high)*Mathf.Rad2Deg;
-                    Box(j%3==0?8:9,s*(19.8f-run*.5f),high*.5f,z,
-                        .67f,Mathf.Sqrt(high*high+run*run),.76f,-s*angle);
-                    Box(10,s*(19.44f-run*.75f),high*.25f,z,.055f,high*.42f,.09f,-s*angle);
-                    Drum(j%2==0?10:9,s*(19.7f-run),.13f,z,.88f,Range(.35f,1.18f),.7f,.52f);
+                    int first=verts[9+k].Count;
+                    foreach(var p in shapes[k])
+                        verts[9+k].Add(At(s*(19.8f-p.x),k==0?p.z*high*.1f:p.z,s*p.y));
+                    foreach(int index in indices[k]) faces[9+k].Add(first+index);
                 }
             }
         }
@@ -156,6 +173,13 @@ public static partial class PlayableRaceBootstrap
             go.AddComponent<MeshFilter>().sharedMesh=SaveBikiniMesh("Spillway"+i+".asset",mesh);
             int c=rgb[i];
             var material=MaterialAsset(label,new Color32((byte)(c>>16),(byte)(c>>8),(byte)c,255));
+            if(i>=9)
+            {
+                material.shader=shader;
+                material.SetFloat("_Foam",i==10?1f:0f);
+                if(i==9) material.color=new Color(.03f,.39f,.54f);
+                EditorUtility.SetDirty(material);
+            }
             material.SetFloat("_Glossiness",i>=8?.48f:.12f);
             if(i==7 || i>=8)
             {

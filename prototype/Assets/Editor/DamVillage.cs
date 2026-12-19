@@ -107,19 +107,28 @@ public static partial class PlayableRaceBootstrap
             Disc(black,0,h+1.32f,3.75f,1.26f,.19f);
             Box(oak,0,1.65f,3.62f,2.18f,3.4f,.24f);
             if(!mill) continue;
-            // Two timber hoops with projecting buckets on a deep iron axle.
-            for(int k=0;k<24;k++)
-            {
-                float a=k*15f;
-                float x=Mathf.Sin(a*Mathf.Deg2Rad), y=Mathf.Cos(a*Mathf.Deg2Rad);
-                for(int ring=0;ring<2;ring++)
-                    Box(oak,x*4,4.6f+y*4,4.1f+ring*1.54f,1.13f,.39f,.28f,-a);
-                Box(k%2==0?plank:cream,x*4.28f,4.6f+y*4.28f,4.88f,1.02f,.19f,2,-a);
-                if(k<6) Box(plank,0,4.6f,5.55f,.35f,8,.4f,-a*2);
-            }
-            Disc(black,0,4.6f,4.95f,2.08f,2.98f);
-            Disc(light,0,4.6f,6.5f,1.37f,.19f);
+            var spin=new GameObject("Mill axle").transform;
+            spin.SetParent(root,false);
+            spin.SetPositionAndRotation(origin+facing*(new Vector3(0,4.68f,5.11f)*scale),facing);
+            spin.localScale=Vector3.one*scale;
+            spin.gameObject.AddComponent<MillWheel>();
+            var source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Mill/Wheel.fbx");
+            var wheel=Object.Instantiate(source,spin,false);
+            var renderer=wheel.GetComponentInChildren<MeshRenderer>();
+            var slots=renderer.sharedMaterials;
+            var brass=Dye("Brass",0xf3a533);
+            brass.SetFloat("_Metallic",.52f);
+            brass.SetFloat("_Glossiness",.56f);
+            for(int i=0;i<slots.Length;i++)
+                slots[i]=slots[i].name switch
+                {
+                    "Cypress"=>plank, "Heartwood"=>oak, "Hoop"=>black, "Brass"=>brass,
+                    _=>throw new System.InvalidOperationException("Unknown mill material "+slots[i].name)
+                };
+            renderer.sharedMaterials=slots;
         }
+        var cedar=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Mill/Cedar.png");
+        var shingles=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Mill/Shingles.png");
         foreach(var pair in batches)
         {
             string file=GeneratedFolder+"/"+pair.Key.name.Replace(' ','_')+"_Village.asset";
@@ -128,6 +137,27 @@ public static partial class PlayableRaceBootstrap
             if(fresh) mesh=new Mesh{name=pair.Key.name+" Village"};
             else mesh.Clear();
             mesh.CombineMeshes(pair.Value.ToArray(),true,true);
+            bool roof=pair.Key==pine || pair.Key==copper;
+            if(roof || pair.Key==plank || pair.Key==red || pair.Key==oak || pair.Key==cream)
+            {
+                // Unity's cube uses an atlas. Project each combined face in
+                // metres so shingles and courses stay the same size on all huts.
+                var pos=mesh.vertices;
+                var normals=mesh.normals;
+                var uv=new Vector2[pos.Length];
+                for(int v=0;v<pos.Length;v++)
+                {
+                    var across=Vector3.Cross(Vector3.up,normals[v]);
+                    if(across.sqrMagnitude<.001f) across=Vector3.right;
+                    across.Normalize();
+                    var up=Vector3.Cross(normals[v],across);
+                    uv[v]=new Vector2(Vector3.Dot(pos[v],across),Vector3.Dot(pos[v],up))/(roof?4.6f:3.8f);
+                }
+                mesh.uv=uv;
+                pair.Key.mainTexture=roof?shingles:cedar;
+                pair.Key.SetFloat("_Glossiness",roof ? .24f : .13f);
+                EditorUtility.SetDirty(pair.Key);
+            }
             if(fresh) AssetDatabase.CreateAsset(mesh,file);
             else EditorUtility.SetDirty(mesh);
             var group=new GameObject(mesh.name);
