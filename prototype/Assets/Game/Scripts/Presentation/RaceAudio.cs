@@ -36,6 +36,8 @@ public sealed class RaceAudio : MonoBehaviour
     private AudioClip driftClip;
     private AudioClip boostIgnitionClip;
     private AudioClip landingClip;
+    private readonly AudioClip[] flipClips = new AudioClip[3];
+    private readonly List<KartRaceEffects> impactSources = new List<KartRaceEffects>();
     private KartRaceEffects kartEffects;
     private float previousBoostStart = -100f;
     private float previousLanding = -100f;
@@ -85,6 +87,16 @@ public sealed class RaceAudio : MonoBehaviour
         driftClip = MakeDriftNoise();
         boostIgnitionClip = MakeBoostIgnition();
         landingClip = MakeLandingThump();
+        for (int i = 0; i < flipClips.Length; i++) flipClips[i] = MakeFlipImpact(i);
+        if (Director && Director.Racers != null)
+        {
+            foreach (var racer in Director.Racers)
+            {
+                if (!racer || !racer.TryGetComponent<KartRaceEffects>(out var source)) continue;
+                source.FlipImpact += PlayFlipImpact;
+                impactSources.Add(source);
+            }
+        }
         if (Motor != null) kartEffects = Motor.GetComponent<KartRaceEffects>();
         drift.clip = driftClip;
         drift.Play();
@@ -340,6 +352,47 @@ public sealed class RaceAudio : MonoBehaviour
         return clip;
     }
 
+    private void PlayFlipImpact(KartRaceEffects source, int index)
+    {
+        if (!Director || !Director.RaceActive || !Motor || Time.timeScale == 0f) return;
+        float volume = index == 0 ? .92f : index == 1 ? .66f : .45f;
+        if (source != kartEffects)
+        {
+            float distance = Vector3.Distance(Motor.transform.position, source.transform.position);
+            if (distance >= 18f) return;
+            volume *= .55f * (1f - distance / 18f);
+        }
+        effects.PlayOneShot(flipClips[index], volume);
+    }
+
+    private static AudioClip MakeFlipImpact(int index)
+    {
+        // Falling rubber resonance, a short gritty tire transient, then a
+        // delayed suspension knock. Upper partials carry on phone speakers.
+        float frequency = 118f + 29f * index;
+        int count = Mathf.RoundToInt(SampleRate * (.215f - .036f * index));
+        var samples = new float[count];
+        uint seed = 0x9345ABCu + (uint)index;
+        float filtered = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            float t = i / (float)SampleRate;
+            float phase = 2f * Mathf.PI * (frequency * t + 2.1f * (1f - Mathf.Exp(-62f * t)));
+            float ring = (.48f * Mathf.Sin(phase) + .24f * Mathf.Sin(2.07f * phase)) *
+                Mathf.Exp(-(24f + 6f * index) * t);
+            seed = unchecked(seed * 1664525u + 1013904223u);
+            filtered = filtered * .52f + .48f * ((seed >> 8) / 8388608f - 1f);
+            float slap = .35f * filtered * Mathf.Exp(-112f * t);
+            float delay = Mathf.Max(0f, t - .026f);
+            float knock = .16f * Mathf.Sin(2f * Mathf.PI * 391f * delay) * Mathf.Exp(-85f * delay);
+            float envelope = Mathf.Clamp01(Mathf.Min(i / 24f, (count - 1 - i) / 144f));
+            samples[i] = Mathf.Clamp((ring + slap + knock) * envelope, -1f, 1f);
+        }
+        var clip = AudioClip.Create("Flip landing " + index, count, 1, SampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
     private static AudioClip MakeLandingThump()
     {
         const float seconds = 0.20f;
@@ -397,6 +450,9 @@ public sealed class RaceAudio : MonoBehaviour
 
     private void OnDestroy()
     {
+        foreach (var source in impactSources)
+            if (source) source.FlipImpact -= PlayFlipImpact;
+        foreach (var clip in flipClips) if (clip) Destroy(clip);
         if (ownsMusicClip) Destroy(musicClip);
         Destroy(tickClip); Destroy(goClip);
         Destroy(lapClip); Destroy(pickupClip); Destroy(itemClip);

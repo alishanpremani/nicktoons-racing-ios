@@ -62,34 +62,41 @@ def part(mat,x,z,depth,w,h,t,angle=0,bevel=0):
 part('Linen',0,.272,-.34,.946,.166,.455,bevel=.042)
 part('Cocoa',0,.145,-.34,.95,.154,.46,bevel=.04)
 part('Ink',0,.212,-.34,.958,.035,.465,bevel=.012)
-part('Velvet',0,.495,-.095,.568,.216,.076)
-# Lift the corners while tapering the lip into the cheeks.
+# A broad U-shaped grin with lifted corners and two distinct tongue lobes.
+part('Velvet',0,.496,-.078,.62,.184,.064)
 for v in bpy.context.object.data.vertices:
-    u=v.co.x/.284
-    v.co.z=v.co.z*(1-.4*u*u)+.118*u*u
-part('Rose',0,.437,-.072,.245,.083,.034)
+    u=v.co.x/.31
+    v.co.z=v.co.z*(1-.37*u*u)+.166*u*u
+for side in (-1,1):
+    part('Rose',side*.048,.445,-.052,.138,.075,.024,side*-.15)
 for s in (-1,1):
     part('Linen',s*.113,.306,-.099,.159,.104,.046,-s*.48,.016)
     part('Linen',s*.269,.211,-.102,.048,.05,.023,bevel=.006)
-    part('Butter',s*.301,.639,-.105,.308,.176,.088)
-    part('Peach',s*.351,.643,-.068,.123,.101,.023)
-    for i in range(3):
-        part('Rust',s*(.32+i*.029),.64+.018*(i%2),-.056,.018,.018,.01)
-    part('Linen',s*.056,.55,-.048,.096,.113,.047,s*.05,.015)
+    part('Butter',s*.303,.669,-.102,.265,.164,.091,-s*.16)
+    part('Peach',s*.351,.68,-.059,.115,.088,.021)
+    for x,z in [(.331,.692),(.372,.69),(.355,.66)]:
+        part('Rust',s*x,z,-.047,.017,.017,.011)
+    # Dimple at the outer end of the smile.
+    part('Velvet',s*.288,.635,-.049,.061,.016,.018,-s*.43)
+    part('Linen',s*.061,.548,-.031,.097,.101,.047,-s*.06,.011)
     for i in (-1,0,1):
-        part('Ink',s*.181+i*.103,1.049-.024*abs(i),-.108,.028,.128,.028,i*.42,.013)
-    part('Linen',s*.18,.855,-.095,.377,.423,.195)
-    part('Ink',s*.153,.848,-.006,.188,.202,.049)
-    part('Lagoon',s*.153,.848,.004,.17,.186,.047)
-    part('Ink',s*.153,.849,.023,.109,.127,.036)
-    part('Linen',s*.153-.023,.88,.041,.04,.042,.014)
-    part('Linen',s*.153+.024,.827,.041,.016,.016,.008)
-part('Butter',0,.708,.025,.114,.13,.31)
+        part('Ink',s*.187+i*.106,1.059-.028*abs(i),-.104,.029,.118,.031,i*.42,.013)
+    part('Linen',s*.184,.856,-.087,.394,.411,.213)
+    # Inward gaze, a dark iris outline, and two catchlights per pupil.
+    x=s*.137
+    part('Ink',x,.865,.009,.184,.192,.044)
+    part('Lagoon',x,.865,.019,.165,.173,.047)
+    part('Ink',x,.866,.037,.116,.128,.036)
+    part('Linen',x-.022,.896,.054,.042,.044,.014)
+    part('Linen',x+.024,.847,.055,.017,.017,.008)
+part('Butter',0,.717,.028,.102,.108,.314)
+bpy.context.object.rotation_euler.x=-.17
 part('Ruby',0,.218,-.058,.083,.177,.055,bevel=.024)
 part('Ruby',0,.304,-.052,.084,.084,.058,pi/4,.012)
 bpy.ops.object.select_all(action='SELECT')
 bpy.context.view_layer.objects.active=body
 bpy.ops.object.join()
+bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(base/'ReefDriver.blend'))
 bpy.ops.export_scene.fbx(filepath=str(base/'Assets/Game/Art/ReefDriver.fbx'),
     use_selection=True,add_leaf_bones=False,bake_anim=False,axis_forward='-Z',axis_up='Y')

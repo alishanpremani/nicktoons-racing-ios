@@ -5,7 +5,7 @@ using UnityEngine;
 // Launch in batch mode without -quit. Exit status reports success/failure.
 public static class FlipCheck
 {
-    private static int frames, lastFrame;
+    private static int frames, lastFrame, impactCount;
     private static float start, pausedAt;
     private static Quaternion heading;
     private static ItemHolder target, shield, contact;
@@ -53,6 +53,11 @@ public static class FlipCheck
         foreach (var ai in Object.FindObjectsByType<AIDriver>(FindObjectsSortMode.None)) ai.enabled = false;
         shield.GetComponent<MobileKartInput>().enabled = false;
         motor = target.GetComponent<KartMotor>();
+        target.GetComponent<KartRaceEffects>().FlipImpact += (source,index) =>
+        {
+            if (index != impactCount) impactCount = -100;
+            else impactCount++;
+        };
         heading = target.GetComponent<Rigidbody>().rotation;
         start = Time.time;
         Require(target.TryApplyFlip() && motor.IsFlipping, "direct flip");
@@ -124,6 +129,7 @@ public static class FlipCheck
             float age = Time.time - start;
             if (age < KartMotor.FlipDuration - .03f && !motor.IsFlipping) throw new System.Exception("Flip ended early at " + age);
             if (age < KartMotor.FlipDuration + .04f) return;
+            Require(impactCount == 3, "three flip sound cues in landing order");
             Require(!motor.IsFlipping && !motor.IsStunned, "control restored after " + KartMotor.FlipDuration + "s");
             Require(Quaternion.Angle(heading, motor.GetComponent<Rigidbody>().rotation) < 1f, "heading preserved");
             Finish(0);

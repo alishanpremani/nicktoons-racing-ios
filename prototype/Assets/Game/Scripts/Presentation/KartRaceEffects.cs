@@ -18,6 +18,9 @@ public sealed class KartRaceEffects : MonoBehaviour
     private bool wasBoosting;
     private float previousFlipAge = float.PositiveInfinity;
 
+    // Index zero is the chassis strike, then the two smaller rebounds.
+    public event System.Action<KartRaceEffects, int> FlipImpact;
+    private float lastContact = -100f;
     public float LastLandingTime { get; private set; } = -100f;
     public float LastBoostStartTime { get; private set; } = -100f;
 
@@ -53,7 +56,7 @@ public sealed class KartRaceEffects : MonoBehaviour
 
     private void Update()
     {
-        if (motor == null) return;
+        if (motor == null || Time.timeScale == 0f) return;
         bool boosting = motor.IsBoosting;
         if (boosting && !wasBoosting)
         {
@@ -62,9 +65,9 @@ public sealed class KartRaceEffects : MonoBehaviour
         wasBoosting = boosting;
 
         float flip = motor.FlipAge;
-        if (previousFlipAge < KartMotor.FlipLanding && flip >= KartMotor.FlipLanding) Land(1f);
-        else if (previousFlipAge < KartMotor.FirstReboundLanding && flip >= KartMotor.FirstReboundLanding) Land(.6f);
-        else if (previousFlipAge < KartMotor.FlipDuration && flip >= KartMotor.FlipDuration) Land(.3f);
+        if (previousFlipAge < KartMotor.FlipLanding && flip >= KartMotor.FlipLanding) Land(1f, 0);
+        if (previousFlipAge < KartMotor.FirstReboundLanding && flip >= KartMotor.FirstReboundLanding) Land(.6f, 1);
+        if (previousFlipAge < KartMotor.FlipDuration && flip >= KartMotor.FlipDuration) Land(.3f, 2);
         previousFlipAge = flip;
         float jumpHeight = motor.JumpHeight;
         if (previousJumpHeight > 0.06f && jumpHeight <= 0.002f)
@@ -77,7 +80,7 @@ public sealed class KartRaceEffects : MonoBehaviour
     {
         if (body == null || collision.collider.GetComponentInParent<KartMotor>() != null)
             return;
-        if (Time.time - LastLandingTime < 0.35f ||
+        if (Time.time - lastContact < 0.35f ||
             Mathf.Abs(collision.relativeVelocity.y) < 1.8f) return;
         for (int i = 0; i < collision.contactCount; i++)
         {
@@ -87,10 +90,17 @@ public sealed class KartRaceEffects : MonoBehaviour
         }
     }
 
-    private void Land(float strength)
+    private void Land(float strength, int flipIndex = -1)
     {
-        if (Time.time - LastLandingTime < 0.25f) return;
-        LastLandingTime = Time.time;
+        // A flip cancels the regular jump, and the last two landings may
+        // fall inside the normal collision debounce at low frame rates.
+        if (flipIndex < 0)
+        {
+            if (motor.IsFlipping || Time.time - lastContact < 0.25f) return;
+            LastLandingTime = Time.time;
+        }
+        else FlipImpact?.Invoke(this, flipIndex);
+        lastContact = Time.time;
         dustAge = 0f;
         dustRoot.transform.position = transform.position - Vector3.up * 0.29f;
         dustRoot.SetActive(true);

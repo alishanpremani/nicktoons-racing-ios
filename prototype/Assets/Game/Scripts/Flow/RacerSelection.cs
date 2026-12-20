@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Swaps only art; all six karts keep the same physics and race roles.</summary>
+/// <summary>Swaps only art; all karts keep the same physics and race roles.</summary>
 public sealed class RacerSelection : MonoBehaviour
 {
     public RaceDirector Director;
@@ -216,12 +216,14 @@ public sealed class RacerSelection : MonoBehaviour
         previewCamera.backgroundColor = Color.clear;
         previewCamera.cullingMask = 1 << PreviewLayer;
         previewCamera.orthographic = true;
-        previewCamera.orthographicSize = 1.5f;
+        // The chassis shares one scale across the roster. Never frame from
+        // world bounds, which vary with yaw, accessories and animated effects.
+        previewCamera.orthographicSize = 1.92f;
         previewCamera.nearClipPlane = 0.1f;
         previewCamera.farClipPlane = 20f;
         previewCamera.targetTexture = previewTexture;
-        cameraObject.transform.position = previewStage.position + new Vector3(0f, 0.7f, 5f);
-        cameraObject.transform.LookAt(previewStage.position + Vector3.up * 0.35f);
+        cameraObject.transform.position = previewStage.position + new Vector3(0f, 1.77f, 5f);
+        cameraObject.transform.LookAt(previewStage.position + Vector3.up * .41f);
         // The preview uses the scene's directional light. No extra light or
         // physics is created for the display model.
     }
@@ -240,24 +242,10 @@ public sealed class RacerSelection : MonoBehaviour
         previewKart.transform.localPosition = Vector3.zero;
         previewKart.transform.localRotation = Quaternion.identity;
         SetLayerRecursively(previewKart.transform, PreviewLayer);
-        FramePreview();
-    }
-
-    private void FramePreview()
-    {
-        if (previewKart == null || previewCamera == null) return;
-        Renderer[] renderers = previewKart.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return;
-        Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-            bounds.Encapsulate(renderers[i].bounds);
-
-        float radius = Mathf.Max(bounds.extents.x, bounds.extents.z);
-        previewCamera.orthographicSize = Mathf.Max(1.59f,
-            Mathf.Max(bounds.extents.y * 1.5f, radius * 1.09f));
-        Vector3 target = previewStage.position + Vector3.up * .41f;
-        previewCamera.transform.position = target + new Vector3(0f, 1.36f, 5f);
-        previewCamera.transform.LookAt(target);
+        // An active racer can already have its runtime exhaust and dust
+        // attached. Do not display their last frame on the turntable.
+        Transform effects = previewKart.transform.Find("Kart Visual Effects");
+        if (effects) effects.gameObject.SetActive(false);
     }
 
     private static void SetLayerRecursively(Transform root, int layer)
