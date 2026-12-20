@@ -11,6 +11,8 @@ public sealed class CoconutProjectile : MonoBehaviour
     private Vector3 travelDirection;
     private ProjectileRoadFollower roadFollower;
     private float hoverHeight;
+    private bool ricocheted;
+    private bool spent;
 
     private void Awake()
     {
@@ -45,16 +47,43 @@ public sealed class CoconutProjectile : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (roadFollower != null &&
-            roadFollower.IsSurface(collision.collider)) return;
+        if (spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
         ItemHolder target = collision.collider.GetComponentInParent<ItemHolder>();
-        if (target == Owner) return;
         if (target != null)
         {
+            if (target == Owner && !ricocheted) return;
+            spent = true;
             bool hit = target.TryApplyHit(HitDuration);
-            if (Owner != null) Owner.RecordCoconutImpact(hit);
+            // A returning shot can stun its shooter but earns no attack credit.
+            if (Owner != null && target != Owner) Owner.RecordCoconutImpact(hit);
             CoconutHitEffect.Spawn(target.transform, hit);
         }
+        else if (collision.rigidbody == null)
+        {
+            // Reflect only the planar heading. The road follower controls Y
+            // across ramps and low curbs, independent of wall slope.
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                Vector3 normal = collision.GetContact(i).normal;
+                normal.y = 0f;
+                if (normal.sqrMagnitude < 0.001f) continue;
+                normal.Normalize();
+                // Adjacent wall segments can both report the same impact.
+                if (Vector3.Dot(travelDirection, normal) >= 0f) continue;
+                travelDirection = Vector3.Reflect(travelDirection, normal).normalized;
+                body.linearVelocity = travelDirection * Speed + Vector3.up * body.linearVelocity.y;
+                if (!ricocheted && Owner != null)
+                {
+                    Collider projectile = GetComponent<Collider>();
+                    foreach (Collider ownerCollider in Owner.GetComponentsInChildren<Collider>())
+                        Physics.IgnoreCollision(projectile, ownerCollider, false);
+                }
+                ricocheted = true;
+                break;
+            }
+            return;
+        }
+        spent = true;
         Destroy(gameObject);
     }
 }

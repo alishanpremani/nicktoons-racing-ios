@@ -7,6 +7,7 @@ public sealed class RaceModeMenu : MonoBehaviour
     public RacerSelection Selector;
     private int cupDifficulty, track;
     private Texture2D stage, landscape;
+    private readonly Texture2D[] previews = new Texture2D[CupProgression.Scenes.Length];
     private GUIStyle type;
     private readonly Color navy = new Color32(8,18,40,255);
     private readonly Color tile = new Color32(29,54,88,255);
@@ -18,7 +19,8 @@ public sealed class RaceModeMenu : MonoBehaviour
         cupDifficulty = CupProgression.MenuDifficulty;
         track = Mathf.Max(0,System.Array.IndexOf(CupProgression.Scenes,SceneManager.GetActiveScene().name));
         stage = Resources.Load<Texture2D>("Garage/Stage");
-        landscape = Resources.Load<Texture2D>("Garage/Track"+track);
+        for (int i=0;i<previews.Length;i++) previews[i]=Resources.Load<Texture2D>("Garage/Track"+i);
+        LoadTrackPreview(track);
     }
 
     private void OnGUI()
@@ -112,9 +114,9 @@ public sealed class RaceModeMenu : MonoBehaviour
                 count==laps?ice:tile,count==laps?navy:Color.white)) CupProgression.MenuLaps=count;
         }
         if(Tap(R(0,.594f,.578f,.127f),"RACE FOR FUN   ▶",.042f,gold,navy))
-            Director.BeginRace(RaceMode.RaceForFun);
+            StartSelected(RaceMode.RaceForFun);
         if(Tap(R(.598f,.594f,.402f,.127f),"TIME TRIAL",.035f,tile,Color.white))
-            Director.BeginRace(RaceMode.TimeTrial);
+            StartSelected(RaceMode.TimeTrial);
         bool active=CupProgression.Active && !CupProgression.CupFinished;
         if(active && Tap(R(0,.746f,.58f,.098f),"RESUME CUP  /  "+CupProgression.DifficultyName+" / "+CupProgression.CupLaps+" LAPS",.031f,tile,ice))
         {
@@ -130,7 +132,7 @@ public sealed class RaceModeMenu : MonoBehaviour
         }
         string Record(string key)
         {
-            float time=PlayerPrefs.GetFloat(key=="best_race"?Director.RecordKey(RaceMode.RaceForFun,laps):"nicktoons_private."+key+"."+Director.TrackId,0);
+            float time=PlayerPrefs.GetFloat(key=="best_race"?RaceDirector.RecordKey(RaceMode.RaceForFun,laps,CupProgression.TrackIds[track]):"nicktoons_private."+key+"."+CupProgression.TrackIds[track],0);
             return time>0?time.ToString("0.0")+"s":"—";
         }
         Text(R(0,.88f,.5f,.069f),"BEST RACE   "+Record("best_race"),.024f,ice);
@@ -138,9 +140,16 @@ public sealed class RaceModeMenu : MonoBehaviour
         GUI.color=saved;
     }
 
-    private static void LoadTrackPreview(int index)
+    private void LoadTrackPreview(int index)
     {
-        RaceAudio.PreserveMenuPlaybackForPreview();
-        SceneManager.LoadScene(CupProgression.Scenes[index]);
+        track=index;
+        landscape=previews[index];
+    }
+
+    private void StartSelected(RaceMode mode)
+    {
+        string scene=CupProgression.Scenes[track];
+        if (scene==SceneManager.GetActiveScene().name) Director.BeginRace(mode);
+        else RaceDirector.LaunchRace(scene,mode);
     }
 }

@@ -47,6 +47,8 @@ public sealed class KartMotor : MonoBehaviour
     public float ProjectileSpeedMetersPerSecond => MaximumHorizontalSpeed + 2.2352f;
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
         Vector3.Dot(body.linearVelocity, transform.forward);
+    public bool OffTrack { get; set; }
+    private const float OffTrackPenalty = 10f * .44704f;
     public bool IsStunned => stunRemaining > 0f;
     // Read-only signals for the visual animator. Driving remains controlled by
     // the physics commands below; model movement must never write to the body.
@@ -155,7 +157,8 @@ public sealed class KartMotor : MonoBehaviour
         float turnRate = stunRemaining > 0f ? 0f :
             Mathf.Lerp(TurnRateAtRest, TurnRateAtSpeed, speedFraction) *
             Mathf.Max(0f, ItemSteeringMultiplier);
-        bool sliding = IsSliding;
+        bool poweredSpin = IsBoosting && Mathf.Abs(ItemSpinDegreesPerSecond) > 1f && brakeCommand <= .01f;
+        bool sliding = IsSliding && !poweredSpin;
         if (sliding && !wasSliding) slideEntrySpeed = horizontalSpeed;
         wasSliding = sliding;
         if (sliding) turnRate *= SlideTurnMultiplier;
@@ -166,7 +169,7 @@ public sealed class KartMotor : MonoBehaviour
         Quaternion nextRotation = body.rotation *
             Quaternion.Euler(0f,
                 (steerCommand * turnRate * reverseSteering +
-                 ItemSpinDegreesPerSecond) * dt, 0f);
+                 ItemSpinDegreesPerSecond * (poweredSpin ? .82f : 1f)) * dt, 0f);
         body.MoveRotation(nextRotation);
 
         float targetSpeed;
@@ -195,9 +198,15 @@ public sealed class KartMotor : MonoBehaviour
         }
 
         targetSpeed = Mathf.Clamp(targetSpeed, -MaximumHorizontalSpeed, MaximumHorizontalSpeed);
+        if (poweredSpin) changeRate *= 1.65f;
+        if (OffTrack && targetSpeed > 0f)
+            targetSpeed = Mathf.Max(targetSpeed * .5f, targetSpeed - OffTrackPenalty);
         if (sliding && targetSpeed > 0f)
             targetSpeed = Mathf.Min(targetSpeed,
                 slideEntrySpeed * SlideSpeedRetention);
+        // In a powered spin redirect the existing momentum along the arc
+        // instead of losing it to lateral friction on every physics tick.
+        if (poweredSpin) forwardSpeed = Mathf.Max(0f, horizontalSpeed);
         float nextSpeed = Mathf.MoveTowards(forwardSpeed, targetSpeed, changeRate * dt);
         Vector3 nextForward = nextRotation * Vector3.forward;
         // Keep a portion of momentum along the previous heading when turning.
@@ -209,6 +218,7 @@ public sealed class KartMotor : MonoBehaviour
             LateralGrip * (sliding ? SlideGripFraction : 1f) * dt);
         // A slide trades speed for rotation. Sideways momentum must not make
         // its total horizontal speed rise while the button is held.
+        if (poweredSpin) lateralVelocity = Vector3.zero;
         float horizontalLimit = sliding
             ? Mathf.Min(MaximumHorizontalSpeed, horizontalSpeed)
             : MaximumHorizontalSpeed;

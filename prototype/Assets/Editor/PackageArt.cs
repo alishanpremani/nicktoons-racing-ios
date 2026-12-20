@@ -3,7 +3,7 @@ using UnityEngine;
 
 public static partial class PlayableRaceBootstrap
 {
-    internal enum PackageStyle { Ribbon, Pulse, Cargo, Glacier, Voltage, Orbit, Riptide, Jackpot, Nova }
+    internal enum PackageStyle { Ribbon, Pulse, Cargo, Glacier, Voltage, Orbit, Riptide, Jackpot, Nova, TurboSun, TurboFlare }
 
     internal static void InstallPackage(Transform parent,PackageStyle style)
     {

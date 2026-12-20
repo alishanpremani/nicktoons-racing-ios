@@ -31,6 +31,8 @@ public sealed class KartRespawn : MonoBehaviour
         if (!FindClosestRoutePoint(out Vector3 center, out Vector3 forward,
                 out float distance)) return;
 
+        // Use the same XZ projection as recovery. A ramp or hop alone is on-track.
+        motor.OffTrack = distance > RoadHalfWidth + (motor.OffTrack ? -.12f : .12f);
         float heightDifference = body.position.y - center.y;
         // Remember only a point safely inside the road. A fall cannot replace
         // the recovery point with the ocean or the far side of a curve.
@@ -72,6 +74,7 @@ public sealed class KartRespawn : MonoBehaviour
         stuckSeconds = 0f;
         body.linearVelocity = Vector3.zero;
         body.angularVelocity = Vector3.zero;
+        motor.OffTrack = false;
         body.position = lastSafeCenter + Vector3.up * 0.85f;
         body.rotation = Quaternion.LookRotation(lastSafeForward, Vector3.up);
         motor.SetCommand(0f, 0f, 0f, false);

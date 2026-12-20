@@ -26,15 +26,12 @@ public sealed class RaceAudio : MonoBehaviour
     private static readonly HashSet<string> playedRaceSongs =
         new HashSet<string>(StringComparer.Ordinal);
     private static string lastRaceSong;
-    private static int menuResumeSample = -1;
-    private static string menuResumeClipName;
     private AudioClip tickClip;
     private AudioClip goClip;
     private AudioClip lapClip;
     private AudioClip pickupClip;
     private AudioClip itemClip;
     private AudioClip hitClip;
-    private AudioClip blockedClip;
     private AudioClip finishClip;
     private AudioClip driftClip;
     private AudioClip boostIgnitionClip;
@@ -45,8 +42,6 @@ public sealed class RaceAudio : MonoBehaviour
     private RaceState previousState = RaceState.Menu;
     private int previousCount = -1;
     private int previousLaps;
-    private int previousHits;
-    private int previousBlocks;
     private float previousStatusRemaining;
     private float previousReceivedHitTime = -100f;
     private float previousPickup = -100f;
@@ -86,7 +81,6 @@ public sealed class RaceAudio : MonoBehaviour
         pickupClip = MakeTone("Boost Pickup", 1040f, 0.16f, 0.45f);
         itemClip = MakeTone("Item Fire", 430f, 0.22f, 0.48f);
         hitClip = MakeTone("Weapon Hit", 180f, 0.30f, 0.68f);
-        blockedClip = MakeTone("Shield Block", 930f, 0.26f, 0.56f);
         finishClip = MakeTone("Race Finish", 590f, 0.68f, 0.70f);
         driftClip = MakeDriftNoise();
         boostIgnitionClip = MakeBoostIgnition();
@@ -96,26 +90,20 @@ public sealed class RaceAudio : MonoBehaviour
         drift.Play();
         music.clip = musicClip;
         music.Play();
-        // The menu reloads a different Unity scene for each track preview.
-        // Resume the same song at its saved sample rather than restarting it.
-        if (menuResumeSample >= 0 && menuResumeClipName == musicClip.name &&
-            musicClip.samples > 0)
-            music.timeSamples = Mathf.Clamp(menuResumeSample, 0,
-                musicClip.samples - 1);
-        menuResumeSample = -1;
-        menuResumeClipName = null;
         musicStartedAt = Time.unscaledTime;
         musicTargetVolume = 0.11f;
     }
 
-    public static void PreserveMenuPlaybackForPreview()
+    private int voiceId = -1;
+    private AudioClip cheer, hurt;
+    private float previousDirect = float.NegativeInfinity;
+    private void LoadReactions()
     {
-        RaceAudio audio = FindFirstObjectByType<RaceAudio>();
-        if (audio == null || audio.Director == null ||
-            audio.Director.State != RaceState.Menu ||
-            audio.music == null || audio.music.clip == null) return;
-        menuResumeSample = audio.music.timeSamples;
-        menuResumeClipName = audio.music.clip.name;
+        RacerVisualIdentity racer = Player ? Player.GetComponent<RacerVisualIdentity>() : null;
+        if (!racer || voiceId == racer.RacerId) return;
+        voiceId = racer.RacerId;
+        cheer = Resources.Load<AudioClip>("Reactions/" + voiceId + "_cheer");
+        hurt = Resources.Load<AudioClip>("Reactions/" + voiceId + "_hurt");
     }
 
     private void Update()
@@ -176,7 +164,12 @@ public sealed class RaceAudio : MonoBehaviour
             Motor.LastHitTime > previousReceivedHitTime;
         bool newStatus = Item != null &&
             Item.StatusRemaining > previousStatusRemaining + 0.25f;
-        if (receivedHit || newStatus) effects.PlayOneShot(hitClip);
+        if (Director.State == RaceState.Countdown) LoadReactions();
+        if (receivedHit || newStatus)
+        {
+            effects.PlayOneShot(hitClip,.38f);
+            if (hurt) effects.PlayOneShot(hurt,.7f);
+        }
         if (Motor != null) previousReceivedHitTime = Motor.LastHitTime;
         if (Boost != null && Boost.LastPickupTime > previousPickup)
         {
@@ -203,15 +196,11 @@ public sealed class RaceAudio : MonoBehaviour
                 effects.PlayOneShot(itemClip);
                 previousItemUse = Item.LastUsedItemTime;
             }
-            if (Item.SuccessfulWeaponHits > previousHits)
+            if (Item.LastDirectSuccess > previousDirect)
             {
-                effects.PlayOneShot(hitClip);
-                previousHits = Item.SuccessfulWeaponHits;
-            }
-            if (Item.BlockedWeaponHits > previousBlocks)
-            {
-                effects.PlayOneShot(blockedClip);
-                previousBlocks = Item.BlockedWeaponHits;
+                previousDirect = Item.LastDirectSuccess;
+                if (cheer && !receivedHit && !newStatus && Director.RaceActive)
+                    effects.PlayOneShot(cheer,.7f);
             }
             previousStatusRemaining = Item.StatusRemaining;
         }
@@ -408,7 +397,7 @@ public sealed class RaceAudio : MonoBehaviour
         if (ownsMusicClip) Destroy(musicClip);
         Destroy(tickClip); Destroy(goClip);
         Destroy(lapClip); Destroy(pickupClip); Destroy(itemClip);
-        Destroy(hitClip); Destroy(blockedClip); Destroy(finishClip);
+        Destroy(hitClip); Destroy(finishClip);
         Destroy(driftClip);
         Destroy(boostIgnitionClip); Destroy(landingClip);
     }

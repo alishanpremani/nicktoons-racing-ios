@@ -41,6 +41,7 @@ public sealed class MobileKartInput : MonoBehaviour
     private GUIStyle buttonStyle;
     private GUIStyle captionStyle;
     private GUIStyle faceCaptionStyle;
+    private Texture2D arrow, arrowPressed, ellipse, ellipsePressed;
     private Texture2D faceCircle;
     private Texture2D faceCirclePressed;
 
@@ -240,6 +241,10 @@ public sealed class MobileKartInput : MonoBehaviour
 
     private void OnDestroy()
     {
+        Destroy(arrow);
+        Destroy(arrowPressed);
+        Destroy(ellipse);
+        Destroy(ellipsePressed);
         if (faceCircle != null) Destroy(faceCircle);
         if (faceCirclePressed != null) Destroy(faceCirclePressed);
     }
@@ -272,8 +277,8 @@ public sealed class MobileKartInput : MonoBehaviour
         if (UseJoystick) DrawStick();
         else
         {
-            DrawTextControl(LeftRect(), "◀", leftHeld);
-            DrawTextControl(RightRect(), "▶", rightHeld);
+            DrawArrow(LeftRect(),leftHeld,true);
+            DrawArrow(RightRect(),rightHeld,false);
         }
         buttonStyle.fontSize = Mathf.Max(18, Mathf.RoundToInt(Screen.height * 0.025f));
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
@@ -281,7 +286,7 @@ public sealed class MobileKartInput : MonoBehaviour
             DrawTextControl(RearFireRect(), "FIRE BACK", rearFireWasHeld,
                 (ItemHolder != null && ItemHolder.CanFireBackward) || rearFireWasHeld);
         }
-        DrawFaceControl(LookRect(), "LOOK\nBACK", LookBehindHeld);
+        DrawTextControl(LookRect(), "LOOK BACK", LookBehindHeld);
         DrawFaceControl(ReverseRect(), "REVERSE", reverseHeld);
         DrawFaceControl(JumpRect(), "JUMP\nSLIDE", jumpHeld);
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
@@ -292,7 +297,7 @@ public sealed class MobileKartInput : MonoBehaviour
 
     private static Rect StickRect()
     {
-        Rect zone = ControlRect(0.03f, 0.705f, 0.25f, 0.28f);
+        Rect zone = ControlRect(0.03f, 0.635f, 0.25f, 0.35f);
         float side = Mathf.Min(zone.width, zone.height);
         return new Rect(zone.center.x - side * 0.5f, zone.center.y - side * 0.5f, side, side);
     }
@@ -320,7 +325,7 @@ public sealed class MobileKartInput : MonoBehaviour
     {
         Color beforeColor = GUI.color;
         if (!enabled) GUI.color = new Color(1f, 1f, 1f, 0.38f);
-        DrawControlBackground(rect, pressed);
+        GUI.DrawTexture(rect, pressed ? ellipsePressed : ellipse);
         captionStyle.fontSize = buttonStyle.fontSize;
         Color before = GUI.contentColor;
         GUI.contentColor = pressed ? new Color(0.12f, 0.15f, 0.17f) : Color.white;
@@ -358,15 +363,43 @@ public sealed class MobileKartInput : MonoBehaviour
         GUI.contentColor = beforeContent;
     }
 
-    private void DrawControlBackground(Rect rect, bool pressed)
+    private void DrawArrow(Rect rect, bool held, bool left)
     {
-        GUI.Box(rect, GUIContent.none, buttonStyle);
-        if (!pressed) return;
-        Color before = GUI.color;
-        GUI.color = new Color(1f, 0.82f, 0.24f, 0.80f);
-        GUI.DrawTexture(new Rect(rect.x + 2f, rect.y + 2f,
-            rect.width - 4f, rect.height - 4f), Texture2D.whiteTexture);
-        GUI.color = before;
+        GUI.DrawTextureWithTexCoords(rect, held ? arrowPressed : arrow,
+            left ? new Rect(1,0,-1,1) : new Rect(0,0,1,1));
+    }
+
+    // Bake the bevel and double chevrons once. Mirroring keeps the pair identical.
+    private static Texture2D MakeKey(bool oval, bool held)
+    {
+        const int width=256, height=144;
+        var result = new Texture2D(width,height,TextureFormat.RGBA32,false)
+            { wrapMode=TextureWrapMode.Clamp, filterMode=FilterMode.Bilinear };
+        var pixels = new Color32[width*height];
+        Color rim = held ? new Color32(255,247,159,255) : new Color32(98,219,253,235);
+        Color ink = new Color32(9,23,48,255);
+        for (int y=0;y<height;y++)
+        for (int x=0;x<width;x++)
+        {
+            float u=(x+.5f)*2/width-1, v=(y+.5f)*2/height-1;
+            float a=Mathf.Abs(u), b=Mathf.Abs(v);
+            float d=oval ? Mathf.Sqrt(u*u+v*v) :
+                Mathf.Max(Mathf.Max(a,b),a*.81f+b*.55f-.19f);
+            Color c=held ? Color.Lerp(new Color32(255,160,15,250),rim,(v+1)*.42f) :
+                Color.Lerp(new Color32(6,16,36,211),new Color32(30,75,109,222),(v+1)*.5f);
+            if (d>.88f) c=d>.96f ? ink : rim;
+            if (!oval && b<.51f)
+            {
+                float chevron=u+b*.66f;
+                if (Mathf.Abs(chevron-.36f)<.124f) c=held?ink:Color.white;
+                else if (Mathf.Abs(chevron+.02f)<.078f) c=held?ink:rim;
+            }
+            c.a*=Mathf.Clamp01((1-d)*53);
+            pixels[y*width+x]=c;
+        }
+        result.SetPixels32(pixels);
+        result.Apply(false,true);
+        return result;
     }
 
     private void EnsureControlArt()
@@ -388,6 +421,13 @@ public sealed class MobileKartInput : MonoBehaviour
             faceCaptionStyle = new GUIStyle(captionStyle);
             faceCaptionStyle.wordWrap = false;
             faceCaptionStyle.clipping = TextClipping.Clip;
+        }
+        if (!arrow)
+        {
+            arrow=MakeKey(false,false);
+            arrowPressed=MakeKey(false,true);
+            ellipse=MakeKey(true,false);
+            ellipsePressed=MakeKey(true,true);
         }
         if (faceCircle == null) faceCircle = CreateFaceCircle(false);
         if (faceCirclePressed == null) faceCirclePressed = CreateFaceCircle(true);
@@ -424,23 +464,24 @@ public sealed class MobileKartInput : MonoBehaviour
         return icon;
     }
 
-    private static Rect LeftRect() => ControlRect(0.03f, 0.70f, 0.16f, 0.20f);
-    private static Rect RightRect() => ControlRect(0.20f, 0.70f, 0.16f, 0.20f);
-    private static Rect LookRect() => FaceRect(0.70f, 0.45f);
-    private static Rect RearFireRect() => ControlRect(0.03f, 0.60f, 0.25f, 0.09f);
-    private static Rect ReverseRect() => FaceRect(0.88f, 0.45f);
-    private static Rect JumpRect() => FaceRect(0.79f, 0.605f);
-    private static Rect FireRect() => FaceRect(0.79f, 0.915f);
-    private static Rect BrakeRect() => FaceRect(0.70f, 0.76f);
-    private static Rect BoostRect() => FaceRect(0.88f, 0.76f);
+    private static Rect LeftRect() => ControlRect(.025f,.68f,.158f,.244f);
+    private static Rect RightRect() => ControlRect(.19f,.68f,.158f,.244f);
+    private static Rect RearFireRect() => ControlRect(.036f,.51f,.238f,.11f);
+    private static Rect LookRect() => ControlRect(.687f,.261f,.226f,.10f);
+    private static Rect JumpRect() => FaceRect(0,-1);
+    private static Rect FireRect() => FaceRect(0,0);
+    private static Rect BrakeRect() => FaceRect(-1,0);
+    private static Rect BoostRect() => FaceRect(1,0);
+    private static Rect ReverseRect() => FaceRect(0,1);
 
-    private static Rect FaceRect(float centerX, float centerY)
+    private static Rect FaceRect(int column, int row)
     {
         Rect safe = Screen.safeArea;
-        float top = Screen.height - safe.yMax;
-        float side = Mathf.Min(safe.width * 0.075f, safe.height * 0.15f);
-        return new Rect(safe.xMin + safe.width * centerX - side * 0.5f,
-            top + safe.height * centerY - side * 0.5f, side, side);
+        float scale=Mathf.Min(safe.height,safe.width*.63f);
+        float side = scale * (column==0 && row==0 ? .214f : .17f);
+        float x=safe.xMin+safe.width*.8f+column*scale*.211f;
+        float y=Screen.height-safe.yMax+safe.height*.673f+row*scale*.211f;
+        return new Rect(x-side*.5f,y-side*.5f,side,side);
     }
 
     private static Rect ControlRect(float x, float y, float width, float height)

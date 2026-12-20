@@ -46,6 +46,7 @@ public sealed class ItemHolder : MonoBehaviour
     public HeldItemKind ActiveStatus { get; private set; }
     public int SuccessfulCoconutHits { get; private set; }
     public int BlockedCoconutHits { get; private set; }
+    public float LastDirectSuccess { get; private set; } = float.NegativeInfinity;
     public int SuccessfulWeaponHits { get; private set; }
     public int BlockedWeaponHits { get; private set; }
 
@@ -362,8 +363,9 @@ public sealed class ItemHolder : MonoBehaviour
         return true;
     }
 
-    public void RecordWeaponImpact(bool successful)
+    public void RecordWeaponImpact(bool successful, bool globalAttack = false)
     {
+        if (successful && !globalAttack) LastDirectSuccess = Time.time;
         if (successful) SuccessfulWeaponHits++;
         else BlockedWeaponHits++;
     }
@@ -438,7 +440,7 @@ public sealed class ItemHolder : MonoBehaviour
             bool hit = kind == HeldItemKind.CameraFlash ?
                 victim.TryApplyFlash(3.25f) :
                 victim.TryApplyStatus(HeldItemKind.Stumpy, 1.5f);
-            RecordWeaponImpact(hit);
+            RecordWeaponImpact(hit, globalAttack: true);
             if (!hit) CoconutHitEffect.Spawn(victim.transform, false);
         }
     }

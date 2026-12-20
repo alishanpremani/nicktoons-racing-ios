@@ -195,10 +195,10 @@ public sealed class RaceDirector : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    private string BestRaceKey(RaceMode mode) => RecordKey(mode, TotalLaps);
-    public string RecordKey(RaceMode mode, int laps) => (mode == RaceMode.TimeTrial
-        ? "nicktoons_private.best_time_trial_race." + TrackId
-        : "nicktoons_private.best_race." + TrackId) + (laps == 3 ? "" : "." + laps);
+    private string BestRaceKey(RaceMode mode) => RecordKey(mode, TotalLaps, TrackId);
+    public static string RecordKey(RaceMode mode, int laps, string trackId) => (mode == RaceMode.TimeTrial
+        ? "nicktoons_private.best_time_trial_race." + trackId
+        : "nicktoons_private.best_race." + trackId) + (laps == 3 ? "" : "." + laps);
     private string BestLapKey => "nicktoons_private.best_time_trial_lap." + TrackId;
 
     public int GetPlace(RacerProgress racer)

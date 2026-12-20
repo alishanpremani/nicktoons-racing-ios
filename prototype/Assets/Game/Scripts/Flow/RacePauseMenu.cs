@@ -16,8 +16,30 @@ public sealed class RacePauseMenu : MonoBehaviour
         if (Director == null) Director = FindFirstObjectByType<RaceDirector>();
     }
 
+    private static Rect PauseButton()
+    {
+        Rect safe=Screen.safeArea;
+        return new Rect(safe.xMin + safe.width*.82f, Screen.height-safe.yMax+safe.height*.153f,
+            safe.width*.15f,safe.height*.098f);
+    }
+
     private void Update()
     {
+        // IMGUI only tracks the first finger. Accept another thumb even
+        // while holding steering or pressing fire during a roll.
+        if (!IsPaused)
+        {
+            for (int i=0;i<Input.touchCount;i++)
+            {
+                Touch touch=Input.GetTouch(i);
+                if (touch.phase==TouchPhase.Began && PauseButton().Contains(
+                    new Vector2(touch.position.x,Screen.height-touch.position.y)))
+                {
+                    Pause();
+                    return;
+                }
+            }
+        }
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
         if (IsPaused) Resume();
         else Pause();
@@ -76,9 +98,8 @@ public sealed class RacePauseMenu : MonoBehaviour
 
         if (!IsPaused)
         {
-            Rect pauseButton = new Rect(safe.xMin + safe.width * 0.82f,
-                top + safe.height * 0.18f, safe.width * 0.15f, unit * 1.1f);
-            if (GUI.Button(pauseButton, "PAUSE", buttonStyle)) Pause();
+            if (Input.touchCount>0) GUI.Box(PauseButton(),"PAUSE",buttonStyle);
+            else if (GUI.Button(PauseButton(), "PAUSE", buttonStyle)) Pause();
             return;
         }
 

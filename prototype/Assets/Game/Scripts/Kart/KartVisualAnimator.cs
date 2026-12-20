@@ -40,8 +40,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private float landingCompression;
     private bool motionInitialized;
     private Transform effectsRoot;
-    private Transform[] boostFlames;
-    private Transform[] boostStreaks;
+    private TurboWake jets;
     private Transform itemFlash;
     private Transform[] itemRays;
     private Transform[] itemPuffs;
@@ -49,10 +48,6 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform[] sadDrops;
     private Transform[] hazardParticles;
     private Transform[] driftPuffs;
-    private Material boostMaterial;
-    private Material boostCoreMaterial;
-    private Material boostSparkMaterial;
-    private Mesh boostFlameMesh;
     private Material flashMaterial;
     private Material finishGoldMaterial;
     private Material sadBlueMaterial;
@@ -143,8 +138,19 @@ public sealed class KartVisualAnimator : MonoBehaviour
         float finishBlend = rankedPlayerFinish ? Mathf.Clamp01(finishAge / 0.28f) : 0f;
         bool podium = rankedPlayerFinish && recordedFinishPlace <= 3;
         bool disappointed = rankedPlayerFinish && recordedFinishPlace >= 4;
-        float celebration = podium ? Mathf.Sin(finishAge * 9f) * finishBlend : 0f;
-        float disappointment = disappointed ? finishBlend : 0f;
+        bool champion = podium && recordedFinishPlace == 1;
+        float ageSinceHit = itemHolder ? clock - itemHolder.LastDirectSuccess : float.PositiveInfinity;
+        float cheer = !finished && progress && progress.IsPlayer && !motor.IsStunned &&
+            ageSinceHit >= 0f && ageSinceHit < .58f ? Mathf.Sin(ageSinceHit * Mathf.PI / .58f) : 0f;
+        float celebration = cheer;
+        if (podium)
+        {
+            float cycle = champion ? .82f : 1.24f;
+            float phase = Mathf.Repeat(finishAge,cycle) / cycle;
+            float leap = Mathf.Sin(Mathf.PI * Mathf.Min(1f,phase * 1.6f));
+            celebration = finishBlend * (champion ? .42f + leap * 1.1f : .22f + leap * .74f);
+        }
+        float disappointment = disappointed ? finishBlend * (.92f + .15f * Mathf.Cos(finishAge * 3f)) : 0f;
         float hitAge = clock - motor.LastHitTime;
         float itemAge = clock - motor.LastItemUseTime;
         float hitWeight = motor.LastHitTime > 0f && hitAge >= 0f && hitAge < HitDuration
@@ -222,7 +228,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
         visual.localPosition = visualRestPosition +
             new Vector3(vibrationLateral * vibration * 0.65f,
                 bounce + boostLift + jumpHeight - landingCompression * 0.045f +
-                Mathf.Abs(celebration) * 0.07f - disappointment * 0.025f +
+                Mathf.Abs(celebration) * (champion ? .18f : .095f) - disappointment * 0.025f +
                 vibrationVertical * vibration + hazardBounce, 0f);
         visual.localRotation = visualRestRotation * Quaternion.Euler(
             -visualSpeedRatio * 1.5f - visualBoost * 3.5f +
@@ -268,17 +274,17 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 landingCompression * 0.045f,
                 accelerationLean * 0.025f);
         driver.localRotation = driverRestRotation * Quaternion.Euler(
-            itemWeight * firingPitch - visualBoost * 3f -
+            itemWeight * firingPitch - cheer * 13f - visualBoost * 3f -
             accelerationLean * 3f + landingCompression * 4f +
             (podium ? -13f * finishBlend - celebration * 7f : 0f) +
             disappointment * 26f +
             (hazard == HeldItemKind.Trashcan ? 13f * hazardWeight :
              hazard == HeldItemKind.Powder ? 8f * hazardWeight : 0f) +
             vibrationVertical * vibrationStrength * 0.5f,
-            itemWeight * firingYaw + (podium ? celebration * 7f : 0f),
+            itemWeight * firingYaw + (podium ? Mathf.Sin(finishAge * 5.5f) * 12f : disappointed ? Mathf.Sin(finishAge * 6f) * 10f * Mathf.Exp(-finishAge*.48f) : 0f),
             -visualSteer * visualSpeedRatio * (10f + slideWeight * 8f) +
             itemWeight * firingRoll + hitShake * 1.1f + hazardRoll * 1.3f +
-            (podium ? celebration * 14f : 0f) +
+            (podium ? Mathf.Sin(finishAge * 6f) * 12f : cheer * 8f) +
             (disappointed ? Mathf.Sin(finishAge * 2.5f) * 2f : 0f));
         // Tiny squash and recovery make landings and impacts visible without
         // changing the silhouette so much that character details detach.
@@ -442,7 +448,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 Vector3 target = driver.InverseTransformPoint(steeringWheel.TransformPoint(
                     Vector3.right * (side * .25f))) - accent.RestPosition;
                 Vector3 rest = accent.RestRotation * Vector3.forward;
-                float lift = Mathf.Max(itemWeight, Mathf.Abs(celebration));
+                float lift = Mathf.Max(itemWeight, Mathf.Min(2f, Mathf.Abs(celebration) * (side > 0f ? 1.95f : 1.45f)));
                 var aim = Quaternion.FromToRotation(rest, target) * accent.RestRotation;
                 accent.Part.localRotation = Quaternion.Euler(-lift*25f,0,side*lift*18f) * aim;
                 accent.Part.localScale = new Vector3(1,1,target.magnitude / accent.Reach);
@@ -460,7 +466,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
             else if (accent.Motion == 2)
             {
                 float gesture = itemWeight * 21f +
-                    Mathf.Abs(celebration) * 23f - disappointment * 7f;
+                    Mathf.Abs(celebration) * 48f - disappointment * 7f;
                 Quaternion motion = Quaternion.Euler(-itemWeight * 6f, 0f,
                     side * (gesture + steer * speedRatio * 4f));
                 // Arms, sleeves, hands and shoulder caps are separate meshes.
@@ -489,16 +495,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
     {
         effectsRoot = new GameObject("Kart Visual Effects").transform;
         effectsRoot.SetParent(root, false);
-        if (boostFlameMesh == null) boostFlameMesh = CreateFlameMesh();
-        if (boostMaterial == null)
-            boostMaterial = EmissiveMaterial(new Color(1f, 0.48f, 0.08f),
-                new Color(1f, 0.25f, 0.015f));
-        if (boostCoreMaterial == null)
-            boostCoreMaterial = EmissiveMaterial(new Color(1f, 0.96f, 0.57f),
-                new Color(1f, 0.78f, 0.25f));
-        if (boostSparkMaterial == null)
-            boostSparkMaterial = EmissiveMaterial(new Color(1f, 0.76f, 0.29f),
-                new Color(0.85f, 0.38f, 0.06f));
+        jets?.Dispose();
+        jets = new TurboWake(effectsRoot);
         if (flashMaterial == null)
         {
             flashMaterial = new Material(Shader.Find("Standard"));
@@ -528,21 +526,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
             driftMaterial = new Material(Shader.Find("Standard"));
             driftMaterial.color = new Color(0.78f, 0.86f, 0.88f, 0.72f);
         }
-        // The reference has bright, tapering exhaust plumes rather than blue
-        // exhaust balls. Keep the geometry small and shared across all parts.
-        boostFlames = new Transform[4];
-        boostStreaks = new Transform[4];
-        for (int side = 0; side < 2; side++)
-        {
-            float x = side == 0 ? -0.52f : 0.52f;
-            boostFlames[side * 2] = FlameEffect("Turbo Flame",
-                new Vector3(x, -0.04f, -1.14f), boostMaterial);
-            boostFlames[side * 2 + 1] = FlameEffect("Turbo Flame Core",
-                new Vector3(x, -0.04f, -1.16f), boostCoreMaterial);
-            for (int streak = 0; streak < 2; streak++)
-                boostStreaks[side * 2 + streak] = FlameEffect(
-                    "Turbo Spark", new Vector3(x, 0f, -1.7f), boostSparkMaterial);
-        }
+
         itemFlash = Effect(PrimitiveType.Sphere, "Item Release Flash",
             new Vector3(0f, 0.40f, 1.32f), flashMaterial);
         itemRays = new Transform[4];
@@ -586,106 +570,12 @@ public sealed class KartVisualAnimator : MonoBehaviour
         return part.transform;
     }
 
-    private Transform FlameEffect(string name, Vector3 position, Material material)
-    {
-        GameObject part = new GameObject(name);
-        part.transform.SetParent(effectsRoot, false);
-        part.transform.localPosition = position;
-        part.AddComponent<MeshFilter>().sharedMesh = boostFlameMesh;
-        part.AddComponent<MeshRenderer>().sharedMaterial = material;
-        return part.transform;
-    }
-
-    private static Material EmissiveMaterial(Color color, Color emission)
-    {
-        Material material = new Material(Shader.Find("Standard"));
-        material.color = color;
-        material.EnableKeyword("_EMISSION");
-        material.SetColor("_EmissionColor", emission);
-        return material;
-    }
-
-    private static Mesh CreateFlameMesh()
-    {
-        // Seven small rings give a rounded nozzle and an irregular pointed
-        // tail. The same 56-vertex mesh is reused by every flame and spark.
-        const int sides = 8;
-        float[] depth = { 0f, -0.18f, -0.38f, -0.62f, -0.9f, -1.20f, -1.43f };
-        float[] radius = { 0.09f, 0.16f, 0.18f, 0.14f, 0.105f, 0.055f, 0.004f };
-        Vector3[] vertices = new Vector3[sides * depth.Length];
-        int[] triangles = new int[sides * (depth.Length - 1) * 6];
-        for (int ring = 0; ring < depth.Length; ring++)
-        {
-            for (int side = 0; side < sides; side++)
-            {
-                float angle = side * Mathf.PI * 2f / sides;
-                float r = radius[ring] * (side % 2 == 0 ? 1f : 0.94f);
-                vertices[ring * sides + side] = new Vector3(
-                    Mathf.Cos(angle) * r, Mathf.Sin(angle) * r, depth[ring]);
-            }
-        }
-        int triangle = 0;
-        for (int ring = 0; ring < depth.Length - 1; ring++)
-        {
-            for (int side = 0; side < sides; side++)
-            {
-                int next = (side + 1) % sides;
-                int near = ring * sides + side;
-                int nearNext = ring * sides + next;
-                int far = (ring + 1) * sides + side;
-                int farNext = (ring + 1) * sides + next;
-                triangles[triangle++] = near;
-                triangles[triangle++] = far;
-                triangles[triangle++] = nearNext;
-                triangles[triangle++] = nearNext;
-                triangles[triangle++] = far;
-                triangles[triangle++] = farNext;
-            }
-        }
-        Mesh mesh = new Mesh { name = "Turbo tapered flame" };
-        mesh.vertices = vertices;
-        mesh.triangles = triangles;
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-        return mesh;
-    }
 
     private void UpdateEffects(float boostWeight, float itemAge,
         HeldItemKind item, float clock)
     {
-        if (boostFlames == null || boostStreaks == null || itemFlash == null) return;
-        bool showBoost = boostWeight > 0.02f;
-        for (int i = 0; i < boostFlames.Length; i++)
-        {
-            boostFlames[i].gameObject.SetActive(showBoost);
-            if (showBoost)
-            {
-                bool core = (i & 1) == 1;
-                int side = i / 2;
-                float pulse = 0.84f + 0.16f * Mathf.Sin(clock * 31f + side * 2.1f);
-                float width = (core ? 0.58f : 1.15f) * boostWeight;
-                float length = (core ? 0.78f : 1.06f) *
-                    (0.85f + pulse * 0.35f) * boostWeight;
-                boostFlames[i].localScale = new Vector3(width, width, length);
-            }
-        }
-        for (int i = 0; i < boostStreaks.Length; i++)
-        {
-            boostStreaks[i].gameObject.SetActive(showBoost);
-            if (showBoost)
-            {
-                float travel = Mathf.Repeat(clock * 3.8f + i * 0.29f, 1f);
-                int side = i / 2;
-                float x = side == 0 ? -0.52f : 0.52f;
-                boostStreaks[i].localPosition = new Vector3(
-                    x + (side == 0 ? -1f : 1f) * (0.08f + travel * 0.17f),
-                    -0.03f + (i & 1) * 0.11f + travel * 0.08f,
-                    -1.48f - travel * 1.25f);
-                float fade = (1f - travel) * boostWeight;
-                boostStreaks[i].localScale = new Vector3(0.22f * fade,
-                    0.22f * fade, 0.42f + 0.47f * fade);
-            }
-        }
+        jets?.Animate(motor.IsBoosting, boostWeight, visualSteer, clock);
+        if (itemFlash == null) return;
 
         // An item is spawned at the activation frame, so the release flash
         // starts at age zero rather than peaking halfway through the pose.
@@ -877,10 +767,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (boostMaterial != null) Destroy(boostMaterial);
-        if (boostCoreMaterial != null) Destroy(boostCoreMaterial);
-        if (boostSparkMaterial != null) Destroy(boostSparkMaterial);
-        if (boostFlameMesh != null) Destroy(boostFlameMesh);
+        jets?.Dispose();
         if (flashMaterial != null) Destroy(flashMaterial);
         if (finishGoldMaterial != null) Destroy(finishGoldMaterial);
         if (sadBlueMaterial != null) Destroy(sadBlueMaterial);
@@ -890,12 +777,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
 
     private void HideEffects()
     {
-        if (boostFlames != null)
-            foreach (Transform part in boostFlames)
-                if (part != null) part.gameObject.SetActive(false);
-        if (boostStreaks != null)
-            foreach (Transform part in boostStreaks)
-                if (part != null) part.gameObject.SetActive(false);
+        jets?.Hide();
         if (itemFlash != null) itemFlash.gameObject.SetActive(false);
         if (itemRays != null)
             foreach (Transform part in itemRays)

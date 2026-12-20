@@ -1,22 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// Small pooled world effects for boost onset and landing. This never moves the
+/// Boost audio timing and pooled landing effects. This never moves the
 /// kart or its camera; the motor remains the authority for race physics.
 /// </summary>
 public sealed class KartRaceEffects : MonoBehaviour
 {
-    private const float BoostBurstSeconds = 0.34f;
     private const float DustSeconds = 0.52f;
 
     private KartMotor motor;
     private Rigidbody body;
-    private Material boostMaterial;
     private Material dustMaterial;
-    private Transform[] boostSparks;
     private Transform[] dustPuffs;
     private GameObject dustRoot;
-    private float boostAge = BoostBurstSeconds;
     private float dustAge = DustSeconds;
     private float previousJumpHeight;
     private bool wasBoosting;
@@ -28,22 +24,8 @@ public sealed class KartRaceEffects : MonoBehaviour
     {
         motor = GetComponent<KartMotor>();
         body = GetComponent<Rigidbody>();
-        boostMaterial = NewEmissive("Boost Burst Amber",
-            new Color(1f, 0.66f, 0.14f), new Color(0.70f, 0.26f, 0.01f));
         dustMaterial = NewEmissive("Landing Dust Warm",
             new Color(0.90f, 0.81f, 0.62f), new Color(0.08f, 0.05f, 0.02f));
-
-        boostSparks = new Transform[4];
-        for (int i = 0; i < boostSparks.Length; i++)
-        {
-            GameObject spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            spark.name = "Boost Ignition Spark";
-            spark.transform.SetParent(transform, false);
-            spark.GetComponent<Collider>().enabled = false;
-            spark.GetComponent<Renderer>().sharedMaterial = boostMaterial;
-            spark.transform.localScale = Vector3.zero;
-            boostSparks[i] = spark.transform;
-        }
 
         dustRoot = new GameObject("Landing Dust Pool");
         dustPuffs = new Transform[6];
@@ -74,22 +56,9 @@ public sealed class KartRaceEffects : MonoBehaviour
         bool boosting = motor.IsBoosting;
         if (boosting && !wasBoosting)
         {
-            boostAge = 0f;
             LastBoostStartTime = Time.time;
         }
         wasBoosting = boosting;
-        boostAge = Mathf.Min(BoostBurstSeconds, boostAge + Time.deltaTime);
-        float burst = 1f - boostAge / BoostBurstSeconds;
-        for (int i = 0; i < boostSparks.Length; i++)
-        {
-            float side = i % 2 == 0 ? -1f : 1f;
-            float lane = i < 2 ? 0f : 0.22f;
-            boostSparks[i].localPosition = new Vector3(side * (0.43f + lane),
-                0.22f + (i < 2 ? 0f : 0.12f),
-                -1.00f - (1f - burst) * (1.0f + lane));
-            boostSparks[i].localScale = new Vector3(0.12f, 0.12f,
-                0.75f + burst * 0.60f) * Mathf.Sin(burst * Mathf.PI);
-        }
 
         float jumpHeight = motor.JumpHeight;
         if (previousJumpHeight > 0.06f && jumpHeight <= 0.002f)
@@ -150,7 +119,6 @@ public sealed class KartRaceEffects : MonoBehaviour
     private void OnDestroy()
     {
         if (dustRoot != null) Destroy(dustRoot);
-        if (boostMaterial != null) Destroy(boostMaterial);
         if (dustMaterial != null) Destroy(dustMaterial);
     }
 }

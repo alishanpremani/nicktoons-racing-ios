@@ -20,8 +20,6 @@ public sealed class RaceHud : MonoBehaviour
     private float goNoticeUntil;
     private float hitNoticeUntil;
     private string hitNoticeText;
-    private int observedSuccessfulHits;
-    private int observedBlockedHits;
     private float observedItemResultTime = float.NegativeInfinity;
     private float observedBoostPickupTime = -100f;
     private int boostPickupAmount;
@@ -56,18 +54,6 @@ public sealed class RaceHud : MonoBehaviour
         }
         if (Item != null)
         {
-            if (Item.SuccessfulWeaponHits > observedSuccessfulHits)
-            {
-                observedSuccessfulHits = Item.SuccessfulWeaponHits;
-                hitNoticeText = "HIT!";
-                hitNoticeUntil = Time.time + 1.2f;
-            }
-            if (Item.BlockedWeaponHits > observedBlockedHits)
-            {
-                observedBlockedHits = Item.BlockedWeaponHits;
-                hitNoticeText = "BLOCKED";
-                hitNoticeUntil = Time.time + 1.2f;
-            }
             if (Item.LastItemResultTime > observedItemResultTime)
             {
                 observedItemResultTime = Item.LastItemResultTime;
@@ -276,19 +262,44 @@ public sealed class RaceHud : MonoBehaviour
             {
                 bool ranked = Director.Mode != RaceMode.TimeTrial;
                 bool podium = ranked && place <= 3;
-                string reveal = ranked
-                    ? place + (place == 1 ? "ST" : place == 2 ? "ND" :
-                        place == 3 ? "RD" : "TH") +
-                      (podium ? "  PODIUM FINISH!" : "  RACE FINISHED")
-                    : "TIME TRIAL FINISHED";
-                centerStyle.normal.textColor = podium
-                    ? new Color(1f, 0.83f, 0.22f)
-                    : new Color(0.83f, 0.93f, 1f);
-                centerStyle.fontSize = Mathf.RoundToInt(unit *
-                    (reveal.Length > 19 ? 1.05f : 1.45f));
-                GUI.Box(new Rect(safe.xMin + safe.width * 0.26f,
-                    top + safe.height * 0.27f, safe.width * 0.48f,
-                    unit * 2.3f), reveal, centerStyle);
+                float age = Time.unscaledTime - resultsEnteredAt;
+                bool win = ranked && place == 1;
+                string reveal = !ranked ? "TIME TRIAL FINISHED" : win ? "1ST   /   VICTORY!" :
+                    place == 2 ? "2ND   /   SILVER" : place == 3 ? "3RD   /   BRONZE" :
+                    place + "TH   /   NEXT TIME!";
+                Color tone = !podium ? new Color32(138,211,255,255) :
+                    win ? new Color32(255,206,58,255) : place == 2 ?
+                    new Color32(225,240,255,255) : new Color32(255,159,91,255);
+                float intro = Mathf.Clamp01(age / .36f);
+                float bounce = Mathf.Sin(intro * Mathf.PI);
+                var banner = new Rect(safe.center.x-safe.width*.24f, top+safe.height*
+                    (.19f-.12f*(1-intro)+.026f*bounce), safe.width*.48f,unit*2.45f);
+                GUI.DrawTexture(banner, Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,
+                    new Color32(8,22,50,230),0,unit*.55f);
+                GUI.DrawTexture(banner, Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,
+                    tone,unit*.075f,unit*.55f);
+                centerStyle.normal.textColor = tone;
+                centerStyle.fontSize = Mathf.RoundToInt(unit * (win ? 1.48f : 1.12f) * (1+.12f*bounce));
+                GUI.Label(banner,reveal,centerStyle);
+                if (podium)
+                {
+                    var before=GUI.color;
+                    var matrix=GUI.matrix;
+                    for(int i=0;i<(win?44:22);i++)
+                    {
+                        float t=age-i%6*.09f;
+                        if(t<0) continue;
+                        float x=safe.center.x + (i%2==0?-1:1)*safe.width*
+                            (.5f-t*(.14f+.18f*Mathf.Repeat(i*.618f,1)));
+                        float y=top+safe.height*(.55f-t*(1.1f+.48f*Mathf.Repeat(i*.37f,1))+.91f*t*t);
+                        if(y>top+safe.height || banner.Contains(new Vector2(x,y))) continue;
+                        GUI.color=i%3==0 ? Color.white : i%3==1 ? tone : new Color32(60,225,224,255);
+                        GUIUtility.RotateAroundPivot(i*23+t*260,new Vector2(x,y));
+                        GUI.DrawTexture(new Rect(x,y,unit*.23f,unit*.46f),Texture2D.whiteTexture);
+                        GUI.matrix=matrix;
+                    }
+                    GUI.color=before;
+                }
                 return;
             }
             if (Director.Mode == RaceMode.Cup)
@@ -303,7 +314,7 @@ public sealed class RaceHud : MonoBehaviour
             GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 0.18f,
                 panel.width - 30f, unit * 1.4f),
                 Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL FINISHED" :
-                place <= 3 ? "PODIUM FINISH" : "RACE FINISHED", centerStyle);
+                place == 1 ? "VICTORY!" : place <= 3 ? "PODIUM FINISH" : "RACE FINISHED", centerStyle);
 
             string result = Director.Mode == RaceMode.TimeTrial
                 ? "TIME  " + Player.FinishTime.ToString("0.0") + "s"

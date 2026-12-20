@@ -7,6 +7,8 @@ public static class CupProgression
     public const int RacerSlots = 8;
     public static readonly string[] Scenes =
         { "PlayableRace", "DamPrix", "RancidRaceway", "BikiniBottomBlowout" };
+    public static readonly string[] TrackIds =
+        { "reptar_hd_study_v3", "dam_prix_hd_study_v1", "rancid_raceway_hd_study_v1", "bikini_bottom_blowout_hd_study_v1" };
     public static readonly string[] TrackNames =
         { "REPTAR RACEWAY", "DAM PRIX", "RANCID RACEWAY", "BIKINI BOTTOM BLOWOUT" };
     // Keep the established points for the first six places; the two new slots
