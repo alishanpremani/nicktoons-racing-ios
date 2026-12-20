@@ -10,20 +10,17 @@ public static class TurboReview
     {
         PlayableRaceBootstrap.CreateDamPrix();
         TrackArtPreviewExport.ExportGarage();
-        for(int i=0;i<13;i++)
-            foreach(string suffix in new[]{"_cheer","_hurt"})
-                if (!Resources.Load<AudioClip>("Reactions/"+i+suffix)) throw new Exception("Missing audio "+i+suffix);
         foreach (string scene in CupProgression.Scenes)
         {
             EditorSceneManager.OpenScene("Assets/Scenes/"+scene+".unity");
             var pads=UnityEngine.Object.FindObjectsByType<TrackBoostPad>(FindObjectsSortMode.None);
             var pickups=UnityEngine.Object.FindObjectsByType<BoostToken>(FindObjectsSortMode.None);
-            if (pads.Length!=5 || pickups.Length==0) throw new Exception(scene);
+            if (pads.Length!=5 || pickups.Length!=30 || Array.FindAll(pickups,t=>t.Amount==5f).Length!=2) throw new Exception(scene);
             foreach(var p in pads) if(p.GetComponentInChildren<Renderer>().sharedMaterial.shader.name!="Kart/Solar Pad") throw new Exception("Pad shader");
             foreach(var p in pickups) if(!p.transform.Find("Token Art").GetComponentInChildren<MeshRenderer>()) throw new Exception("Token");
             Debug.Log("Verified "+scene+" "+pickups.Length+" tokens");
         }
-        foreach(string path in new[]{"Assets/Game/Art/SolarPad.shader","Assets/Game/Resources/TurboWake.shader"})
+        foreach(string path in new[]{"Assets/Game/Art/SolarPad.shader","Assets/Game/Resources/TurboWake.shader","Assets/Game/Resources/PrismaticShield.shader"})
             if(ShaderUtil.ShaderHasError(AssetDatabase.LoadAssetAtPath<Shader>(path))) throw new Exception(path);
         var cam=Camera.main;
         var pad=GameObject.Find("Strong Boost Arrow").transform;

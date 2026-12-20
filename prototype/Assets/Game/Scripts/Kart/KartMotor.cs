@@ -49,9 +49,9 @@ public sealed class KartMotor : MonoBehaviour
         Vector3.Dot(body.linearVelocity, transform.forward);
     public bool OffTrack { get; set; }
     private const float OffTrackPenalty = 10f * .44704f;
-    public const float FlipDuration = 2f;
-    public const float FlipLanding = 1f;
-    public const float FirstReboundLanding = 1.6f;
+    public const float FlipDuration = 1.22f;
+    public const float FlipLanding = .60f;
+    public const float FirstReboundLanding = .96f;
     private double flipStart = double.NegativeInfinity;
     private Quaternion flipHeading;
     private bool releaseHeading;
@@ -83,7 +83,7 @@ public sealed class KartMotor : MonoBehaviour
         float t = Mathf.Clamp(age, 0f, FlipDuration);
         float start = t < FlipLanding ? 0f : t < FirstReboundLanding ? FlipLanding : FirstReboundLanding;
         float end = t < FlipLanding ? FlipLanding : t < FirstReboundLanding ? FirstReboundLanding : FlipDuration;
-        height = 8.4f * (t - start) * (end - t);
+        height = 20f * (t - start) * (end - t);
         float phase = (t - start) / (end - start);
         pitch = start == 0f ? -360f * phase :
             (start == FlipLanding ? 14f : -7f) * Mathf.Sin(phase * Mathf.PI);

@@ -102,8 +102,11 @@ public sealed class RaceAudio : MonoBehaviour
         RacerVisualIdentity racer = Player ? Player.GetComponent<RacerVisualIdentity>() : null;
         if (!racer || voiceId == racer.RacerId) return;
         voiceId = racer.RacerId;
-        cheer = Resources.Load<AudioClip>("Reactions/" + voiceId + "_cheer");
-        hurt = Resources.Load<AudioClip>("Reactions/" + voiceId + "_hurt");
+        // Optional original performances. Missing takes stay silent, including
+        // when only one reaction has been recorded for a racer.
+        string prefix = "RecordedVoices/" + voiceId + "_";
+        cheer = Resources.Load<AudioClip>(prefix + "cheer");
+        hurt = Resources.Load<AudioClip>(prefix + "hurt");
     }
 
     private void Update()

@@ -427,15 +427,15 @@ public static partial class PlayableRaceBootstrap
         selection.Karts = selectableVisuals;
 
         GameObject pickups = new GameObject("Pickups");
-        // Frequent, tightly spaced diamonds form single and double trails
+        // Six short trails, with one paired line and two solo orange pickups,
         // across different driving lines. Keep the groups between gift rows;
         // full-charge orange diamonds remain isolated from each trail.
-        int[] trailStarts = { 120, 195, 320, 390, 470, 630, 815, 970 };
-        float[] trailLanes = { -6f, 4f, -3f, 6f, -5f, 3f, 6f, -4f };
+        int[] trailStarts = { 120, 320, 470, 630, 815, 970 };
+        float[] trailLanes = { -6f, -3f, -5f, 3f, 6f, -4f };
         for (int trail = 0; trail < trailStarts.Length; trail++)
         {
-            bool doubleLine = trail % 3 == 2;
-            for (int step = 0; step < 5; step++)
+            bool doubleLine = trail == 3;
+            for (int step = 0; step < 4; step++)
             {
                 float angle = Angle(trailStarts[trail] + step * 8, 1000);
                 if (doubleLine)
@@ -449,8 +449,8 @@ public static partial class PlayableRaceBootstrap
                     trailLanes[trail], false);
             }
         }
-        int[] fullPositions = { 285, 720, 900 };
-        float[] fullLanes = { -7f, 7f, -2f };
+        int[] fullPositions = { 285, 720 };
+        float[] fullLanes = { -7f, 7f };
         for (int i = 0; i < fullPositions.Length; i++)
             BuildBoostPickup(pickups.transform, Angle(fullPositions[i], 1000),
                 fullLanes[i], true);

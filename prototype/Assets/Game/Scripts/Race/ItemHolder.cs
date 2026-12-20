@@ -113,11 +113,12 @@ public sealed class ItemHolder : MonoBehaviour
         float open = Mathf.SmoothStep(0f, 1f, age / .22f);
         float fade = Mathf.SmoothStep(0f, 1f, ShieldRemaining / .28f);
         float impact = Mathf.Clamp01((Time.time - shieldImpactAt) / .46f);
-        float scale = 1f + .016f * Mathf.Sin(age * 6f) + .08f * Mathf.Sin(impact * Mathf.PI);
-        shieldRoot.localScale = new Vector3(3.52f, 3.05f, 3.96f) *
-            (scale * Mathf.Lerp(.55f, 1f, open) * Mathf.Lerp(.84f, 1f, fade));
-        shieldMaterial.SetVector("_State",new Vector4(age,open * fade,impact,
-            Mathf.Clamp01(1f - ShieldRemaining)));
+        float strike = Mathf.Sin(impact * Mathf.PI);
+        float radius = Mathf.Lerp(.54f,1f,open) + .085f*strike;
+        shieldRoot.localScale = new Vector3(radius, 1f, radius) * Mathf.Max(.001f,fade);
+        shieldRoot.localPosition = Vector3.up * (.30f + .065f*Mathf.Sin(age*5f) + .12f*strike);
+        shieldRoot.localRotation = Quaternion.Euler(0f,age*82f + 56f*(open-1f),0f);
+        shieldMaterial.SetVector("_State",new Vector4(age,open,impact,Mathf.Clamp01(1f-ShieldRemaining)));
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -126,7 +127,7 @@ public sealed class ItemHolder : MonoBehaviour
         if (!collision.rigidbody.TryGetComponent<ItemHolder>(out var victim) || victim == this) return;
         if (!victim.TryApplyFlip()) return;
         shieldImpactAt = Time.time;
-        Vector3 direction = transform.InverseTransformDirection(victim.transform.position - transform.position);
+        Vector3 direction = victim.transform.position - transform.position;
         shieldMaterial.SetVector("_Impact", direction.normalized);
         RecordWeaponImpact(true);
     }
@@ -598,16 +599,11 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (shieldRoot == null)
         {
-            var shell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            shell.name = "Prismatic shield";
-            var collider = shell.GetComponent<Collider>();
-            collider.enabled = false;
-            Destroy(collider);
-            shieldRoot = shell.transform;
+            shieldRoot = new GameObject("Orbiting shield plates").transform;
             shieldRoot.SetParent(transform, false);
-            shieldRoot.localPosition = Vector3.up * .41f;
+            var guard = Instantiate(Resources.Load<GameObject>("ShieldGuard"),shieldRoot,false);
             shieldMaterial = new Material(Resources.Load<Shader>("PrismaticShield"));
-            var surface = shell.GetComponent<MeshRenderer>();
+            var surface = guard.GetComponentInChildren<MeshRenderer>();
             surface.sharedMaterial = shieldMaterial;
             surface.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             surface.receiveShadows = false;

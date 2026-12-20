@@ -35,7 +35,7 @@ public static class FlipCheck
     {
         int arcs = 0;
         float lastHeight = 0f;
-        for (int i=0; i<=200; i++)
+        for (int i=0; i<=Mathf.RoundToInt(KartMotor.FlipDuration*100f); i++)
         {
             KartMotor.FlipPose(i/100f, out float height, out float pitch);
             if (height > 0f && lastHeight == 0f) arcs++;
@@ -103,7 +103,7 @@ public static class FlipCheck
             if (frames == 20) { Begin(); return; }
             if (frames%40==0) Debug.Log("Flip time "+frames+" "+Time.time+" scale "+Time.timeScale);
             if (frames > 400) throw new System.TimeoutException("Flip recovery");
-            if (frames==60) Snapshot();
+            if (frames==52) Snapshot();
             if (frames == 35)
             {
                 Require(contact.GetComponent<KartMotor>().IsFlipping && !shield.GetComponent<KartMotor>().IsFlipping,
@@ -122,9 +122,9 @@ public static class FlipCheck
                 pause.Resume();
             }
             float age = Time.time - start;
-            if (age < 1.95f && !motor.IsFlipping) throw new System.Exception("Flip ended early at " + age);
-            if (age < 2.06f) return;
-            Require(!motor.IsFlipping && !motor.IsStunned, "control restored at two seconds");
+            if (age < KartMotor.FlipDuration - .03f && !motor.IsFlipping) throw new System.Exception("Flip ended early at " + age);
+            if (age < KartMotor.FlipDuration + .04f) return;
+            Require(!motor.IsFlipping && !motor.IsStunned, "control restored after " + KartMotor.FlipDuration + "s");
             Require(Quaternion.Angle(heading, motor.GetComponent<Rigidbody>().rotation) < 1f, "heading preserved");
             Finish(0);
         }
