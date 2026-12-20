@@ -240,6 +240,16 @@ public sealed class KartVisualAnimator : MonoBehaviour
             vibrationLateral * vibrationStrength * 0.65f + hazardRoll +
             (motor.IsSliding ? -visualSteer * 3.5f : 0f));
 
+        if (motor.IsFlipping)
+        {
+            KartMotor.FlipPose(motor.FlipAge, out float rise, out float pitch);
+            Quaternion tumble = Quaternion.AngleAxis(pitch, Vector3.right);
+            // Rotate around the combined driver and chassis, not the wheels.
+            Vector3 pivot = Vector3.up * .35f;
+            visual.localPosition = visualRestPosition + Vector3.up * rise + pivot - tumble * pivot;
+            visual.localRotation = tumble * visualRestRotation;
+        }
+
         if (driver == null) return;
         bool firedBackward = itemHolder != null && itemHolder.LastUsedItemBackward;
         // Each item gets a different whole-driver gesture. These blockout

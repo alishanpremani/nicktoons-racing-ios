@@ -55,11 +55,9 @@ public sealed class ItemHolder : MonoBehaviour
     private float flashUntil;
     private float statusUntil;
     private float slowMultiplier = 1f;
-    private Renderer[] shieldRings;
-    private Transform[] shieldBands;
+    private float shieldImpactAt = float.NegativeInfinity;
     private Transform shieldRoot;
     private Material shieldMaterial;
-    private Mesh shieldBandMesh;
     private float shieldActivatedAt;
     private GameObject statusVisual;
     private HeldItemKind pendingItem;
@@ -103,39 +101,43 @@ public sealed class ItemHolder : MonoBehaviour
         if (statusVisual != null && ActiveStatus == HeldItemKind.Goooze)
             statusVisual.transform.localPosition = new Vector3(0f,
                 0.55f + 0.1f * Mathf.Sin(Time.time * 9f), 0f);
-        if (shieldRings != null)
-        {
-            bool visible = ShieldRemaining > 0f;
-            if (shieldRoot.gameObject.activeSelf != visible)
-                shieldRoot.gameObject.SetActive(visible);
-            if (visible)
-            {
-                float age = Time.time - shieldActivatedAt;
-                float appear = Mathf.Clamp01(age / 0.24f);
-                appear = 1f - (1f - appear) * (1f - appear);
-                float disappear = Mathf.Clamp01(ShieldRemaining / 0.30f);
-                float pulse = 1f + 0.045f * Mathf.Sin(Time.time * 9f);
-                shieldRoot.localScale = Vector3.one *
-                    Mathf.Max(0.001f, appear * disappear * pulse);
-                shieldRoot.localRotation = Quaternion.Euler(0f, age * 58f, 0f);
-                for (int i = 0; i < shieldBands.Length; i++)
-                {
-                    Transform band = shieldBands[i];
-                    band.localRotation = i == 3
-                        ? Quaternion.Euler(78f + Mathf.Sin(age * 2.8f) * 12f,
-                            age * 84f, 0f)
-                        : Quaternion.Euler(Mathf.Sin(age * 2.4f + i) * 7f,
-                            age * (i % 2 == 0 ? 18f : -22f),
-                            Mathf.Cos(age * 2.1f + i) * 7f);
-                    band.localPosition = new Vector3(0f,
-                        (i == 3 ? 0.64f : 0.18f + i * 0.44f) +
-                        Mathf.Sin(age * 5f + i * 1.7f) * 0.055f, 0f);
-                }
-                float glow = 0.68f + 0.32f * Mathf.Sin(Time.time * 9f);
-                shieldMaterial.SetColor("_EmissionColor",
-                    new Color(0.05f, 0.56f, 0.78f) * glow * disappear);
-            }
-        }
+        if (shieldRoot != null) AnimateShield();
+    }
+
+    private void AnimateShield()
+    {
+        bool visible = ShieldRemaining > 0f;
+        if (shieldRoot.gameObject.activeSelf != visible) shieldRoot.gameObject.SetActive(visible);
+        if (!visible) return;
+        float age = Time.time - shieldActivatedAt;
+        float open = Mathf.SmoothStep(0f, 1f, age / .22f);
+        float fade = Mathf.SmoothStep(0f, 1f, ShieldRemaining / .28f);
+        float impact = Mathf.Clamp01((Time.time - shieldImpactAt) / .46f);
+        float scale = 1f + .016f * Mathf.Sin(age * 6f) + .08f * Mathf.Sin(impact * Mathf.PI);
+        shieldRoot.localScale = new Vector3(3.52f, 3.05f, 3.96f) *
+            (scale * Mathf.Lerp(.55f, 1f, open) * Mathf.Lerp(.84f, 1f, fade));
+        shieldMaterial.SetVector("_State",new Vector4(age,open * fade,impact,
+            Mathf.Clamp01(1f - ShieldRemaining)));
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (ShieldRemaining <= 0f || !collision.rigidbody) return;
+        if (!collision.rigidbody.TryGetComponent<ItemHolder>(out var victim) || victim == this) return;
+        if (!victim.TryApplyFlip()) return;
+        shieldImpactAt = Time.time;
+        Vector3 direction = transform.InverseTransformDirection(victim.transform.position - transform.position);
+        shieldMaterial.SetVector("_Impact", direction.normalized);
+        RecordWeaponImpact(true);
+    }
+
+    public bool TryApplyFlip()
+    {
+        if (Motor == null || Motor.IsFlipping || ShieldRemaining > 0f || Time.time < nextHitAllowed)
+            return false;
+        Motor.BeginFlip();
+        nextHitAllowed = Time.time + Mathf.Max(KartMotor.FlipDuration, HitImmunitySeconds);
+        return true;
     }
 
     public bool TryCollect(HeldItemKind item = HeldItemKind.Coconut)
@@ -594,36 +596,24 @@ public sealed class ItemHolder : MonoBehaviour
 
     private void EnsureShieldVisual()
     {
-        if (shieldRings != null) return;
-        shieldMaterial = new Material(Shader.Find("Standard"));
-        shieldMaterial.color = new Color(0.20f, 0.92f, 1f);
-        shieldMaterial.EnableKeyword("_EMISSION");
-        shieldMaterial.SetColor("_EmissionColor", new Color(0.05f, 0.56f, 0.78f));
-        shieldBandMesh = CreateShieldBandMesh();
-        shieldRoot = new GameObject("Animated Shield").transform;
-        shieldRoot.SetParent(transform, false);
-        for (int i = 0; i < 3; i++)
+        if (shieldRoot == null)
         {
-            Transform emblem = WeaponVisual.Mount(shieldRoot, HeldItemKind.Shield, 0.48f);
-            if (emblem == null) break;
-            emblem.localRotation = Quaternion.Euler(0f, 120f * i, 0f);
-            emblem.localPosition = emblem.localRotation * new Vector3(0f, 0.64f, -1.34f);
+            var shell = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            shell.name = "Prismatic shield";
+            var collider = shell.GetComponent<Collider>();
+            collider.enabled = false;
+            Destroy(collider);
+            shieldRoot = shell.transform;
+            shieldRoot.SetParent(transform, false);
+            shieldRoot.localPosition = Vector3.up * .41f;
+            shieldMaterial = new Material(Resources.Load<Shader>("PrismaticShield"));
+            var surface = shell.GetComponent<MeshRenderer>();
+            surface.sharedMaterial = shieldMaterial;
+            surface.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            surface.receiveShadows = false;
         }
-        shieldRings = new Renderer[4];
-        shieldBands = new Transform[4];
-        for (int ring = 0; ring < shieldBands.Length; ring++)
-        {
-            GameObject band = new GameObject("Shield Energy Band " + ring);
-            band.transform.SetParent(shieldRoot, false);
-            band.transform.localPosition = new Vector3(0f,
-                ring == 3 ? 0.64f : 0.18f + ring * 0.44f, 0f);
-            float radius = ring == 1 ? 1.34f : ring == 3 ? 1.26f : 1.14f;
-            band.transform.localScale = new Vector3(radius, 1f, radius);
-            band.AddComponent<MeshFilter>().sharedMesh = shieldBandMesh;
-            shieldRings[ring] = band.AddComponent<MeshRenderer>();
-            shieldRings[ring].sharedMaterial = shieldMaterial;
-            shieldBands[ring] = band.transform;
-        }
+        shieldImpactAt = float.NegativeInfinity;
+        AnimateShield();
     }
 
     internal static Mesh CreateShieldBandMesh()
@@ -668,6 +658,5 @@ public sealed class ItemHolder : MonoBehaviour
         if (Motor != null) Motor.ItemSteeringMultiplier = 1f;
         if (Motor != null) Motor.ItemSpinDegreesPerSecond = 0f;
         if (shieldMaterial != null) Destroy(shieldMaterial);
-        if (shieldBandMesh != null) Destroy(shieldBandMesh);
     }
 }

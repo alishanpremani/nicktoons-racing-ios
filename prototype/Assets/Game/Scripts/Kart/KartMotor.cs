@@ -49,7 +49,45 @@ public sealed class KartMotor : MonoBehaviour
         Vector3.Dot(body.linearVelocity, transform.forward);
     public bool OffTrack { get; set; }
     private const float OffTrackPenalty = 10f * .44704f;
-    public bool IsStunned => stunRemaining > 0f;
+    public const float FlipDuration = 2f;
+    public const float FlipLanding = 1f;
+    public const float FirstReboundLanding = 1.6f;
+    private double flipStart = double.NegativeInfinity;
+    private Quaternion flipHeading;
+    private bool releaseHeading;
+    private bool yawWasFrozen;
+    public float FlipAge => (float)(Time.timeAsDouble - flipStart);
+    public bool IsFlipping => FlipAge < FlipDuration;
+    public bool IsStunned => IsFlipping || stunRemaining > 0f;
+
+    public void BeginFlip()
+    {
+        if (IsFlipping) return;
+        flipStart = Time.timeAsDouble;
+        LastHitTime = Time.time;
+        flipHeading = body.rotation;
+        yawWasFrozen = (body.constraints & RigidbodyConstraints.FreezeRotationY) != 0;
+        body.constraints |= RigidbodyConstraints.FreezeRotationY;
+        body.angularVelocity = Vector3.zero;
+        releaseHeading = true;
+        jumpElapsed = -1f;
+        jumpHeld = wasSliding = false;
+        Vector3 velocity = body.linearVelocity;
+        body.linearVelocity = new Vector3(velocity.x * .22f, velocity.y, velocity.z * .22f);
+    }
+
+    // Three ballistic arcs with the same gravity and progressively less energy.
+    // The model tumbles independently of the road-contact body and camera.
+    public static void FlipPose(float age, out float height, out float pitch)
+    {
+        float t = Mathf.Clamp(age, 0f, FlipDuration);
+        float start = t < FlipLanding ? 0f : t < FirstReboundLanding ? FlipLanding : FirstReboundLanding;
+        float end = t < FlipLanding ? FlipLanding : t < FirstReboundLanding ? FirstReboundLanding : FlipDuration;
+        height = 8.4f * (t - start) * (end - t);
+        float phase = (t - start) / (end - start);
+        pitch = start == 0f ? -360f * phase :
+            (start == FlipLanding ? 14f : -7f) * Mathf.Sin(phase * Mathf.PI);
+    }
     // Read-only signals for the visual animator. Driving remains controlled by
     // the physics commands below; model movement must never write to the body.
     public float SteerInput => steerCommand;
@@ -151,6 +189,21 @@ public sealed class KartMotor : MonoBehaviour
             }
         }
         Vector3 velocity = body.linearVelocity;
+        if (releaseHeading)
+        {
+            body.rotation = flipHeading;
+            body.angularVelocity = Vector3.zero;
+            if (IsFlipping)
+            {
+                Vector3 drift = Vector3.MoveTowards(new Vector3(velocity.x, 0f, velocity.z),
+                    Vector3.zero, BrakeDeceleration * dt);
+                body.linearVelocity = drift + Vector3.up * velocity.y;
+                body.AddForce(Vector3.down * AdditionalGravity, ForceMode.Acceleration);
+                return;
+            }
+            if (!yawWasFrozen) body.constraints &= ~RigidbodyConstraints.FreezeRotationY;
+            releaseHeading = false;
+        }
         float horizontalSpeed = new Vector2(velocity.x, velocity.z).magnitude;
         float forwardSpeed = Vector3.Dot(velocity, transform.forward);
         float speedFraction = Mathf.Clamp01(Mathf.Abs(forwardSpeed) / Mathf.Max(TopSpeed, 0.01f));

@@ -16,6 +16,7 @@ public sealed class KartRaceEffects : MonoBehaviour
     private float dustAge = DustSeconds;
     private float previousJumpHeight;
     private bool wasBoosting;
+    private float previousFlipAge = float.PositiveInfinity;
 
     public float LastLandingTime { get; private set; } = -100f;
     public float LastBoostStartTime { get; private set; } = -100f;
@@ -60,6 +61,11 @@ public sealed class KartRaceEffects : MonoBehaviour
         }
         wasBoosting = boosting;
 
+        float flip = motor.FlipAge;
+        if (previousFlipAge < KartMotor.FlipLanding && flip >= KartMotor.FlipLanding) Land(1f);
+        else if (previousFlipAge < KartMotor.FirstReboundLanding && flip >= KartMotor.FirstReboundLanding) Land(.6f);
+        else if (previousFlipAge < KartMotor.FlipDuration && flip >= KartMotor.FlipDuration) Land(.3f);
+        previousFlipAge = flip;
         float jumpHeight = motor.JumpHeight;
         if (previousJumpHeight > 0.06f && jumpHeight <= 0.002f)
             Land(0.7f);

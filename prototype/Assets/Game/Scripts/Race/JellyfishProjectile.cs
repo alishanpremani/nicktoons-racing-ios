@@ -7,7 +7,6 @@ public sealed class JellyfishProjectile : MonoBehaviour
     public ItemHolder Owner;
     public float Speed;
     public float UntargetedLifetime = 4f;
-    public float ShockSeconds = 1f;
     public float TurnDegreesPerSecond = 240f;
     public float DirectHomingDistance = 18f;
     public float WaypointReachDistance = 8f;
@@ -161,7 +160,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
         if (victim == Owner) return;
         if (victim != null)
         {
-            bool hit = victim.TryApplyHit(ShockSeconds);
+            bool hit = victim.TryApplyFlip();
             if (Owner != null) Owner.RecordWeaponImpact(hit);
             CoconutHitEffect.Spawn(victim.transform, hit, HeldItemKind.Jellyfish);
         }

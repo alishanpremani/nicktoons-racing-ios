@@ -38,6 +38,13 @@ public sealed class AIDriver : MonoBehaviour
             return;
         }
 
+        // A forced landing is not a traffic jam. Restart forward after recovery.
+        if (Motor.IsFlipping)
+        {
+            stuckTime = reverseTime = 0f;
+            Motor.SetCommand(0f, 0f, 0f, false);
+            return;
+        }
         if (Director == null || Director.RaceActive) HandleItems();
 
         int nearest = FindNearestWaypoint();

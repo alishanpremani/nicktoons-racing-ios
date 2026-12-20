@@ -3,7 +3,6 @@ using UnityEngine;
 public sealed class CoconutProjectile : MonoBehaviour
 {
     public ItemHolder Owner;
-    public float HitDuration = 1.2f;
     public float Lifetime = 5f;
     public float Speed;
 
@@ -53,7 +52,7 @@ public sealed class CoconutProjectile : MonoBehaviour
         {
             if (target == Owner && !ricocheted) return;
             spent = true;
-            bool hit = target.TryApplyHit(HitDuration);
+            bool hit = target.TryApplyFlip();
             // A returning shot can stun its shooter but earns no attack credit.
             if (Owner != null && target != Owner) Owner.RecordCoconutImpact(hit);
             CoconutHitEffect.Spawn(target.transform, hit);
