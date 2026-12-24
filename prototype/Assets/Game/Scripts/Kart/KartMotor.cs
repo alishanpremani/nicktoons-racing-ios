@@ -8,7 +8,7 @@ public sealed class KartMotor : MonoBehaviour
     [Min(1f)] public float TopSpeed = 22.47f;
     [Min(1f)] public float MaximumHorizontalSpeed = 33.528f; // 75 mph
     [Min(0.1f)] public float Acceleration = 26f;
-    [Min(0f)] public float AdditionalGravity = 7.2f; // 17.01 m/s² total kart gravity
+    [Min(0f)] public float AdditionalGravity = 7.2f; // 17.01 m/s² at rest
     [Min(0.1f)] public float BrakeDeceleration = 14f;
     [Min(0f)] public float ReverseSpeed = 6f;
     [Min(0f)] public float CoastDeceleration = 4f;
@@ -278,8 +278,12 @@ public sealed class KartMotor : MonoBehaviour
         Vector3 horizontalVelocity = Vector3.ClampMagnitude(
             nextForward * nextSpeed + lateralVelocity, horizontalLimit);
         body.linearVelocity = horizontalVelocity + Vector3.up * velocity.y;
-        // Add downforce without changing projectile gravity or other scene physics.
-        body.AddForce(Vector3.down * AdditionalGravity, ForceMode.Acceleration);
+        // Shorten physical ramp arcs, with a stronger pull through the descent.
+        // Fade near zero vertical speed to leave flat-road contact unchanged.
+        // The visual jump and weapon flips retain their own timings.
+        float pull = velocity.y > 0f ? 7f : 18f;
+        float rampGravity = pull * Mathf.Clamp01(Mathf.Abs(velocity.y) / 0.5f);
+        body.AddForce(Vector3.down * (AdditionalGravity + rampGravity), ForceMode.Acceleration);
     }
 
     private void OnDestroy()

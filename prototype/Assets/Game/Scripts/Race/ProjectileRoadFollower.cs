@@ -22,6 +22,34 @@ public sealed class ProjectileRoadFollower
 
     public bool IsSurface(Collider other) => other == road || other == ground;
 
+    public bool HasRicocheted { get; private set; }
+
+    // Only reflect the planar heading. Ramp tracking owns vertical motion.
+    public bool TryRicochet(Collision collision, Rigidbody body, ItemHolder owner,
+        float speed, ref Vector3 direction)
+    {
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            Vector3 normal = collision.GetContact(i).normal;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 0.001f) continue;
+            normal.Normalize();
+            // Adjacent wall segments can both report the same impact.
+            if (Vector3.Dot(direction, normal) >= 0f) continue;
+            direction = Vector3.Reflect(direction, normal).normalized;
+            body.linearVelocity = direction * speed + Vector3.up * body.linearVelocity.y;
+            if (!HasRicocheted && owner != null)
+            {
+                Collider projectile = body.GetComponent<Collider>();
+                foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())
+                    Physics.IgnoreCollision(projectile, ownCollider, false);
+            }
+            HasRicocheted = true;
+            return true;
+        }
+        return false;
+    }
+
     public bool TrySurfaceY(Vector3 position, out float y)
     {
         Ray ray = new Ray(position + Vector3.up * 8f, Vector3.down);

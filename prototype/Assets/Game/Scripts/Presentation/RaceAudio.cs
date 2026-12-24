@@ -14,6 +14,7 @@ public sealed class RaceAudio : MonoBehaviour
     private const int SampleRate = 22050;
     private AudioSource music;
     private AudioSource effects;
+    private AudioSource reaction;
     private AudioSource drift;
     private AudioClip musicClip;
     private bool ownsMusicClip;
@@ -61,6 +62,10 @@ public sealed class RaceAudio : MonoBehaviour
         effects.playOnAwake = false;
         effects.spatialBlend = 0f;
         effects.volume = 0.42f;
+        reaction = gameObject.AddComponent<AudioSource>();
+        reaction.playOnAwake = false;
+        reaction.volume = .43f;
+        reaction.spatialBlend = 0f;
         drift = gameObject.AddComponent<AudioSource>();
         drift.playOnAwake = false;
         drift.loop = true;
@@ -127,8 +132,8 @@ public sealed class RaceAudio : MonoBehaviour
         bool paused = Time.timeScale < 0.01f;
         if (paused != wasPaused)
         {
-            if (paused) { music.Pause(); effects.Pause(); drift.Pause(); }
-            else { music.UnPause(); effects.UnPause(); drift.UnPause(); }
+            if (paused) { music.Pause(); effects.Pause(); drift.Pause(); reaction.Pause(); }
+            else { music.UnPause(); effects.UnPause(); drift.UnPause(); reaction.UnPause(); }
             wasPaused = paused;
         }
         if (paused) return;
@@ -183,7 +188,11 @@ public sealed class RaceAudio : MonoBehaviour
         if (receivedHit || newStatus)
         {
             effects.PlayOneShot(hitClip,.38f);
-            if (hurt) effects.PlayOneShot(hurt,.7f);
+            if (hurt && Director.RaceActive && (!reaction.isPlaying || reaction.clip != hurt))
+            {
+                reaction.clip = hurt;
+                reaction.Play();
+            }
         }
         if (Motor != null) previousReceivedHitTime = Motor.LastHitTime;
         if (Boost != null && Boost.LastPickupTime > previousPickup)
@@ -214,8 +223,11 @@ public sealed class RaceAudio : MonoBehaviour
             if (Item.LastDirectSuccess > previousDirect)
             {
                 previousDirect = Item.LastDirectSuccess;
-                if (cheer && !receivedHit && !newStatus && Director.RaceActive)
-                    effects.PlayOneShot(cheer,.7f);
+                if (cheer && !receivedHit && !newStatus && Director.RaceActive && !reaction.isPlaying)
+                {
+                    reaction.clip = cheer;
+                    reaction.Play();
+                }
             }
             previousStatusRemaining = Item.StatusRemaining;
         }

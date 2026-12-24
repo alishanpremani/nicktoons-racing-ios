@@ -93,7 +93,7 @@ public sealed class RaceHud : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Director == null || Player == null || Director.State == RaceState.Menu) return;
+        if (Director == null || Player == null || Director.State == RaceState.Menu || Time.timeScale == 0f) return;
         InitializeStyles();
         Rect safe = Screen.safeArea;
         float top = Screen.height - safe.yMax;
@@ -125,7 +125,8 @@ public sealed class RaceHud : MonoBehaviour
                 hudUnit * 1.55f, TextAnchor.MiddleCenter, true);
             float reserve = Boost == null ? 0f : Boost.Current;
             float capacity = Boost == null ? 10f : Mathf.Max(1f, Boost.Capacity);
-            Rect boostPanel = new Rect(safe.xMin + safe.width * 0.70f,
+            // Reserve the far right of the top row for the pause control.
+            Rect boostPanel = new Rect(safe.xMin + safe.width * 0.61f,
                 top + hudUnit * 1.65f, safe.width * 0.27f, hudUnit * 2.40f);
             string boostText = "BOOST " + reserve.ToString("0.0") + "/" + capacity.ToString("0");
             if (Time.time < boostPickupNoticeUntil)
@@ -258,28 +259,30 @@ public sealed class RaceHud : MonoBehaviour
         }
         else if (Director.State == RaceState.Results)
         {
-            if (Time.unscaledTime - resultsEnteredAt < 2.4f)
+            bool ranked = Director.Mode != RaceMode.TimeTrial;
+            bool win = ranked && place == 1;
+            bool podium = ranked && place <= 3;
+            Color tone = !podium ? new Color32(138,211,255,255) :
+                win ? new Color32(255,206,58,255) : place == 2 ?
+                new Color32(225,240,255,255) : new Color32(255,159,91,255);
+            float age = Time.unscaledTime - resultsEnteredAt;
+            if (age < FollowKartCamera.FinishRevealSeconds)
             {
-                bool ranked = Director.Mode != RaceMode.TimeTrial;
-                bool podium = ranked && place <= 3;
-                float age = Time.unscaledTime - resultsEnteredAt;
-                bool win = ranked && place == 1;
                 string reveal = !ranked ? "TIME TRIAL FINISHED" : win ? "1ST   /   VICTORY!" :
                     place == 2 ? "2ND   /   SILVER" : place == 3 ? "3RD   /   BRONZE" :
                     place + "TH   /   NEXT TIME!";
-                Color tone = !podium ? new Color32(138,211,255,255) :
-                    win ? new Color32(255,206,58,255) : place == 2 ?
-                    new Color32(225,240,255,255) : new Color32(255,159,91,255);
                 float intro = Mathf.Clamp01(age / .36f);
                 float bounce = Mathf.Sin(intro * Mathf.PI);
                 var banner = new Rect(safe.center.x-safe.width*.24f, top+safe.height*
-                    (.19f-.12f*(1-intro)+.026f*bounce), safe.width*.48f,unit*2.45f);
+                    (.065f-.19f*(1-intro)+.026f*bounce), safe.width*.48f,unit*2.45f);
                 GUI.DrawTexture(banner, Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,
                     new Color32(8,22,50,230),0,unit*.55f);
                 GUI.DrawTexture(banner, Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,
                     tone,unit*.075f,unit*.55f);
+                DrawFinishChecks(banner, tone);
                 centerStyle.normal.textColor = tone;
                 centerStyle.fontSize = Mathf.RoundToInt(unit * (win ? 1.48f : 1.12f) * (1+.12f*bounce));
+                FitFinishText(reveal, centerStyle, banner.width - banner.height * 2.4f);
                 GUI.Label(banner,reveal,centerStyle);
                 if (podium)
                 {
@@ -287,7 +290,7 @@ public sealed class RaceHud : MonoBehaviour
                     var matrix=GUI.matrix;
                     for(int i=0;i<(win?44:22);i++)
                     {
-                        float t=age-i%6*.09f;
+                        float t=age-i%6*.09f-(i%4<2 ? 0f : 1.14f);
                         if(t<0) continue;
                         float x=safe.center.x + (i%2==0?-1:1)*safe.width*
                             (.5f-t*(.14f+.18f*Mathf.Repeat(i*.618f,1)));
@@ -302,19 +305,24 @@ public sealed class RaceHud : MonoBehaviour
                 }
                 return;
             }
+            // The pan ends with the driver in the left quarter of the screen.
+            // Keep the complete results and both actions on the right.
+            Rect card = new Rect(safe.x + safe.width * .515f, top, safe.width * .47f, safe.height);
+            unit = Mathf.Min(unit, Mathf.Min(card.width / 16f, card.height / 21f));
             if (Director.Mode == RaceMode.Cup)
             {
-                DrawCupResults(safe, top, unit);
+                DrawCupResults(card, unit, tone);
                 return;
             }
-            Rect panel = new Rect(safe.xMin + safe.width * 0.16f, top + safe.height * 0.19f,
-                safe.width * 0.68f, unit * (6f + Mathf.Max(0, Director.TotalLaps - 3) * .65f));
-            GUI.Box(panel, "", labelStyle);
+            float h = unit * (7f + Mathf.Max(0, Director.TotalLaps - 3) * .80f);
+            Rect panel = new Rect(card.x, card.center.y - h * .5f - unit, card.width, h);
+            FinishCard(panel, unit, tone);
+            centerStyle.normal.textColor = tone;
             centerStyle.fontSize = Mathf.RoundToInt(unit * 1.35f);
-            GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 0.18f,
-                panel.width - 30f, unit * 1.4f),
-                Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL FINISHED" :
-                place == 1 ? "VICTORY!" : place <= 3 ? "PODIUM FINISH" : "RACE FINISHED", centerStyle);
+            string title = Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL FINISHED" :
+                place == 1 ? "VICTORY!" : place <= 3 ? "PODIUM FINISH" : "RACE FINISHED";
+            FitFinishText(title, centerStyle, panel.width - unit * 4f);
+            GUI.Label(new Rect(panel.x, panel.y, panel.width, unit * 1.64f), title, centerStyle);
 
             string result = Director.Mode == RaceMode.TimeTrial
                 ? "TIME  " + Player.FinishTime.ToString("0.0") + "s"
@@ -330,6 +338,7 @@ public sealed class RaceHud : MonoBehaviour
             if (Director.Mode == RaceMode.TimeTrial && Director.BestLapSeconds > 0f)
                 record += "       BEST LAP  " + Director.BestLapSeconds.ToString("0.0") + "s";
             labelStyle.fontSize = Mathf.RoundToInt(unit * 0.65f);
+            FitFinishText(record, labelStyle, panel.width - 30f);
             GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 2.70f,
                 panel.width - 30f, unit * 0.8f), record, labelStyle);
 
@@ -338,31 +347,60 @@ public sealed class RaceHud : MonoBehaviour
                 labelStyle.fontSize = Mathf.RoundToInt(unit * 0.65f);
                 for (int i = 0; i < Player.LapsCompleted && i < Player.LapTimes.Length; i++)
                 {
-                    GUI.Label(new Rect(panel.x + 15f, panel.y + unit * (3.55f + i * 0.62f),
-                        panel.width - 30f, unit * 0.72f),
+                    GUI.Label(new Rect(panel.x + 15f, panel.y + unit * (3.80f + i * 0.80f),
+                        panel.width - 30f, unit * 0.79f),
                         "LAP " + (i + 1) + "    " + Player.LapTimes[i].ToString("0.0") + "s", labelStyle);
                 }
             }
 
-            Rect retry = new Rect(safe.xMin + safe.width * 0.2f,
-                panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
+            Rect retry = new Rect(panel.x,
+                panel.yMax + unit * 0.32f, panel.width * .49f, unit * 2f);
             labelStyle.fontSize = Mathf.RoundToInt(unit * 0.85f);
             buttonStyle.fontSize = Mathf.RoundToInt(unit * 0.85f);
             if (GUI.Button(retry, "RACE AGAIN", buttonStyle))
                 Director.RestartCurrentRace();
-            Rect menu = new Rect(safe.xMin + safe.width * 0.52f,
-                panel.yMax + unit * 0.32f, safe.width * 0.28f, unit * 1.35f);
+            Rect menu = new Rect(panel.x + panel.width * .51f,
+                panel.yMax + unit * 0.32f, panel.width * .49f, unit * 2f);
             if (GUI.Button(menu, "HOME", buttonStyle))
                 Director.ReturnToMenu();
         }
     }
 
-    private void DrawCupResults(Rect safe, float top, float unit)
+    private static void FitFinishText(string text, GUIStyle style, float width)
     {
-        Rect panel = new Rect(safe.xMin + safe.width * 0.13f,
-            top + safe.height * 0.11f, safe.width * 0.74f,
-            safe.height * 0.75f);
-        GUI.Box(panel, "", labelStyle);
+        float measured = style.CalcSize(new GUIContent(text)).x;
+        if (measured > width)
+            style.fontSize = Mathf.Max(1, Mathf.FloorToInt(style.fontSize * width / measured));
+    }
+
+    private static void DrawFinishChecks(Rect banner, Color tone)
+    {
+        float tile = banner.height * .15f;
+        for (int row = 0; row < 4; row++)
+        for (int col = row % 2; col < 5; col += 2)
+        {
+            float inset = (2f + col) * tile;
+            float y = banner.center.y + (row - 2) * tile;
+            GUI.DrawTexture(new Rect(banner.x + inset, y, tile, tile), Texture2D.whiteTexture,
+                ScaleMode.StretchToFill, true, 0f, tone, 0f, 0f);
+            GUI.DrawTexture(new Rect(banner.xMax - inset - tile, y, tile, tile), Texture2D.whiteTexture,
+                ScaleMode.StretchToFill, true, 0f, tone, 0f, 0f);
+        }
+    }
+
+    private static void FinishCard(Rect panel, float unit, Color tone)
+    {
+        GUI.DrawTexture(panel, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0,
+            new Color32(8,22,50,242), 0, unit * .55f);
+        GUI.DrawTexture(panel, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0,
+            tone, unit * .075f, unit * .55f);
+        DrawFinishChecks(new Rect(panel.x, panel.y, panel.width, unit * 1.64f), tone);
+    }
+
+    private void DrawCupResults(Rect card, float unit, Color tone)
+    {
+        var panel = new Rect(card.x, card.y + card.height * .06f, card.width, card.height * .76f);
+        FinishCard(panel, unit, tone);
         labelStyle.fontSize = Mathf.RoundToInt(unit * 0.96f);
         GUI.Label(new Rect(panel.x + 12f, panel.y + unit * 0.14f,
             panel.width - 24f, unit * 0.95f),
@@ -373,11 +411,12 @@ public sealed class RaceHud : MonoBehaviour
             "   " + CupProgression.DifficultyName +
             "   YOUR PLACE " + CupProgression.LastPlace(0) +
             "   +" + CupProgression.LastAward(0) + " PTS";
+        FitFinishText(summary, labelStyle, panel.width - 24f);
         GUI.Label(new Rect(panel.x + 12f, panel.y + unit * 1.10f,
             panel.width - 24f, unit * 0.73f), summary, labelStyle);
 
         float rowY = panel.y + unit * 1.85f;
-        float rowHeight = unit * 0.62f;
+        float rowHeight = (panel.height - unit * 4.2f) / CupProgression.RacerSlots;
         int standingsCount = Mathf.Min(Director.ActiveRacerCount, CupProgression.RacerSlots);
         for (int rank = 1; rank <= standingsCount; rank++)
         {
@@ -392,6 +431,9 @@ public sealed class RaceHud : MonoBehaviour
             string row = rank + ". " + name + "     " + CupProgression.Points(slot) +
                 " PTS     LAST " + CupProgression.LastPlace(slot) +
                 "  +" + CupProgression.LastAward(slot);
+            labelStyle.fontSize = Mathf.RoundToInt(unit * .69f);
+            FitFinishText(row, labelStyle, panel.width - 24f);
+            labelStyle.normal.textColor = slot == 0 ? tone : Color.white;
             GUI.Label(new Rect(panel.x + 12f, rowY + (rank - 1) * rowHeight,
                 panel.width - 24f, rowHeight), row, labelStyle);
         }
@@ -403,14 +445,17 @@ public sealed class RaceHud : MonoBehaviour
                     (CupProgression.Difficulty == 0 ? "TOP 3" :
                         CupProgression.Difficulty == 1 ? "TOP 2" : "1ST")
                 : "NEXT: " + CupProgression.TrackNames[CupProgression.RaceIndex + 1];
-        GUI.Label(new Rect(panel.x + 12f, panel.yMax - unit * 1.13f,
+        labelStyle.normal.textColor = Color.white;
+        labelStyle.fontSize = Mathf.RoundToInt(unit * .65f);
+        FitFinishText(outcome, labelStyle, panel.width - 24f);
+        GUI.Label(new Rect(panel.x + 12f, panel.yMax - unit * 1.40f,
             panel.width - 24f, unit * 0.68f), outcome, labelStyle);
 
         buttonStyle.fontSize = Mathf.RoundToInt(unit * 0.66f);
-        Rect next = new Rect(panel.x + panel.width * 0.07f,
-            panel.yMax + unit * 0.10f, panel.width * 0.39f, unit * 0.85f);
-        Rect home = new Rect(panel.x + panel.width * 0.54f,
-            panel.yMax + unit * 0.10f, panel.width * 0.39f, unit * 0.85f);
+        Rect next = new Rect(panel.x,
+            panel.yMax + unit * 0.10f, panel.width * .49f, unit * 2f);
+        Rect home = new Rect(panel.x + panel.width * .51f,
+            panel.yMax + unit * 0.10f, panel.width * .49f, unit * 2f);
         if (GUI.Button(next, CupProgression.CupFinished ? "CUP HOME" : "NEXT RACE", buttonStyle))
             Director.ContinueCup();
         if (GUI.Button(home, "HOME", buttonStyle)) Director.ReturnToMenu();

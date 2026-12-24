@@ -19,10 +19,61 @@ public sealed class FollowKartCamera : MonoBehaviour
     private MeshCollider road;
     private float lift;
     private Quaternion chaseRotation;
+    public const float FinishRevealSeconds = 3.2f;
+    private RacerProgress progress;
+    private Camera lens;
+    private float finishAt = -1f;
+    private float startBearing, startDistance, startHeight;
+    private Quaternion initialView;
 
     private void Start()
     {
+        lens = GetComponent<Camera>();
         road = GameObject.Find("Raceway Road")?.GetComponent<MeshCollider>();
+    }
+
+    // Orbit in the moving kart's frame. Start on the actual chase bearing
+    // (including rear view), then hold a low three-quarter tracking shot.
+    private void TrackFinish()
+    {
+        var heading = Quaternion.Euler(0f, Target.eulerAngles.y, 0f);
+        if (finishAt < 0f)
+        {
+            finishAt = Time.unscaledTime;
+            Vector3 offset = Quaternion.Inverse(heading) * (transform.position - Target.position);
+            startHeight = Mathf.Max(1f, offset.y);
+            startDistance = Mathf.Clamp(new Vector2(offset.x, offset.z).magnitude, 3f, 9f);
+            startBearing = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
+            initialView = transform.rotation;
+            stumpyPoseLocked = false;
+            lift = 0f;
+        }
+
+        float age = Time.unscaledTime - finishAt;
+        float sweep = Mathf.SmoothStep(0f, 1f, age / 2.05f);
+        float settle = Mathf.SmoothStep(0f, 1f, (age - 1.65f) / 1.6f);
+        var bearing = Mathf.LerpAngle(startBearing, 16f, sweep) + 16f * settle;
+        var arm = heading * Quaternion.Euler(0f, bearing, 0f) * Vector3.forward;
+        float distance = Mathf.Lerp(startDistance, 3.65f, sweep) + .5f * settle;
+        if (lens && lens.aspect < 1.65f)
+            distance += settle * (1.65f - lens.aspect) * 2f;
+        Vector3 eye = Target.position + arm * distance +
+            Vector3.up * Mathf.Lerp(startHeight, 1.19f, sweep);
+        var focus = Target.position + Vector3.up * (.9f - .33f * settle);
+        // Translate instead of yawing the lens. This keeps the driver's
+        // proportions intact as the timing card opens on the right.
+        if (lens && settle > 0f)
+        {
+            float halfWidth = (eye - focus).magnitude * lens.aspect *
+                Mathf.Tan(lens.fieldOfView * Mathf.Deg2Rad * .5f);
+            var truck = Vector3.Cross(arm, Vector3.up) * (.47f * halfWidth * settle);
+            eye += truck;
+            focus += truck;
+        }
+        eye += Vector3.up * RoadClearance(road, Target.position, eye);
+        var aim = Quaternion.LookRotation(focus - eye, Vector3.up);
+        transform.SetPositionAndRotation(eye, Quaternion.Slerp(initialView, aim,
+            Mathf.SmoothStep(0f, 1f, age / .32f)));
     }
 
     // Keep the sightline clear across launch lips. Sample the road directly
@@ -49,8 +100,17 @@ public sealed class FollowKartCamera : MonoBehaviour
             statusTarget = Target;
             chaseRotation = transform.rotation;
             targetItems = Target.GetComponent<ItemHolder>();
+            progress = Target.GetComponent<RacerProgress>();
+            finishAt = -1f;
             stumpyPoseLocked = false;
         }
+        if (progress && progress.Finished && progress.Director &&
+            progress.Director.State == RaceState.Results)
+        {
+            TrackFinish();
+            return;
+        }
+        finishAt = -1f;
         bool stumpySpinning = targetItems != null &&
             targetItems.ActiveStatus == HeldItemKind.Stumpy &&
             targetItems.StatusRemaining > 0f;

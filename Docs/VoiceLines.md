@@ -1,8 +1,10 @@
 # Original race reactions
 
-Record new performances in the actors’ own voices. Aim for half a second to one second per line, mono WAV, no music or reverb. Leave a beat before the second voice in paired lines.
+The prototype includes 26 original Sound-generated reactions for 13 racer slots, with two speakers for each duo. The [listening reel](Previews/RaceReactions.wav) follows the table in order, cheer then hurt. The words below are the script. Slot 9’s second hurt voice sounds like “Woo, shit!” in this take. These performances use original voices, with pitch, timing, and level edits. They are not recordings of the TV cast.
 
-Add approved takes to `prototype/Assets/Game/Resources/RecordedVoices/`. Use the numeric slot below, for example `0_cheer.wav` and `0_hurt.wav`. Each file is optional. Including a take enables it for that racer. Missing takes stay silent. The old synthetic clips are no longer loaded.
+Unity loads only the selected racer’s pair from `prototype/Assets/Game/Resources/RecordedVoices/` during countdown. To replace a take, use a dry mono WAV with the same filename, such as `0_cheer.wav` or `0_hurt.wav`. Missing takes stay silent. Hurt interrupts a cheer and the dedicated voice channel pauses with gameplay.
+
+For a public release, review the explicit language and replace any franchise-specific dialogue alongside the original racer redesigns.
 
 | Slot | Delivery | Direct hit · cheer | Taking damage · hurt |
 |---|---|---|---|

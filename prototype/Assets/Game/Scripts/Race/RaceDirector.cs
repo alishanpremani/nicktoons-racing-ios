@@ -39,6 +39,21 @@ public sealed class RaceDirector : MonoBehaviour
     public int ActiveRacerCount => Mode == RaceMode.TimeTrial ? 1 : Racers == null ? 0 : Racers.Length;
     public int CupRaceNumber => CupProgression.RaceIndex + 1;
 
+    private float flashAvailableAt;
+    public void RecordFlashUse() => flashAvailableAt = ElapsedRaceSeconds + 12f;
+
+    // Only checked on pickup. A stolen flash moves with its holder.
+    public bool CanDrawFlash()
+    {
+        if (ElapsedRaceSeconds < flashAvailableAt || Mode == RaceMode.TimeTrial) return false;
+        if (Racers != null)
+            foreach (var racer in Racers)
+                if (racer && racer.gameObject.activeInHierarchy &&
+                    racer.TryGetComponent<ItemHolder>(out var holder) && holder.HasFlash)
+                    return false;
+        return true;
+    }
+
     private static bool restartIntoRace;
     private static RaceMode restartMode;
 
@@ -72,6 +87,7 @@ public sealed class RaceDirector : MonoBehaviour
         BestLapSeconds = mode == RaceMode.TimeTrial
             ? PlayerPrefs.GetFloat(BestLapKey, 0f) : 0f;
         ElapsedRaceSeconds = 0f;
+        flashAvailableAt = 0f;
         PlayerFinishPlace = 0;
         CountdownRemaining = Mathf.Max(0f, CountdownSeconds);
         ConfigurePlayerSpeed(mode);

@@ -27,18 +27,18 @@ public static class ItemDropOdds
         HeldItemKind.Stumpy
     };
 
-    public static HeldItemKind Draw(int place)
+    public static HeldItemKind Draw(int place, bool allowFlash = true)
     {
         place = Mathf.Clamp(place, 1, LastPlace);
         if (Random.value < ShieldChance) return HeldItemKind.Shield;
 
-        float total = TotalWeight(place);
+        float total = TotalWeight(place, allowFlash);
         float roll = Random.value * total;
         HeldItemKind lastEligible = HeldItemKind.Coconut;
         for (int i = 0; i < PowerOrder.Length; i++)
         {
             HeldItemKind item = PowerOrder[i];
-            if (!Eligible(place, item)) continue;
+            if (!Eligible(place, item, allowFlash)) continue;
             lastEligible = item;
             roll -= Weight(i, place);
             if (roll < 0f) return item;
@@ -48,27 +48,28 @@ public static class ItemDropOdds
         return lastEligible;
     }
 
-    public static float Probability(int place, HeldItemKind item)
+    public static float Probability(int place, HeldItemKind item, bool allowFlash = true)
     {
         place = Mathf.Clamp(place, 1, LastPlace);
         if (item == HeldItemKind.Shield) return ShieldChance;
-        if (!Eligible(place, item)) return 0f;
+        if (!Eligible(place, item, allowFlash)) return 0f;
         for (int i = 0; i < PowerOrder.Length; i++)
             if (PowerOrder[i] == item)
                 return (1f - ShieldChance) * Weight(i, place) /
-                    TotalWeight(place);
+                    TotalWeight(place, allowFlash);
         return 0f;
     }
 
-    private static bool Eligible(int place, HeldItemKind item) =>
+    private static bool Eligible(int place, HeldItemKind item, bool allowFlash) =>
+        (allowFlash || item != HeldItemKind.CameraFlash) &&
         item != HeldItemKind.None &&
         !(place == 1 && item == HeldItemKind.TimeMachine);
 
-    private static float TotalWeight(int place)
+    private static float TotalWeight(int place, bool allowFlash)
     {
         float total = 0f;
         for (int i = 0; i < PowerOrder.Length; i++)
-            if (Eligible(place, PowerOrder[i])) total += Weight(i, place);
+            if (Eligible(place, PowerOrder[i], allowFlash)) total += Weight(i, place);
         return total;
     }
 
@@ -79,6 +80,8 @@ public static class ItemDropOdds
             (LastPlace - 1f);
         float leaderWeight = Mathf.Lerp(FavoredWeight, UnfavoredWeight, power);
         float trailerWeight = Mathf.Lerp(UnfavoredWeight, FavoredWeight, power);
-        return Mathf.Lerp(leaderWeight, trailerWeight, behind);
+        // Reduce flash weight before normalizing the non-shield pool.
+        float weight = Mathf.Lerp(leaderWeight, trailerWeight, behind);
+        return PowerOrder[powerIndex] == HeldItemKind.CameraFlash ? weight * .2f : weight;
     }
 }

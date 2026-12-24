@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Route-following projectile that hunts the next racer in place.</summary>
+/// <summary>Homes on the next racer ahead. Rear shots fly straight and bank off walls.</summary>
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public sealed class JellyfishProjectile : MonoBehaviour
 {
@@ -19,13 +19,17 @@ public sealed class JellyfishProjectile : MonoBehaviour
     private ProjectileRoadFollower roadFollower;
     private RaceDirector director;
 
-    public static void Spawn(ItemHolder owner)
+    private bool rearShot;
+    private bool spent;
+
+    public static void Spawn(ItemHolder owner, bool fireBackward = false)
     {
+        Vector3 heading = fireBackward ? -owner.transform.forward : owner.transform.forward;
         GameObject jellyfish = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        jellyfish.name = "Homing Jellyfish";
+        jellyfish.name = fireBackward ? "Ricochet Jellyfish" : "Homing Jellyfish";
         jellyfish.transform.position = owner.transform.position +
-            owner.transform.forward * 2f + Vector3.up * 0.55f;
-        jellyfish.transform.rotation = owner.transform.rotation;
+            heading * 2f + Vector3.up * 0.55f;
+        jellyfish.transform.rotation = Quaternion.LookRotation(heading);
         jellyfish.transform.localScale = new Vector3(0.9f, 0.55f, 0.9f);
         Transform mount = new GameObject("Jellyfish Anchor").transform;
         mount.SetParent(jellyfish.transform, false);
@@ -39,8 +43,9 @@ public sealed class JellyfishProjectile : MonoBehaviour
         body.constraints = RigidbodyConstraints.FreezeRotation;
         JellyfishProjectile projectile = jellyfish.AddComponent<JellyfishProjectile>();
         projectile.Owner = owner;
+        projectile.rearShot = fireBackward;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
-        body.linearVelocity = owner.transform.forward * projectile.Speed;
+        body.linearVelocity = heading * projectile.Speed;
         Collider collider = jellyfish.GetComponent<Collider>();
         foreach (Collider ownCollider in owner.GetComponentsInChildren<Collider>())
             Physics.IgnoreCollision(collider, ownCollider);
@@ -49,14 +54,19 @@ public sealed class JellyfishProjectile : MonoBehaviour
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
-    }
-
-    private void Start()
-    {
         direction = transform.forward;
         direction.y = 0f;
         direction.Normalize();
         roadFollower = new ProjectileRoadFollower(GetComponent<Collider>());
+    }
+
+    private void Start()
+    {
+        if (rearShot)
+        {
+            Destroy(gameObject, UntargetedLifetime);
+            return;
+        }
         AcquireTarget();
         KartRespawn route = Owner == null ? null : Owner.GetComponent<KartRespawn>();
         waypoints = route == null ? null : route.Waypoints;
@@ -155,13 +165,20 @@ public sealed class JellyfishProjectile : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (roadFollower != null && roadFollower.IsSurface(collision.collider)) return;
+        if (spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
         ItemHolder victim = collision.collider.GetComponentInParent<ItemHolder>();
-        if (victim == Owner) return;
+        if (victim == null && rearShot && collision.rigidbody == null)
+        {
+            if (roadFollower.TryRicochet(collision, body, Owner, Speed, ref direction))
+                body.rotation = Quaternion.LookRotation(direction);
+            return;
+        }
+        if (victim != null && victim == Owner && !roadFollower.HasRicocheted) return;
+        spent = true;
         if (victim != null)
         {
             bool hit = victim.TryApplyFlip();
-            if (Owner != null) Owner.RecordWeaponImpact(hit);
+            if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
             CoconutHitEffect.Spawn(victim.transform, hit, HeldItemKind.Jellyfish);
         }
         Destroy(gameObject);

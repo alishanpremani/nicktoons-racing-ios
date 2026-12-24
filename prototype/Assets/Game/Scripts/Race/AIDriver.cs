@@ -162,6 +162,8 @@ public sealed class AIDriver : MonoBehaviour
         {
             if (heldSeconds > 0.6f && HasRivalAhead(45f, 0.35f))
                 Items.UseHeldItem();
+            else if (heldSeconds > 1.5f && HasRivalBehind(24f, -0.92f))
+                Items.FireBackward();
         }
         else if (Items.HeldItem == HeldItemKind.Powder)
         {

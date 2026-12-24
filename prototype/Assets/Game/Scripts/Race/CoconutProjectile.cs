@@ -10,7 +10,6 @@ public sealed class CoconutProjectile : MonoBehaviour
     private Vector3 travelDirection;
     private ProjectileRoadFollower roadFollower;
     private float hoverHeight;
-    private bool ricocheted;
     private bool spent;
 
     private void Awake()
@@ -19,10 +18,6 @@ public sealed class CoconutProjectile : MonoBehaviour
         body.useGravity = false;
         body.constraints = RigidbodyConstraints.FreezeRotationX |
             RigidbodyConstraints.FreezeRotationZ;
-    }
-
-    private void Start()
-    {
         travelDirection = body.linearVelocity.sqrMagnitude > 0.01f
             ? body.linearVelocity.normalized : transform.forward;
         travelDirection.y = 0f;
@@ -31,6 +26,10 @@ public sealed class CoconutProjectile : MonoBehaviour
         hoverHeight = collider == null ? 0.45f :
             collider.bounds.extents.y + 0.04f;
         roadFollower = new ProjectileRoadFollower(collider);
+    }
+
+    private void Start()
+    {
         Destroy(gameObject, Lifetime);
     }
 
@@ -50,7 +49,7 @@ public sealed class CoconutProjectile : MonoBehaviour
         ItemHolder target = collision.collider.GetComponentInParent<ItemHolder>();
         if (target != null)
         {
-            if (target == Owner && !ricocheted) return;
+            if (target == Owner && !roadFollower.HasRicocheted) return;
             spent = true;
             bool hit = target.TryApplyFlip();
             // A returning shot can stun its shooter but earns no attack credit.
@@ -59,27 +58,7 @@ public sealed class CoconutProjectile : MonoBehaviour
         }
         else if (collision.rigidbody == null)
         {
-            // Reflect only the planar heading. The road follower controls Y
-            // across ramps and low curbs, independent of wall slope.
-            for (int i = 0; i < collision.contactCount; i++)
-            {
-                Vector3 normal = collision.GetContact(i).normal;
-                normal.y = 0f;
-                if (normal.sqrMagnitude < 0.001f) continue;
-                normal.Normalize();
-                // Adjacent wall segments can both report the same impact.
-                if (Vector3.Dot(travelDirection, normal) >= 0f) continue;
-                travelDirection = Vector3.Reflect(travelDirection, normal).normalized;
-                body.linearVelocity = travelDirection * Speed + Vector3.up * body.linearVelocity.y;
-                if (!ricocheted && Owner != null)
-                {
-                    Collider projectile = GetComponent<Collider>();
-                    foreach (Collider ownerCollider in Owner.GetComponentsInChildren<Collider>())
-                        Physics.IgnoreCollision(projectile, ownerCollider, false);
-                }
-                ricocheted = true;
-                break;
-            }
+            roadFollower.TryRicochet(collision, body, Owner, Speed, ref travelDirection);
             return;
         }
         spent = true;

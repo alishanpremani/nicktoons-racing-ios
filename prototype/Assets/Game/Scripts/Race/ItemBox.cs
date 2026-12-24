@@ -48,7 +48,8 @@ public sealed class ItemBox : MonoBehaviour
         RacerProgress progress = holder.GetComponent<RacerProgress>();
         int place = progress == null || progress.Director == null ? 3 :
             progress.Director.GetPlace(progress);
-        return ItemDropOdds.Draw(place);
+        return ItemDropOdds.Draw(place, !progress || !progress.Director ||
+            progress.Director.CanDrawFlash());
     }
 
     private IEnumerator PickupBurst()

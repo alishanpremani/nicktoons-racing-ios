@@ -11,6 +11,8 @@ public static class FlipCheck
     private static ItemHolder target, shield, contact;
     private static RacePauseMenu pause;
     private static KartMotor motor;
+    private static Rigidbody rearJelly, rampArc;
+    private static bool banked;
 
     public static void Run()
     {
@@ -60,6 +62,14 @@ public static class FlipCheck
         };
         heading = target.GetComponent<Rigidbody>().rotation;
         start = Time.time;
+        for (int i=0; i<RacerVisualIdentity.Names.Length; i++)
+            foreach (string key in new []{"cheer","hurt"})
+            {
+                var clip = Resources.Load<AudioClip>($"RecordedVoices/{i}_{key}");
+                Require(clip && clip.channels == 1 && clip.length > .2f &&
+                    clip.length < 3f, $"reaction {i} {key}");
+            }
+        CheckRearShotAndRamp();
         Require(target.TryApplyFlip() && motor.IsFlipping, "direct flip");
         motor.SetCommand(1f, 1f, 0f, true);
         Require(shield.TryCollect(HeldItemKind.Shield), "collect shield");
@@ -98,6 +108,30 @@ public static class FlipCheck
         }
     }
 
+    private static void CheckRearShotAndRamp()
+    {
+        // Isolate the wall and free-flying kart above the race scene.
+        var launcher = new GameObject("QA launcher");
+        launcher.transform.position = Vector3.up * 100f;
+        launcher.AddComponent<KartMotor>().enabled = false;
+        launcher.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeAll;
+        var items = launcher.AddComponent<ItemHolder>();
+        Require(items.TryCollect(HeldItemKind.Jellyfish) && items.CanFireBackward, "jellyfish rear eligibility");
+        items.FireBackward();
+        Require(!items.HasItem && items.LastUsedItemBackward, "rear shot consumed once");
+        rearJelly = GameObject.Find("Ricochet Jellyfish").GetComponent<Rigidbody>();
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.transform.position = launcher.transform.position + Vector3.back * 18f;
+        wall.transform.localScale = new Vector3(8f, 8f, 1f);
+
+        var kart = new GameObject("QA ramp arc");
+        kart.transform.position = launcher.transform.position + Vector3.right * 12f;
+        kart.AddComponent<KartMotor>();
+        rampArc = kart.GetComponent<Rigidbody>();
+        rampArc.linearVelocity = Vector3.up * 6f;
+        Physics.SyncTransforms();
+    }
+
     private static void Step()
     {
         if (!EditorApplication.isPlaying || lastFrame==Time.frameCount) return;
@@ -111,6 +145,8 @@ public static class FlipCheck
             if (frames==52) Snapshot();
             if (frames == 35)
             {
+                Require(rearJelly.linearVelocity.z < -30f && Mathf.Abs(rearJelly.position.x) < .01f,
+                    "jellyfish straight rear travel");
                 Require(contact.GetComponent<KartMotor>().IsFlipping && !shield.GetComponent<KartMotor>().IsFlipping,
                     "shield collision affects only opponent");
                 for(int i=3;i<5;i++)
@@ -127,11 +163,43 @@ public static class FlipCheck
                 pause.Resume();
             }
             float age = Time.time - start;
-            if (age < KartMotor.FlipDuration - .03f && !motor.IsFlipping) throw new System.Exception("Flip ended early at " + age);
-            if (age < KartMotor.FlipDuration + .04f) return;
-            Require(impactCount == 3, "three flip sound cues in landing order");
-            Require(!motor.IsFlipping && !motor.IsStunned, "control restored after " + KartMotor.FlipDuration + "s");
-            Require(Quaternion.Angle(heading, motor.GetComponent<Rigidbody>().rotation) < 1f, "heading preserved");
+            if (!banked && age >= .7f)
+            {
+                Require(rearJelly.linearVelocity.z > 30f, "jellyfish wall ricochet");
+                Require(rampArc.position.y < 98.3f, "kart lands from a 1.7m ramp within 0.7s at 6m/s lift");
+                banked = true;
+            }
+            var player = shield.GetComponent<RacerProgress>();
+            var race = player.Director;
+            if (race.State != RaceState.Results)
+            {
+                if (age < KartMotor.FlipDuration - .03f && !motor.IsFlipping)
+                    throw new System.Exception("Flip ended early at " + age);
+                if (age < KartMotor.FlipDuration + .04f) return;
+                Require(impactCount == 3, "three flip sound cues in landing order");
+                Require(!motor.IsFlipping && !motor.IsStunned, "control restored after " + KartMotor.FlipDuration + "s");
+                Require(Quaternion.Angle(heading, motor.GetComponent<Rigidbody>().rotation) < 1f, "heading preserved");
+
+                var elapsed = typeof(RaceDirector).GetProperty("ElapsedRaceSeconds");
+                var a = GameObject.Find("AI Kart 5").GetComponent<ItemHolder>();
+                var b = GameObject.Find("AI Kart 6").GetComponent<ItemHolder>();
+                Require(a.TryCollect(HeldItemKind.CameraFlash) && !b.TryCollect(HeldItemKind.CameraFlash), "only one flash");
+                a.UseHeldItem();
+                float now = race.ElapsedRaceSeconds;
+                elapsed.SetValue(race, now + 11.95f);
+                Require(!a.HasItem && !race.CanDrawFlash(), "flash cooldown");
+                elapsed.SetValue(race, now + 12.05f);
+                Require(b.BeginItemShuffle(HeldItemKind.CameraFlash) && !race.CanDrawFlash(), "flash returns and shuffle reserves it");
+                typeof(RacerProgress).GetProperty("Finished").SetValue(player, true);
+                race.NotifyFinished(player);
+                start = Time.time;
+                return;
+            }
+            if (age < FollowKartCamera.FinishRevealSeconds + .25f) return;
+            var lens = Camera.main;
+            var screen = lens.WorldToViewportPoint(player.transform.position + Vector3.up * .75f);
+            Require(screen.z > 0 && screen.x > .05f && screen.x < .48f && screen.y > .1f && screen.y < .9f &&
+                Vector3.Dot(lens.transform.forward,player.transform.forward) < -.4f, "results framing " + screen);
             Finish(0);
         }
         catch (System.Exception ex) { Debug.LogException(ex); Finish(1); }

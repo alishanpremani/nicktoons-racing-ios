@@ -1,59 +1,110 @@
 using UnityEngine;
 
-/// <summary>Small pause overlay for the playable race. Uses unscaled UI time.</summary>
+/// <summary>Live race pause control and a frozen snapshot of the current run.</summary>
 public sealed class RacePauseMenu : MonoBehaviour
 {
     public RaceDirector Director;
-
-    private GUIStyle buttonStyle;
-    private GUIStyle titleStyle;
-    private GUIStyle panelStyle;
-
     public bool IsPaused { get; private set; }
+
+    private static readonly Color Navy = new Color32(8, 18, 40, 255);
+    private static readonly Color Tile = new Color32(29, 54, 88, 255);
+    private static readonly Color Ice = new Color32(118, 225, 255, 255);
+    private static readonly Color Gold = new Color32(255, 192, 59, 255);
+    private static readonly string[] Options = { "RESUME", "RESTART RACE", "HOME" };
+
+    private GUIStyle type;
+    private Texture2D landscape;
+    private string course, mode, lap, elapsed, place;
+    private int pressed = -1, finger = -1;
 
     private void Awake()
     {
-        if (Director == null) Director = FindFirstObjectByType<RaceDirector>();
+        if (!Director) Director = FindFirstObjectByType<RaceDirector>();
     }
 
     private static Rect PauseButton()
     {
-        Rect safe=Screen.safeArea;
-        return new Rect(safe.xMin + safe.width*.82f, Screen.height-safe.yMax+safe.height*.153f,
-            safe.width*.15f,safe.height*.098f);
+        Rect safe = Screen.safeArea;
+        float size = safe.height * .125f;
+        return new Rect(safe.xMax - size - .015f * safe.height,
+            Screen.height - safe.yMax + safe.height * .017f, size, size);
+    }
+
+    // One coordinate system for drawing, editor clicks and direct multitouch.
+    private readonly struct Layout
+    {
+        private readonly float x, y, scale;
+
+        public Layout(Rect safe)
+        {
+            scale = Mathf.Min(safe.height, safe.width / 1.40f);
+            x = safe.center.x - scale * .625f;
+            y = Screen.height - safe.center.y - scale * .31f;
+        }
+
+        public Rect Box(float left, float top, float w, float h) =>
+            new Rect(x + left * scale, y + top * scale, w * scale, h * scale);
+
+        public Rect Row(int i) => Box(.702f, .154f + i * .15f, .51f, .128f);
     }
 
     private void Update()
     {
-        // IMGUI only tracks the first finger. Accept another thumb even
-        // while holding steering or pressing fire during a roll.
-        if (!IsPaused)
+        if (!Director || Director.State == RaceState.Results || Director.State == RaceState.Menu) return;
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
-            for (int i=0;i<Input.touchCount;i++)
+            if (IsPaused) Resume();
+            else Pause();
+            return;
+        }
+        // IMGUI emulates a single mouse. Accept a second thumb while steering
+        // and require a fresh press and release on the same action to leave.
+        Layout layout = new Layout(Screen.safeArea);
+        for (int i = 0; i < Input.touchCount; i++)
+        {
+            Touch touch = Input.GetTouch(i);
+            Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
+            if (!IsPaused)
             {
-                Touch touch=Input.GetTouch(i);
-                if (touch.phase==TouchPhase.Began && PauseButton().Contains(
-                    new Vector2(touch.position.x,Screen.height-touch.position.y)))
+                if (touch.phase == TouchPhase.Began && PauseButton().Contains(point))
                 {
                     Pause();
                     return;
                 }
+                continue;
+            }
+            if (pressed < 0 && touch.phase == TouchPhase.Began)
+            {
+                for (int row = 0; row < Options.Length; row++)
+                    if (layout.Row(row).Contains(point))
+                    {
+                        pressed = row;
+                        finger = touch.fingerId;
+                        break;
+                    }
+            }
+            if (pressed < 0 || touch.fingerId != finger) continue;
+            if (touch.phase == TouchPhase.Canceled || !layout.Row(pressed).Contains(point))
+                pressed = finger = -1;
+            else if (touch.phase == TouchPhase.Ended)
+            {
+                Choose(pressed);
+                return;
             }
         }
-        if (!Input.GetKeyDown(KeyCode.Escape)) return;
-        if (IsPaused) Resume();
-        else Pause();
+        if (Input.touchCount == 0) pressed = finger = -1;
     }
 
     private void OnApplicationPause(bool pausedBySystem)
     {
-        if (pausedBySystem) Pause();
+        if (!pausedBySystem) return;
+        pressed = finger = -1;
+        Pause();
     }
 
     private void OnDisable()
     {
-        // Scene reload must never leave the next race with physics frozen.
-        Time.timeScale = 1f;
+        Resume();
     }
 
     public void Pause()
@@ -62,11 +113,24 @@ public sealed class RacePauseMenu : MonoBehaviour
             Director.State == RaceState.Menu) return;
         IsPaused = true;
         Time.timeScale = 0f;
+        int track = System.Array.IndexOf(CupProgression.TrackIds, Director.TrackId);
+        course = track >= 0 ? CupProgression.TrackNames[track] : "PRACTICE TRACK";
+        if (track >= 0 && !landscape) landscape = Resources.Load<Texture2D>("Garage/Track" + track);
+        mode = Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL" :
+            Director.Mode == RaceMode.Cup ? "CUP 1   /   RACE " + Director.CupRaceNumber : "RACE FOR FUN";
+        int ticks = Mathf.FloorToInt(Director.ElapsedRaceSeconds * 100);
+        elapsed = $"{ticks / 6000:00}:{ticks / 100 % 60:00}.{ticks % 100:00}";
+        var player = Director.Racers == null ? null :
+            System.Array.Find(Director.Racers, r => r && r.IsPlayer);
+        lap = (player ? Mathf.Min(player.LapsCompleted + 1, Director.TotalLaps) : 1) + " / " + Director.TotalLaps;
+        place = Director.Mode == RaceMode.TimeTrial ? "SOLO" :
+            Director.GetPlace(player) + " / " + Director.ActiveRacerCount;
     }
 
     public void Resume()
     {
         if (!IsPaused) return;
+        pressed = finger = -1;
         IsPaused = false;
         Time.timeScale = 1f;
     }
@@ -83,59 +147,94 @@ public sealed class RacePauseMenu : MonoBehaviour
         Director.ReturnToMenu();
     }
 
+    private void Choose(int index)
+    {
+        if (index == 0) Resume();
+        else if (index == 1) Restart();
+        else Home();
+    }
+
+    private static void Fill(Rect r, Color c, float rounding = 0f)
+    {
+        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true,
+            0f, c, 0f, rounding * r.height);
+    }
+
+    private static void Bars(Rect rect)
+    {
+        float d = rect.height;
+        Fill(new Rect(rect.x + .30f*d, rect.y + .27f*d, .145f*d, .46f*d), Gold, .09f);
+        Fill(new Rect(rect.x + .555f*d, rect.y + .27f*d, .145f*d, .46f*d), Gold, .09f);
+    }
+
+    private void Label(Rect r, string text, Color color, float size, TextAnchor anchor = TextAnchor.MiddleCenter)
+    {
+        type.alignment = anchor;
+        type.normal.textColor = color;
+        type.fontSize = Mathf.RoundToInt(r.height * size);
+        GUIContent content = new GUIContent(text);
+        float width = type.CalcSize(content).x;
+        if (width > r.width) type.fontSize = Mathf.Max(1, Mathf.FloorToInt(type.fontSize * r.width / width));
+        GUI.Label(r, content, type);
+    }
+
     private void OnGUI()
     {
-        if (Director == null || Director.State == RaceState.Results ||
-            Director.State == RaceState.Menu) return;
-        InitializeStyles();
+        if (!Director || Director.State == RaceState.Results || Director.State == RaceState.Menu) return;
         GUI.depth = -100;
-
-        Rect safe = Screen.safeArea;
-        float top = Screen.height - safe.yMax;
-        float unit = Mathf.Max(18f, Screen.height * 0.05f);
-        buttonStyle.fontSize = Mathf.RoundToInt(unit * 0.78f);
-        titleStyle.fontSize = Mathf.RoundToInt(unit * 1.28f);
-
         if (!IsPaused)
         {
-            if (Input.touchCount>0) GUI.Box(PauseButton(),"PAUSE",buttonStyle);
-            else if (GUI.Button(PauseButton(), "PAUSE", buttonStyle)) Pause();
+            Rect r = PauseButton();
+            Fill(r, Ice, .3f);
+            float edge = .044f * r.height;
+            Fill(new Rect(r.x + edge, r.y + edge, r.width - edge * 2, r.height - edge * 2), Navy, .27f);
+            Bars(r);
+            if (Input.touchCount == 0 && GUI.Button(r, GUIContent.none, GUIStyle.none)) Pause();
             return;
         }
 
-        float padding = unit * .36f;
-        float buttonWidth = Mathf.Min(safe.width * .6f, unit * 8.2f);
-        float buttonHeight = unit * 1.85f;
-        float gap = unit * .22f;
-        float title = unit * 1.6f;
-        float height = padding * 2 + title + 3 * (buttonHeight + gap);
-        float x = safe.center.x - buttonWidth * .5f;
-        float y = top + (safe.height - height) * .5f;
-        GUI.Box(new Rect(x - padding, y, buttonWidth + padding * 2, height), GUIContent.none, panelStyle);
-        GUI.Label(new Rect(x, y + padding, buttonWidth, title), "PAUSED", titleStyle);
-        Rect Row(int index) => new Rect(x, y + padding + title + gap + index * (buttonHeight + gap),
-            buttonWidth, buttonHeight);
-        if (GUI.Button(Row(0), "RESUME", buttonStyle)) Resume();
-        if (GUI.Button(Row(1), "RESTART RACE", buttonStyle)) Restart();
-        if (GUI.Button(Row(2), "HOME", buttonStyle)) Home();
-    }
+        if (type == null) type = new GUIStyle(GUIStyle.none) { font = GUI.skin.font, fontStyle = FontStyle.Bold };
+        var l = new Layout(Screen.safeArea);
+        Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(.015f, .04f, .11f, .69f));
+        Fill(l.Box(0, .012f, 1.25f, .62f), new Color(0f, 0f, 0f, .46f), .064f);
+        Fill(l.Box(0, 0, 1.25f, .62f), Tile, .064f);
+        Fill(l.Box(.004f, .004f, 1.242f, .612f), Navy, .059f);
+        Bars(l.Box(.018f, .019f, .116f, .116f));
+        Label(l.Box(.125f, .019f, .44f, .116f), "PAUSED", Color.white, .59f, TextAnchor.MiddleLeft);
+        Label(l.Box(.702f, .041f, .35f, .072f), mode, Ice, .39f, TextAnchor.MiddleLeft);
+        for (int row = 0; row < 3; row++)
+            for (int column = row % 2; column < 8; column += 2)
+                Fill(l.Box(1.06f + column * .019f, .049f + row * .019f, .019f, .019f), Ice);
 
-    private void InitializeStyles()
-    {
-        if (buttonStyle != null) return;
-        buttonStyle = new GUIStyle(GUI.skin.button)
+        // Track postcard, with separate solid fields so busy art never obscures text.
+        Fill(l.Box(.038f, .154f, .626f, .312f), Tile, .065f);
+        if (landscape) GUI.DrawTexture(l.Box(.038f, .154f, .626f, .223f), landscape, ScaleMode.ScaleAndCrop);
+        Label(l.Box(.055f, .377f, .592f, .089f), course, Color.white, .4f);
+        void Stat(float x, float w, string key, string value)
         {
-            alignment = TextAnchor.MiddleCenter,
-            fontStyle = FontStyle.Bold
-        };
-        buttonStyle.normal.textColor = Color.white;
-        PressedButtonTheme.Apply(buttonStyle);
-        titleStyle = new GUIStyle(GUI.skin.label)
+            Label(l.Box(x, .48f, w, .043f), key, Ice, .55f);
+            Label(l.Box(x, .518f, w, .064f), value, Color.white, .57f);
+        }
+        Stat(.038f, .18f, "LAP", lap);
+        Stat(.218f, .18f, "PLACE", place);
+        Stat(.398f, .266f, "TIME", elapsed);
+
+        for (int i = 0; i < Options.Length; i++)
         {
-            alignment = TextAnchor.MiddleCenter,
-            fontStyle = FontStyle.Bold
-        };
-        titleStyle.normal.textColor = Color.white;
-        panelStyle = new GUIStyle(GUI.skin.box);
+            Rect r = l.Row(i);
+            bool clicked = Input.touchCount == 0 && GUI.Button(r, GUIContent.none, GUIStyle.none);
+            bool held = i == pressed || (GUIUtility.hotControl != 0 && r.Contains(Event.current.mousePosition));
+            Rect shadow = r;
+            shadow.y += .046f * r.height;
+            Fill(shadow, i == 0 ? new Color32(189, 103, 21, 255) : new Color32(15, 34, 60, 255), .18f);
+            if (held) r = shadow;
+            Fill(r, held ? Color.yellow : i == 0 ? Gold : Tile, .18f);
+            Label(r, Options[i], held || i == 0 ? Navy : Color.white, i == 0 ? .355f : .295f);
+            if (clicked)
+            {
+                Choose(i);
+                return;
+            }
+        }
     }
 }

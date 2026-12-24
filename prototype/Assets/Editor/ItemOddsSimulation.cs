@@ -30,6 +30,17 @@ public static class ItemOddsSimulation
                     HeldItemKind.Shield) - ItemDropOdds.ShieldChance) < 0.000001f,
                     "Shield chance changed at place " + place);
 
+                float lockedTotal = 0f;
+                for (int kind = 1; kind < ItemCount; kind++)
+                    lockedTotal += ItemDropOdds.Probability(place, (HeldItemKind)kind, false);
+                Require(Mathf.Abs(lockedTotal - 1f) < .00001f &&
+                    ItemDropOdds.Probability(place, HeldItemKind.CameraFlash, false) == 0f &&
+                    ItemDropOdds.Probability(place, HeldItemKind.CameraFlash) < .03f,
+                    "Flash limit at place " + place);
+                for (int draw = 0; draw < 10000; draw++)
+                    Require(ItemDropOdds.Draw(place, false) != HeldItemKind.CameraFlash,
+                        "Flash granted during cooldown");
+
                 float weak = SumChance(place, HeldItemKind.GrittyLitter,
                     HeldItemKind.Trashcan, HeldItemKind.Powder,
                     HeldItemKind.Goooze, HeldItemKind.TotemMagic);
@@ -60,7 +71,7 @@ public static class ItemOddsSimulation
                 }
                 Debug.Log("Item odds place " + place + "/8: shield " +
                     Percent(counts[(int)HeldItemKind.Shield] /
-                        (float)DrawsPerPlace) + "% (expected 10%), weak " +
+                        (float)DrawsPerPlace) + "% (expected 10%), flash " + Percent(counts[(int)HeldItemKind.CameraFlash] / (float)DrawsPerPlace) + "%, weak " +
                     Percent(weak) + "%, strong " + Percent(strong) +
                     "%, Stumpy " +
                     Percent(counts[(int)HeldItemKind.Stumpy] /

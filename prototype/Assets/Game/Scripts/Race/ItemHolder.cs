@@ -25,9 +25,16 @@ public sealed class ItemHolder : MonoBehaviour
     public bool IsShuffling => pendingItem != HeldItemKind.None;
     public HeldItemKind DisplayItem => IsShuffling ? previewItem : HeldItem;
     public bool HasItem => HeldItem != HeldItemKind.None || IsShuffling;
+    public bool HasFlash => HeldItem == HeldItemKind.CameraFlash || pendingItem == HeldItemKind.CameraFlash;
+    private bool CanReceiveFlash()
+    {
+        var progress = GetComponent<RacerProgress>();
+        return !progress || !progress.Director || progress.Director.CanDrawFlash();
+    }
+
     public bool CanFireBackward => HeldItem == HeldItemKind.Coconut ||
         HeldItem == HeldItemKind.Bubble || HeldItem == HeldItemKind.Crouton ||
-        HeldItem == HeldItemKind.Powder ||
+        HeldItem == HeldItemKind.Powder || HeldItem == HeldItemKind.Jellyfish ||
         HeldItem == HeldItemKind.Trashcan || HeldItem == HeldItemKind.GrittyLitter ||
         HeldItem == HeldItemKind.Goooze;
     public HeldItemKind LastUsedItemKind { get; private set; }
@@ -144,6 +151,7 @@ public sealed class ItemHolder : MonoBehaviour
     public bool TryCollect(HeldItemKind item = HeldItemKind.Coconut)
     {
         if (HasItem || item == HeldItemKind.None ||
+            (item == HeldItemKind.CameraFlash && !CanReceiveFlash()) ||
             (item == HeldItemKind.TimeMachine && IsRaceLeader())) return false;
         HeldItem = item;
         return true;
@@ -153,6 +161,7 @@ public sealed class ItemHolder : MonoBehaviour
     public bool BeginItemShuffle(HeldItemKind item)
     {
         if (HasItem || item == HeldItemKind.None ||
+            (item == HeldItemKind.CameraFlash && !CanReceiveFlash()) ||
             (item == HeldItemKind.TimeMachine && IsRaceLeader())) return false;
         pendingItem = item;
         shuffleStartedAt = Time.time;
@@ -171,7 +180,7 @@ public sealed class ItemHolder : MonoBehaviour
         {
             // A racer may take first place during the two-second roulette.
             if (pendingItem == HeldItemKind.TimeMachine && IsRaceLeader())
-                pendingItem = ItemDropOdds.Draw(1);
+                pendingItem = ItemDropOdds.Draw(1, CanReceiveFlash());
             HeldItem = pendingItem;
             pendingItem = HeldItemKind.None;
             previewItem = HeldItem;
@@ -249,7 +258,7 @@ public sealed class ItemHolder : MonoBehaviour
         // Moving projectiles use rear aim when the dedicated button is pressed.
         bool aimBackward = fireBackward &&
             (item == HeldItemKind.Coconut || item == HeldItemKind.Bubble ||
-             item == HeldItemKind.Crouton);
+             item == HeldItemKind.Crouton || item == HeldItemKind.Jellyfish);
         LastUsedItemKind = item;
         LastUsedItemTime = Time.time;
         LastUsedItemBackward = aimBackward;
@@ -278,7 +287,7 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (item == HeldItemKind.Jellyfish)
         {
-            JellyfishProjectile.Spawn(this);
+            JellyfishProjectile.Spawn(this, aimBackward);
             return;
         }
         if (item == HeldItemKind.Crouton)
@@ -434,6 +443,7 @@ public sealed class ItemHolder : MonoBehaviour
         RacerProgress me = GetComponent<RacerProgress>();
         RaceDirector race = me == null ? null : me.Director;
         if (race == null || race.Racers == null) return;
+        if (kind == HeldItemKind.CameraFlash) race.RecordFlashUse();
         foreach (RacerProgress racer in race.Racers)
         {
             if (racer == null || racer.gameObject == gameObject ||
