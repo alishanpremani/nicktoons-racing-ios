@@ -47,6 +47,7 @@ public sealed class RaceAudio : MonoBehaviour
     private int previousLaps;
     private float previousStatusRemaining;
     private float previousReceivedHitTime = -100f;
+    private int previousFruit;
     private float previousPickup = -100f;
     private float previousItemUse = float.NegativeInfinity;
     private bool wasPaused;
@@ -195,6 +196,12 @@ public sealed class RaceAudio : MonoBehaviour
             }
         }
         if (Motor != null) previousReceivedHitTime = Motor.LastHitTime;
+        if (Item && Item.Pineapples != previousFruit)
+        {
+            if (Item.Pineapples > previousFruit)
+                effects.PlayOneShot(Item.Powered ? goClip : pickupClip, .75f);
+            previousFruit = Item.Pineapples;
+        }
         if (Boost != null && Boost.LastPickupTime > previousPickup)
         {
             effects.PlayOneShot(pickupClip);

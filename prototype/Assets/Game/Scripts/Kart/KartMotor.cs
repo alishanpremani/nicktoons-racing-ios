@@ -38,8 +38,23 @@ public sealed class KartMotor : MonoBehaviour
     private bool jumpHeld;
     private float jumpElapsed = -1f;
     private float jumpCooldown;
-    private bool wasSliding;
+    private BoostReserve reserve;
+    private const float DriftTierSeconds = .6f;
+    private const float DriftSpeedFloor = 8f;
+    private const float SteeringGrace = .16f;
+    private double lastFloorContact = double.NegativeInfinity;
+    private float driftSeconds;
+    private float neutralSeconds;
+    private float slideDirection;
     private float slideEntrySpeed;
+    private float burstDuration;
+
+    public bool IsSliding { get; private set; }
+    public float DriftProgress => driftSeconds / (3f * DriftTierSeconds);
+    public int DriftLevel => Mathf.Min(3, Mathf.FloorToInt((driftSeconds + .0001f) / DriftTierSeconds));
+    public int DriftTurboLevel { get; private set; }
+    public float DriftTurboRemaining { get; private set; }
+    public float DriftTurboFraction => burstDuration > 0f ? DriftTurboRemaining / burstDuration : 0f;
 
     public float SpeedMetersPerSecond => body == null ? 0f :
         new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
@@ -47,6 +62,8 @@ public sealed class KartMotor : MonoBehaviour
     public float ProjectileSpeedMetersPerSecond => MaximumHorizontalSpeed + 2.2352f;
     public float ForwardSpeedMetersPerSecond => body == null ? 0f :
         Vector3.Dot(body.linearVelocity, transform.forward);
+    public bool PineapplePower { get; set; }
+    public float PineappleBonus => PineapplePower ? 5f * .44704f : 0f;
     public bool OffTrack { get; set; }
     private const float OffTrackPenalty = 10f * .44704f;
     public const float FlipDuration = 1.22f;
@@ -71,7 +88,8 @@ public sealed class KartMotor : MonoBehaviour
         body.angularVelocity = Vector3.zero;
         releaseHeading = true;
         jumpElapsed = -1f;
-        jumpHeld = wasSliding = false;
+        jumpHeld = false;
+        CancelDrift();
         Vector3 velocity = body.linearVelocity;
         body.linearVelocity = new Vector3(velocity.x * .22f, velocity.y, velocity.z * .22f);
     }
@@ -93,10 +111,7 @@ public sealed class KartMotor : MonoBehaviour
     public float SteerInput => steerCommand;
     public float ThrottleInput => throttleCommand;
     public bool IsBoosting => !IsStunned && throttleCommand > 0.01f &&
-        (boostCommand || Time.time < trackBoostUntil);
-    public bool IsSliding => jumpHeld && !IsStunned &&
-        Mathf.Abs(steerCommand) > 0.15f &&
-        Mathf.Abs(ForwardSpeedMetersPerSecond) >= SlideMinimumSpeed;
+        (boostCommand || DriftTurboLevel > 0 || Time.time < trackBoostUntil);
     // Flat courses keep the Rigidbody grounded. Only the visual mesh hops.
     public float JumpHeight => jumpElapsed < 0f ? 0f :
         Mathf.Sin(Mathf.Clamp01(jumpElapsed / Mathf.Max(0.1f, JumpDurationSeconds)) *
@@ -110,7 +125,11 @@ public sealed class KartMotor : MonoBehaviour
     public void ApplyHit(float stunSeconds)
     {
         stunRemaining = Mathf.Max(stunRemaining, Mathf.Max(0f, stunSeconds));
-        if (stunSeconds > 0f) LastHitTime = Time.time;
+        if (stunSeconds > 0f)
+        {
+            LastHitTime = Time.time;
+            CancelDrift();
+        }
     }
 
     public void NotifyItemUsed()
@@ -120,7 +139,7 @@ public sealed class KartMotor : MonoBehaviour
 
     public void ApplyTrackBoost(float multiplier, float durationSeconds)
     {
-        trackBoostMultiplier = Mathf.Max(trackBoostMultiplier, Mathf.Max(1f, multiplier));
+        trackBoostMultiplier = Mathf.Max(Time.time < trackBoostUntil ? trackBoostMultiplier : 1f, multiplier);
         trackBoostUntil = Mathf.Max(trackBoostUntil, Time.time + Mathf.Max(0f, durationSeconds));
     }
 
@@ -174,6 +193,85 @@ public sealed class KartMotor : MonoBehaviour
         jumpHeld = canJump;
     }
 
+    private void OnCollisionEnter(Collision collision) => CheckGround(collision);
+    private void OnCollisionStay(Collision collision) => CheckGround(collision);
+
+    private void CheckGround(Collision collision)
+    {
+        // Floor and ramps are static. A kart, a pickup or a side wall cannot
+        // sustain a drift while the tyres are in the air.
+        if (collision.rigidbody != null) return;
+        for (int i = 0; i < collision.contactCount; i++)
+            if (collision.GetContact(i).normal.y > .65f)
+            {
+                lastFloorContact = Time.fixedTimeAsDouble;
+                return;
+            }
+    }
+
+    private void ClearSlide()
+    {
+        IsSliding = false;
+        neutralSeconds = driftSeconds = 0f;
+    }
+
+    private void CancelDrift()
+    {
+        ClearSlide();
+        DriftTurboLevel = 0;
+        DriftTurboRemaining = 0f;
+    }
+
+    private void UpdateDrift(float dt, float forward, float speed)
+    {
+        if (IsStunned || OffTrack || reverseCommand || brakeCommand > .01f ||
+            throttleCommand <= .01f || Mathf.Abs(ItemSpinDegreesPerSecond) > 1f)
+        {
+            CancelDrift();
+            return;
+        }
+        DriftTurboRemaining = Mathf.Max(0f, DriftTurboRemaining - dt);
+        if (DriftTurboRemaining == 0f) DriftTurboLevel = 0;
+        if (forward < Mathf.Max(DriftSpeedFloor, SlideMinimumSpeed) ||
+            Time.fixedTimeAsDouble - lastFloorContact > dt * 1.5)
+        {
+            ClearSlide();
+            return;
+        }
+        if (!jumpHeld)
+        {
+            if (DriftLevel > 0)
+            {
+                DriftTurboLevel = DriftLevel;
+                DriftTurboRemaining = burstDuration = .4f + .35f * (DriftLevel - 1);
+                if (!reserve) reserve = GetComponent<BoostReserve>();
+                if (reserve) reserve.BankDrift(.5f * DriftLevel);
+            }
+            ClearSlide();
+            return;
+        }
+
+        float steering = Mathf.Abs(steerCommand);
+        if (steering < .25f)
+        {
+            // Forgive a brief centering of the stick, but do not build charge.
+            IsSliding = false;
+            neutralSeconds += dt;
+            if (neutralSeconds > SteeringGrace) ClearSlide();
+            return;
+        }
+        if (driftSeconds == 0f || Mathf.Sign(steerCommand) != slideDirection)
+        {
+            CancelDrift();
+            slideDirection = Mathf.Sign(steerCommand);
+            slideEntrySpeed = speed;
+        }
+        neutralSeconds = 0f;
+        IsSliding = true;
+        float rate = Mathf.Lerp(.5f, 1f, Mathf.InverseLerp(.25f, .85f, steering));
+        driftSeconds = Mathf.Min(3f * DriftTierSeconds, driftSeconds + dt * rate);
+    }
+
     private void FixedUpdate()
     {
         float dt = Time.fixedDeltaTime;
@@ -210,11 +308,10 @@ public sealed class KartMotor : MonoBehaviour
         float turnRate = stunRemaining > 0f ? 0f :
             Mathf.Lerp(TurnRateAtRest, TurnRateAtSpeed, speedFraction) *
             Mathf.Max(0f, ItemSteeringMultiplier);
+        UpdateDrift(dt, forwardSpeed, horizontalSpeed);
         bool poweredSpin = IsBoosting && Mathf.Abs(ItemSpinDegreesPerSecond) > 1f && brakeCommand <= .01f;
-        bool sliding = IsSliding && !poweredSpin;
-        if (sliding && !wasSliding) slideEntrySpeed = horizontalSpeed;
-        wasSliding = sliding;
-        if (sliding) turnRate *= SlideTurnMultiplier;
+        float slideBlend = Mathf.SmoothStep(0f, 1f, driftSeconds / .32f);
+        if (IsSliding) turnRate *= Mathf.Lerp(1f, SlideTurnMultiplier, slideBlend);
         float reverseSteering = forwardSpeed < -0.3f ? -1f : 1f;
         // Wall and kart contacts must not leave a persistent yaw spin. Player
         // steering is the authority for rotation in this arcade controller.
@@ -240,9 +337,11 @@ public sealed class KartMotor : MonoBehaviour
         else if (throttleCommand > 0.01f)
         {
             float padBoost = Time.time < trackBoostUntil ? trackBoostMultiplier : 1f;
-            targetSpeed = TopSpeed * Mathf.Max(0.1f, ItemTopSpeedMultiplier) * padBoost *
-                (boostCommand ? BoostSpeedMultiplier : 1f) * throttleCommand;
-            changeRate = Acceleration * (boostCommand ? BoostSpeedMultiplier : 1f);
+            float turbo = boostCommand ? BoostSpeedMultiplier :
+                Mathf.Lerp(1f, BoostSpeedMultiplier, DriftTurboLevel / 3f);
+            targetSpeed = (TopSpeed + PineappleBonus) * Mathf.Max(0.1f, ItemTopSpeedMultiplier) *
+                padBoost * turbo * throttleCommand;
+            changeRate = Acceleration * turbo;
         }
         else
         {
@@ -254,29 +353,32 @@ public sealed class KartMotor : MonoBehaviour
         if (poweredSpin) changeRate *= 1.65f;
         if (OffTrack && targetSpeed > 0f)
             targetSpeed = Mathf.Max(targetSpeed * .5f, targetSpeed - OffTrackPenalty);
-        if (sliding && targetSpeed > 0f)
-            targetSpeed = Mathf.Min(targetSpeed,
-                slideEntrySpeed * SlideSpeedRetention);
         // In a powered spin redirect the existing momentum along the arc
         // instead of losing it to lateral friction on every physics tick.
-        if (poweredSpin) forwardSpeed = Mathf.Max(0f, horizontalSpeed);
-        float nextSpeed = Mathf.MoveTowards(forwardSpeed, targetSpeed, changeRate * dt);
         Vector3 nextForward = nextRotation * Vector3.forward;
-        // Keep a portion of momentum along the previous heading when turning.
-        // Measuring sideways velocity against the new heading makes the held
-        // jump button produce a real, wider slide instead of only a visual lean.
-        Vector3 lateralVelocity = velocity - nextForward *
-            Vector3.Dot(velocity, nextForward) - Vector3.up * velocity.y;
-        lateralVelocity = Vector3.MoveTowards(lateralVelocity, Vector3.zero,
-            LateralGrip * (sliding ? SlideGripFraction : 1f) * dt);
-        // A slide trades speed for rotation. Sideways momentum must not make
-        // its total horizontal speed rise while the button is held.
-        if (poweredSpin) lateralVelocity = Vector3.zero;
-        float horizontalLimit = sliding
-            ? Mathf.Min(MaximumHorizontalSpeed, horizontalSpeed)
-            : MaximumHorizontalSpeed;
-        Vector3 horizontalVelocity = Vector3.ClampMagnitude(
-            nextForward * nextSpeed + lateralVelocity, horizontalLimit);
+        Vector3 horizontalVelocity;
+        if (IsSliding)
+        {
+            // Let the nose turn ahead of the trajectory without adding speed
+            // through the lateral component. Grip limits the tail's swing.
+            float maxSlip = (1f - SlideGripFraction) * 30f;
+            float slip = -steerCommand * slideBlend * maxSlip;
+            float retained = Mathf.Lerp(1f, SlideSpeedRetention, slideBlend);
+            float cap = Mathf.Min(horizontalSpeed, slideEntrySpeed * retained);
+            float speed = Mathf.MoveTowards(horizontalSpeed, Mathf.Min(targetSpeed, cap), changeRate * dt);
+            horizontalVelocity = Quaternion.Euler(0f, slip, 0f) * nextForward * speed;
+        }
+        else
+        {
+            // Restore grip progressively. A drift exit keeps its sideways
+            // momentum until the tyres have pulled the kart back in line.
+            if (poweredSpin) forwardSpeed = horizontalSpeed;
+            float nextSpeed = Mathf.MoveTowards(forwardSpeed, targetSpeed, changeRate * dt);
+            Vector3 lateral = velocity - nextForward * Vector3.Dot(velocity, nextForward) - Vector3.up * velocity.y;
+            lateral = Vector3.MoveTowards(lateral, Vector3.zero, LateralGrip * dt);
+            horizontalVelocity = nextForward * nextSpeed + (poweredSpin ? Vector3.zero : lateral);
+        }
+        horizontalVelocity = Vector3.ClampMagnitude(horizontalVelocity, MaximumHorizontalSpeed);
         body.linearVelocity = horizontalVelocity + Vector3.up * velocity.y;
         // Shorten physical ramp arcs, with a stronger pull through the descent.
         // Fade near zero vertical speed to leave flat-road contact unchanged.

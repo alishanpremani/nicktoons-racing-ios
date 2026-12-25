@@ -260,7 +260,8 @@ public sealed class MobileKartInput : MonoBehaviour
             Motor.SetJumpHeld(false);
             return;
         }
-        bool boosting = !Motor.IsFlipping && brake < 0.5f && boostHeld && BoostReserve != null &&
+        bool boosting = !Motor.IsStunned && !Motor.IsSliding && Motor.DriftTurboLevel == 0 &&
+            brake < 0.5f && boostHeld && BoostReserve != null &&
             BoostReserve.TrySpend(Time.fixedDeltaTime);
         Motor.SetCommand(steer, brake > 0f ? 0f : 1f, brake, boosting,
             reverseHeld);

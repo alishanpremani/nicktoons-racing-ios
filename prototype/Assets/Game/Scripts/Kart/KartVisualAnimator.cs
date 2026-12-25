@@ -46,6 +46,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform[] itemPuffs;
     private Transform[] sadDrops;
     private Transform[] hazardParticles;
+    private LineRenderer[] stingArcs;
+    private Material stingMaterial;
     private Transform[] driftPuffs;
     private Material flashMaterial;
     private Material sadBlueMaterial;
@@ -171,12 +173,27 @@ public sealed class KartVisualAnimator : MonoBehaviour
         bool placedHazard = IsRearHazard(hazard) && hazardRemaining > 0f;
         float hazardWeight = placedHazard ? Mathf.Clamp01(hazardRemaining / 0.38f) : 0f;
 
-        wheelAngle = Mathf.Repeat(wheelAngle + speed / WheelRadius * Mathf.Rad2Deg * dt, 360f);
+        float sting = itemHolder ? itemHolder.JellyStingRemaining : 0f;
+        float dive = 0f, fishtail = 0f, brace = 0f, tireLock = 0f;
+        if (sting > 0f)
+        {
+            float t = 1f - sting / ItemHolder.JellyStingDuration;
+            // Fast nose compression, a smaller rebound and a delayed
+            // countersteer. The driver's inertia lags the chassis.
+            dive = itemHolder.JellyDive * Mathf.Sin(4f * Mathf.PI * t) * Mathf.Exp(-5f * t);
+            fishtail = itemHolder.JellyYaw * Mathf.Sin(2f * Mathf.PI * t) *
+                (1f - t) * (1f - t) * 1.75f;
+            brace = itemHolder.JellyDive * Mathf.Sin(2f * Mathf.PI * t) * (1f - t);
+            tireLock = 1f - Mathf.SmoothStep(0f, 1f, (t - .23f) / .35f);
+            hitWeight = 0f;
+        }
+        float steering = Mathf.Lerp(visualSteer, -fishtail, Mathf.Clamp01(sting * 6f));
+        wheelAngle = Mathf.Repeat(wheelAngle + (1f-tireLock) * speed / WheelRadius * Mathf.Rad2Deg * dt, 360f);
         for (int i = 0; i < wheels.Length; i++)
         {
             if (wheels[i] == null) continue;
             bool front = wheelRestPositions[i].z > 0f;
-            float frontSteer = front ? visualSteer * 21f : 0f;
+            float frontSteer = front ? steering * 21f : 0f;
             wheels[i].localRotation = Quaternion.Euler(0f, frontSteer, 0f) *
                 wheelRestRotations[i] * Quaternion.Euler(0f, wheelAngle, 0f);
             // The four tires react a little out of phase. This creates an
@@ -211,7 +228,9 @@ public sealed class KartVisualAnimator : MonoBehaviour
         landingCompression *= Mathf.Exp(-dt * 11f);
         float boostLift = visualBoost * 0.065f;
         UpdateEffects(visualBoost, itemAge, lastItem, clock);
-        UpdateDriftEffects(racing && motor.IsSliding, clock);
+        UpdateDriftEffects(racing && (motor.IsSliding ||
+            (tireLock > .1f && speedRatio > .12f && motor.JumpHeight <= .01f)), clock);
+        UpdateStingArcs(sting);
         UpdateHazardEffects(hazard, hazardWeight, clock);
         UpdateDisappointment(disappointed, finishAge);
         float hitShake = hitWeight * Mathf.Sin(hitAge * 41f) * 8f;
@@ -242,6 +261,11 @@ public sealed class KartVisualAnimator : MonoBehaviour
             vibrationLateral * vibrationStrength * 0.65f + hazardRoll +
             (motor.IsSliding ? -visualSteer * 3.5f : 0f));
 
+        if (sting > 0f)
+        {
+            visual.localRotation *= Quaternion.Euler(dive * 7f, fishtail * 26f, -fishtail * 5f);
+            visual.localPosition += Vector3.up * (Mathf.Abs(dive) * .045f + Mathf.Abs(fishtail) * .032f);
+        }
         if (motor.IsFlipping)
         {
             KartMotor.FlipPose(motor.FlipAge, out float rise, out float pitch);
@@ -271,7 +295,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
             lastItem == HeldItemKind.Bubble ? -8f :
             lastItem == HeldItemKind.Jellyfish ? 19f :
             IsRearHazard(lastItem) ? -17f : 0f;
-        if (firedBackward && (lastItem == HeldItemKind.Coconut ||
+        if (firedBackward && (lastItem == HeldItemKind.Coconut || lastItem == HeldItemKind.Jellyfish ||
                               lastItem == HeldItemKind.Bubble))
             firingYaw = 105f;
         float itemBob = lastItem == HeldItemKind.Jellyfish ||
@@ -286,7 +310,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 landingCompression * 0.045f,
                 accelerationLean * 0.025f);
         driver.localRotation = driverRestRotation * Quaternion.Euler(
-            itemWeight * firingPitch - cheer * 13f - visualBoost * 3f -
+            brace * 26f + itemWeight * firingPitch - cheer * 13f - visualBoost * 3f -
             accelerationLean * 3f + landingCompression * 4f +
             (podium ? -5f * finishBlend - celebration * 5f : 0f) +
             disappointment * 26f +
@@ -295,7 +319,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
             vibrationVertical * vibrationStrength * 0.5f,
             itemWeight * firingYaw + (podium ? finishBlend * (14f + Mathf.Sin(finishAge * 4f) * 9f) : disappointed ? Mathf.Sin(finishAge * 6f) * 10f * Mathf.Exp(-finishAge*.48f) : 0f),
             -visualSteer * visualSpeedRatio * (10f + slideWeight * 8f) +
-            itemWeight * firingRoll + hitShake * 1.1f + hazardRoll * 1.3f +
+            fishtail * 12f + itemWeight * firingRoll + hitShake * 1.1f + hazardRoll * 1.3f +
             (podium ? Mathf.Sin(finishAge * 6f) * 12f : cheer * 8f) +
             (disappointed ? Mathf.Sin(finishAge * 2.5f) * 2f : 0f));
         // Tiny squash and recovery make landings and impacts visible without
@@ -304,8 +328,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
         driver.localScale = Vector3.Scale(driverRestScale,
             new Vector3(1f + squash * 0.55f, 1f - squash,
                 1f + squash * 0.3f));
-        PoseSteering(visualSteer);
-        UpdateAccents(clock, visualSpeedRatio, visualSteer, hitWeight,
+        PoseSteering(steering);
+        UpdateAccents(clock, visualSpeedRatio, steering, hitWeight,
             itemWeight, celebration, disappointment);
     }
 
@@ -515,6 +539,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
 
     private void CreateEffects(Transform root)
     {
+        stingArcs = null;
         effectsRoot = new GameObject("Kart Visual Effects").transform;
         effectsRoot.SetParent(root, false);
         jets?.Dispose();
@@ -585,7 +610,8 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private void UpdateEffects(float boostWeight, float itemAge,
         HeldItemKind item, float clock)
     {
-        jets?.Animate(motor.IsBoosting, boostWeight, visualSteer, clock);
+        jets?.Animate(motor.IsBoosting, boostWeight, visualSteer, clock,
+            motor.IsSliding ? motor.DriftLevel : 0, motor.DriftTurboLevel);
         if (itemFlash == null) return;
 
         // An item is spawned at the activation frame, so the release flash
@@ -601,7 +627,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
         }
         float release = 1f - itemAge / 0.26f;
         bool backward = itemHolder != null && itemHolder.LastUsedItemBackward &&
-            (item == HeldItemKind.Coconut || item == HeldItemKind.Bubble);
+            (item == HeldItemKind.Coconut || item == HeldItemKind.Bubble || item == HeldItemKind.Jellyfish);
         bool rearHazard = IsRearHazard(item);
         bool selfEffect = item == HeldItemKind.Shield ||
             item == HeldItemKind.TotemMagic ||
@@ -729,6 +755,56 @@ public sealed class KartVisualAnimator : MonoBehaviour
         }
     }
 
+    // Short electrical discharges run from each side pod to the rear
+    // axle. Reuse the same two strips until a racer swaps visual roots.
+    private void UpdateStingArcs(float remaining)
+    {
+        if (!effectsRoot) return;
+        if (remaining <= 0f)
+        {
+            if (stingArcs != null && stingArcs[0].enabled)
+                foreach (var arc in stingArcs) arc.enabled = false;
+            return;
+        }
+        if (stingArcs == null)
+        {
+            if (!stingMaterial)
+            {
+                stingMaterial = new Material(Shader.Find("Standard"));
+                stingMaterial.color = Color.white;
+                stingMaterial.EnableKeyword("_EMISSION");
+                stingMaterial.SetColor("_EmissionColor", new Color(1.6f, .23f, 1.35f));
+            }
+            stingArcs = new LineRenderer[2];
+            for (int i = 0; i < stingArcs.Length; i++)
+            {
+                var arc = new GameObject("Jellyfish discharge").AddComponent<LineRenderer>();
+                arc.transform.SetParent(effectsRoot, false);
+                arc.sharedMaterial = stingMaterial;
+                arc.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                arc.useWorldSpace = false;
+                arc.positionCount = 9;
+                stingArcs[i] = arc;
+            }
+        }
+        float phase = Mathf.Floor(remaining * 21f);
+        for (int i = 0; i < stingArcs.Length; i++)
+        {
+            var arc = stingArcs[i];
+            arc.enabled = true;
+            arc.widthMultiplier = .047f * Mathf.Clamp01(remaining * 4f);
+            float side = i == 0 ? -1f : 1f;
+            for (int j = 0; j < arc.positionCount; j++)
+            {
+                float u = j / (arc.positionCount - 1f);
+                float arcHeight = 4f * u * (1f - u);
+                float bend = (j % 2 == 0 ? .13f : -.13f) + .1f * Mathf.Sin(j * 3f + phase * 5f + i);
+                arc.SetPosition(j, new Vector3(side * (.51f + arcHeight * (.53f + bend)),
+                    .11f + arcHeight * (.57f - bend), .47f - 1.38f * u));
+            }
+        }
+    }
+
     private void UpdateDriftEffects(bool sliding, float clock)
     {
         if (driftPuffs == null) return;
@@ -765,12 +841,16 @@ public sealed class KartVisualAnimator : MonoBehaviour
         if (flashMaterial != null) Destroy(flashMaterial);
         if (sadBlueMaterial != null) Destroy(sadBlueMaterial);
         if (hazardMaterial != null) Destroy(hazardMaterial);
+        if (stingMaterial != null) Destroy(stingMaterial);
         if (driftMaterial != null) Destroy(driftMaterial);
     }
 
     private void HideEffects()
     {
         jets?.Hide();
+        if (stingArcs != null)
+            foreach (var arc in stingArcs)
+                if (arc) arc.enabled = false;
         if (itemFlash != null) itemFlash.gameObject.SetActive(false);
         if (itemRays != null)
             foreach (Transform part in itemRays)

@@ -103,6 +103,7 @@ public sealed class RaceDirector : MonoBehaviour
         }
         foreach (ItemBox box in FindObjectsByType<ItemBox>(FindObjectsSortMode.None))
             box.gameObject.SetActive(mode != RaceMode.TimeTrial);
+        if (mode != RaceMode.TimeTrial) PineappleCrate.Populate(this);
         State = RaceState.Countdown;
     }
 

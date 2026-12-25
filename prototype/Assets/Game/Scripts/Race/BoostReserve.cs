@@ -24,10 +24,18 @@ public sealed class BoostReserve : MonoBehaviour
     public void Add(float amount)
     {
         if (amount <= 0f) return;
+        float before = Current;
+        BankDrift(amount);
+        LastPickupAmount = Current - before;
+        LastPickupTime = Time.time;
+    }
+
+    // Drift rewards refill the tank without triggering pickup sound or art.
+    public void BankDrift(float amount)
+    {
+        if (amount <= 0f) return;
         Current = Mathf.Clamp(Current + amount, 0f, Mathf.Max(0f, Capacity));
         lastPickupTime = Time.time;
-        LastPickupAmount = amount;
-        LastPickupTime = Time.time;
     }
 
     public bool TrySpend(float deltaTime)

@@ -70,11 +70,15 @@ public static class FlipCheck
                     clip.length < 3f, $"reaction {i} {key}");
             }
         CheckRearShotAndRamp();
+        Require(Object.FindObjectsByType<PineappleCrate>(FindObjectsSortMode.None).Length >= 10, "fruit crates");
+        Require(shield.CollectPineapples(10) && target.CollectPineapples(12) &&
+            target.Pineapples == 10 && motor.PineapplePower, "fruit caps at ten");
         Require(target.TryApplyFlip() && motor.IsFlipping, "direct flip");
+        Require(!motor.PineapplePower && target.Pineapples == 7, "damage costs three fruit");
         motor.SetCommand(1f, 1f, 0f, true);
         Require(shield.TryCollect(HeldItemKind.Shield), "collect shield");
         shield.UseHeldItem();
-        Require(shield.ShieldRemaining > 0 && !shield.TryApplyFlip(), "shield immunity");
+        Require(shield.ShieldRemaining == 7f && !shield.TryApplyFlip() && shield.Powered, "shield immunity");
         var a = shield.GetComponent<Rigidbody>();
         var b = contact.GetComponent<Rigidbody>();
         a.position += a.rotation * Vector3.forward * 11f;
@@ -87,6 +91,7 @@ public static class FlipCheck
         for(int i=3;i<5;i++)
         {
             var victim=GameObject.Find("AI Kart "+i).transform;
+            victim.GetComponent<ItemHolder>().CollectPineapples(10);
             var shot=GameObject.CreatePrimitive(PrimitiveType.Sphere);
             shot.transform.position=victim.position-victim.forward*1.42f;
             shot.transform.rotation=victim.rotation;
@@ -149,9 +154,11 @@ public static class FlipCheck
                     "jellyfish straight rear travel");
                 Require(contact.GetComponent<KartMotor>().IsFlipping && !shield.GetComponent<KartMotor>().IsFlipping,
                     "shield collision affects only opponent");
-                for(int i=3;i<5;i++)
-                    Require(GameObject.Find("AI Kart "+i).GetComponent<KartMotor>().IsFlipping,
-                        i==3?"coconut collision":"jellyfish collision");
+                var nut = GameObject.Find("AI Kart 3").GetComponent<ItemHolder>();
+                var jelly = GameObject.Find("AI Kart 4").GetComponent<ItemHolder>();
+                Require(nut.Motor.IsFlipping && nut.Pineapples == 7, "coconut collision");
+                Require(jelly.Motor.IsStunned && !jelly.Motor.IsFlipping &&
+                    jelly.JellyStingRemaining > 0 && jelly.Pineapples == 7, "grounded jellyfish skid");
                 Require(!target.TryApplyFlip(), "repeat hit cannot restart flip");
                 pause.Pause();
                 pausedAt = Time.time;
@@ -176,6 +183,7 @@ public static class FlipCheck
                 if (age < KartMotor.FlipDuration - .03f && !motor.IsFlipping)
                     throw new System.Exception("Flip ended early at " + age);
                 if (age < KartMotor.FlipDuration + .04f) return;
+                Require(!GameObject.Find("AI Kart 4").GetComponent<KartMotor>().IsStunned, "sting recovery");
                 Require(impactCount == 3, "three flip sound cues in landing order");
                 Require(!motor.IsFlipping && !motor.IsStunned, "control restored after " + KartMotor.FlipDuration + "s");
                 Require(Quaternion.Angle(heading, motor.GetComponent<Rigidbody>().rotation) < 1f, "heading preserved");

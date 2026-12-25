@@ -28,6 +28,11 @@ public sealed class RearPowderHazard : MonoBehaviour
         trigger.size = new Vector3(2.4f, 0.85f, 2.2f);
         RearPowderHazard hazard = patch.AddComponent<RearPowderHazard>();
         hazard.Owner = owner;
+        if (owner.Powered)
+        {
+            patch.transform.localScale = new Vector3(1.5f, 1f, 1.25f);
+            hazard.SpeedMultiplier = .32f;
+        }
         hazard.BuildVisual();
         return hazard;
     }

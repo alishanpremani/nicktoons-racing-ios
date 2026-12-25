@@ -12,7 +12,7 @@ Shader "Kart/TurboWake"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            float4 _Drive;
+            float4 _Drive, _Drift;
             struct Input { float4 vertex : POSITION; float2 uv : TEXCOORD0; float2 part : TEXCOORD1; };
             struct Varyings { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; half3 fx : TEXCOORD1; };
 
@@ -24,7 +24,21 @@ Shader "Kart/TurboWake"
                 float phase = clock * 33 + side * 2.3;
                 float3 p = a.vertex.xyz;
                 float intensity = weight;
-                if (part < 1.5)
+                if (part > 10.5)
+                {
+                    // Stagger short ballistic streaks off each rear contact patch.
+                    float seed = part - 11;
+                    float level = _Drift.x;
+                    float phaseOffset = frac(seed * .618 + side * .37);
+                    float age = frac(clock * (4.6 + phaseOffset) + phaseOffset);
+                    float d = age + u * .19;
+                    p = float3(side * .72, -.31, -.93);
+                    p.x += (side * (.24 + .42 * phaseOffset) - steer * .56) * d;
+                    p.y += d * (1.13 - d) * (.6 + phaseOffset) + edge * .036 * (1 - u * .83);
+                    p.z -= d * (.8 + level * .4);
+                    intensity = seed < level * 3 ? 1.0 - age * age : 0;
+                }
+                else if (part < 1.5)
                 {
                     float swell = saturate(u * 6);
                     float width = (.106 + .24 * swell) * (1.0 - u * .88);
@@ -64,12 +78,21 @@ Shader "Kart/TurboWake"
             {
                 half u = i.uv.x, r = abs(i.uv.y);
                 half strength = i.fx.y, pulse = i.fx.z;
+                half tier = i.fx.x > 10.5 ? _Drift.x : _Drift.y;
+                half3 tint = tier < 1.5 ? half3(.04,.76,1) : tier < 2.5 ?
+                    half3(1,.56,.025) : half3(1,.09,.63);
+                if (i.fx.x > 10.5)
+                {
+                    half alpha = strength * (1 - r*r);
+                    return half4(lerp(tint,half3(1,1,1),saturate(1-r-u)) * alpha * 1.6, alpha);
+                }
                 if (i.fx.x < 1.5)
                 {
                     half heat = saturate(1.18 - r - u*.48);
                     half3 color = lerp(half3(1,.08,.015),half3(1,.70,.035),smoothstep(.24,.59,heat));
                     color = lerp(color,half3(1,1,.86),smoothstep(.62,.89,heat));
                     color = lerp(color,half3(.35,.91,1),saturate(1-u*5)*heat);
+                    if (tier > 0) color = lerp(tint, half3(1,1,1),smoothstep(.48,.93,heat));
                     half opacity = strength * smoothstep(0,.45,heat) * (1-smoothstep(.66,1,u));
                     return half4(color * opacity * (1.14 + .32*pulse), opacity);
                 }

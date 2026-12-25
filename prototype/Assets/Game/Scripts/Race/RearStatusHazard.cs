@@ -12,7 +12,7 @@ public sealed class RearStatusHazard : MonoBehaviour
 
     private Transform visual;
     private float bornAt;
-    private bool spent;
+    private bool spent, upgraded;
     private float restHeight;
 
     public static RearStatusHazard Spawn(ItemHolder owner, HeldItemKind kind)
@@ -27,6 +27,20 @@ public sealed class RearStatusHazard : MonoBehaviour
         RearStatusHazard hazard = root.AddComponent<RearStatusHazard>();
         hazard.Owner = owner;
         hazard.Kind = kind;
+        // Capture the upgrade now, even if the owner loses fruit before impact.
+        if (owner.Powered)
+        {
+            if (kind == HeldItemKind.GrittyLitter)
+                root.transform.localScale = new Vector3(1.8f, 1f, 1f);
+            else if (kind == HeldItemKind.Trashcan)
+            {
+                root.transform.localScale = Vector3.one * 1.35f;
+                hazard.LifetimeSeconds = 18f;
+            }
+            else
+                root.transform.localScale = new Vector3(1.25f, 1f, 1.4f);
+            hazard.upgraded = true;
+        }
         hazard.Build();
         return hazard;
     }
@@ -80,6 +94,7 @@ public sealed class RearStatusHazard : MonoBehaviour
         if (victim == Owner && Time.time - bornAt < OwnerGraceSeconds) return;
         float duration = Kind == HeldItemKind.Trashcan ? 3.8f :
             Kind == HeldItemKind.GrittyLitter ? 1.7f : 3.0f;
+        if (upgraded && Kind == HeldItemKind.Goooze) duration += .75f;
         bool hit = victim.TryApplyStatus(Kind, duration);
         if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
         if (!hit) CoconutHitEffect.Spawn(victim.transform, false);

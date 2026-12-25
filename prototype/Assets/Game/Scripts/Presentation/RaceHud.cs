@@ -22,7 +22,17 @@ public sealed class RaceHud : MonoBehaviour
     private string hitNoticeText;
     private float observedItemResultTime = float.NegativeInfinity;
     private float observedBoostPickupTime = -100f;
-    private int boostPickupAmount;
+    private GUIStyle gaugeStyle;
+    private Texture2D pineappleIcon;
+    private string boostPickupText;
+    private static readonly Color[] DriftColors =
+    {
+        new Color32(55, 218, 255, 255),
+        new Color32(255, 182, 46, 255),
+        new Color32(255, 85, 200, 255)
+    };
+    private static readonly string[] Charging = { "DRIFT", "DRIFT I", "DRIFT II", "DRIFT III" };
+    private static readonly string[] Released = { "", "TURBO I", "TURBO II", "TURBO III" };
     private float boostPickupNoticeUntil;
     private RaceState previousState = RaceState.Menu;
     private float resultsEnteredAt = -100f;
@@ -35,6 +45,7 @@ public sealed class RaceHud : MonoBehaviour
     private void OnDestroy()
     {
         minimap.Dispose();
+        if (pineappleIcon) Destroy(pineappleIcon);
     }
 
     private void Update()
@@ -65,7 +76,8 @@ public sealed class RaceHud : MonoBehaviour
         {
             if (Boost.LastPickupTime > observedBoostPickupTime)
             {
-                boostPickupAmount = Mathf.RoundToInt(Boost.LastPickupAmount);
+                boostPickupText = Boost.LastPickupAmount >= .05f
+                    ? "+" + Boost.LastPickupAmount.ToString("0.#") : null;
                 boostPickupNoticeUntil = Time.time + 1f;
                 observedBoostPickupTime = Boost.LastPickupTime;
             }
@@ -123,18 +135,7 @@ public sealed class RaceHud : MonoBehaviour
             DrawRaceText(new Rect(safe.xMin + safe.width * 0.40f, top + 2f,
                 safe.width * 0.20f, hudUnit * 1.75f), placeText,
                 hudUnit * 1.55f, TextAnchor.MiddleCenter, true);
-            float reserve = Boost == null ? 0f : Boost.Current;
-            float capacity = Boost == null ? 10f : Mathf.Max(1f, Boost.Capacity);
-            // Reserve the far right of the top row for the pause control.
-            Rect boostPanel = new Rect(safe.xMin + safe.width * 0.61f,
-                top + hudUnit * 1.65f, safe.width * 0.27f, hudUnit * 2.40f);
-            string boostText = "BOOST " + reserve.ToString("0.0") + "/" + capacity.ToString("0");
-            if (Time.time < boostPickupNoticeUntil)
-                boostText += "  +" + boostPickupAmount;
-            DrawRaceText(new Rect(boostPanel.x, boostPanel.y,
-                boostPanel.width, hudUnit * 1.05f), boostText,
-                hudUnit * 0.78f, TextAnchor.MiddleCenter, false);
-            DrawBoostBar(boostPanel, reserve, capacity);
+            if (Event.current.type == EventType.Repaint) DrawBoostBar(safe, top);
 
             string itemText = Director.Mode == RaceMode.TimeTrial
                 ? "BEST LAP: " + (Director.BestLapSeconds > 0f
@@ -156,6 +157,8 @@ public sealed class RaceHud : MonoBehaviour
                 hudUnit * 5.60f);
             HeldItemKind displayItem = Item == null ? HeldItemKind.None :
                 Item.DisplayItem;
+            bool showFruit = Item && Director.Mode != RaceMode.TimeTrial;
+            bool powered = showFruit && Item.Pineapples >= 10;
             if (displayItem != HeldItemKind.None &&
                 Director.Mode != RaceMode.TimeTrial)
             {
@@ -178,14 +181,27 @@ public sealed class RaceHud : MonoBehaviour
                         size + 4f, size + 4f), Texture2D.whiteTexture);
                     GUI.color = beforeIcon;
                     GUI.DrawTexture(icon, iconTexture, ScaleMode.ScaleToFit, true);
-                    float inset = size + hudUnit * 0.20f;
+                    if (powered && !Item.IsShuffling)
+                        GUI.DrawTexture(icon, Texture2D.whiteTexture, ScaleMode.StretchToFill,
+                            true, 0f, DriftColors[1], hudUnit * .12f, 0f);
+                    float inset = size + hudUnit * 0.35f;
                     itemRow.x += inset;
                     itemRow.width -= inset;
                 }
             }
+            if (showFruit)
+            {
+                if (Event.current.type == EventType.Repaint)
+                    DrawPineappleCount(itemRow, hudUnit, powered);
+                itemRow.yMin += hudUnit * 2.05f;
+            }
             if (!string.IsNullOrEmpty(itemText))
-                DrawRaceText(itemRow, itemText,
-                    hudUnit * 1.02f, TextAnchor.MiddleLeft, false);
+            {
+                raceTextStyle.fontSize = Mathf.RoundToInt(hudUnit * 1.02f);
+                FitText(itemText, raceTextStyle, itemRow.width);
+                DrawRaceText(itemRow, itemText, raceTextStyle.fontSize,
+                    TextAnchor.MiddleLeft, powered && Item.HasItem);
+            }
             if (Item != null && Director.State == RaceState.Racing &&
                 (Item.StatusRemaining > 0f || Item.FlashRemaining > 0f))
             {
@@ -215,8 +231,9 @@ public sealed class RaceHud : MonoBehaviour
                     Input.BrakeInput.ToString("0") + "  STEER " +
                     Input.SteerInput.ToString("0");
                 labelStyle.fontSize = Mathf.RoundToInt(hudUnit * 0.65f);
+                FitText(inputText, labelStyle, safe.width * .22f);
                 GUI.Box(new Rect(safe.xMin + safe.width * 0.39f,
-                    top + hudUnit * 3.18f, safe.width * 0.36f,
+                    top + hudUnit * 3.18f, safe.width * 0.22f,
                     hudUnit * 0.86f), inputText, labelStyle);
             }
     #endif
@@ -282,7 +299,7 @@ public sealed class RaceHud : MonoBehaviour
                 DrawFinishChecks(banner, tone);
                 centerStyle.normal.textColor = tone;
                 centerStyle.fontSize = Mathf.RoundToInt(unit * (win ? 1.48f : 1.12f) * (1+.12f*bounce));
-                FitFinishText(reveal, centerStyle, banner.width - banner.height * 2.4f);
+                FitText(reveal, centerStyle, banner.width - banner.height * 2.4f);
                 GUI.Label(banner,reveal,centerStyle);
                 if (podium)
                 {
@@ -321,7 +338,7 @@ public sealed class RaceHud : MonoBehaviour
             centerStyle.fontSize = Mathf.RoundToInt(unit * 1.35f);
             string title = Director.Mode == RaceMode.TimeTrial ? "TIME TRIAL FINISHED" :
                 place == 1 ? "VICTORY!" : place <= 3 ? "PODIUM FINISH" : "RACE FINISHED";
-            FitFinishText(title, centerStyle, panel.width - unit * 4f);
+            FitText(title, centerStyle, panel.width - unit * 4f);
             GUI.Label(new Rect(panel.x, panel.y, panel.width, unit * 1.64f), title, centerStyle);
 
             string result = Director.Mode == RaceMode.TimeTrial
@@ -338,7 +355,7 @@ public sealed class RaceHud : MonoBehaviour
             if (Director.Mode == RaceMode.TimeTrial && Director.BestLapSeconds > 0f)
                 record += "       BEST LAP  " + Director.BestLapSeconds.ToString("0.0") + "s";
             labelStyle.fontSize = Mathf.RoundToInt(unit * 0.65f);
-            FitFinishText(record, labelStyle, panel.width - 30f);
+            FitText(record, labelStyle, panel.width - 30f);
             GUI.Label(new Rect(panel.x + 15f, panel.y + unit * 2.70f,
                 panel.width - 30f, unit * 0.8f), record, labelStyle);
 
@@ -366,7 +383,7 @@ public sealed class RaceHud : MonoBehaviour
         }
     }
 
-    private static void FitFinishText(string text, GUIStyle style, float width)
+    private static void FitText(string text, GUIStyle style, float width)
     {
         float measured = style.CalcSize(new GUIContent(text)).x;
         if (measured > width)
@@ -411,7 +428,7 @@ public sealed class RaceHud : MonoBehaviour
             "   " + CupProgression.DifficultyName +
             "   YOUR PLACE " + CupProgression.LastPlace(0) +
             "   +" + CupProgression.LastAward(0) + " PTS";
-        FitFinishText(summary, labelStyle, panel.width - 24f);
+        FitText(summary, labelStyle, panel.width - 24f);
         GUI.Label(new Rect(panel.x + 12f, panel.y + unit * 1.10f,
             panel.width - 24f, unit * 0.73f), summary, labelStyle);
 
@@ -432,7 +449,7 @@ public sealed class RaceHud : MonoBehaviour
                 " PTS     LAST " + CupProgression.LastPlace(slot) +
                 "  +" + CupProgression.LastAward(slot);
             labelStyle.fontSize = Mathf.RoundToInt(unit * .69f);
-            FitFinishText(row, labelStyle, panel.width - 24f);
+            FitText(row, labelStyle, panel.width - 24f);
             labelStyle.normal.textColor = slot == 0 ? tone : Color.white;
             GUI.Label(new Rect(panel.x + 12f, rowY + (rank - 1) * rowHeight,
                 panel.width - 24f, rowHeight), row, labelStyle);
@@ -447,7 +464,7 @@ public sealed class RaceHud : MonoBehaviour
                 : "NEXT: " + CupProgression.TrackNames[CupProgression.RaceIndex + 1];
         labelStyle.normal.textColor = Color.white;
         labelStyle.fontSize = Mathf.RoundToInt(unit * .65f);
-        FitFinishText(outcome, labelStyle, panel.width - 24f);
+        FitText(outcome, labelStyle, panel.width - 24f);
         GUI.Label(new Rect(panel.x + 12f, panel.yMax - unit * 1.40f,
             panel.width - 24f, unit * 0.68f), outcome, labelStyle);
 
@@ -484,24 +501,154 @@ public sealed class RaceHud : MonoBehaviour
         GUI.Label(rect, content, raceTextStyle);
     }
 
-    private void DrawBoostBar(Rect panel, float reserve, float capacity)
+    private void DrawPineappleCount(Rect row, float unit, bool powered)
     {
-        // A continuous fill exposes partial reserve, including the last fraction.
-        float margin = Mathf.Max(9f, panel.width * 0.025f);
-        float width = panel.width - 2f * margin;
-        float height = Mathf.Max(12f, panel.height * 0.30f);
-        float y = panel.yMax - height - margin;
-        Color old = GUI.color;
-        float x = panel.x + margin;
-        GUI.color = new Color(0.08f, 0.2f, 0.34f, 0.88f);
-        GUI.DrawTexture(new Rect(x, y, width, height), Texture2D.whiteTexture);
-        float filledWidth = width * Mathf.Clamp01(reserve / capacity);
-        if (filledWidth > 0.5f)
+        if (!pineappleIcon) pineappleIcon = CreatePineappleIcon();
+        float w = Mathf.Min(row.width, unit * (powered ? 12f : 5.2f));
+        var badge = new Rect(row.x, row.y + .48f * unit, w, unit * 1.86f);
+        Color navy = new Color32(8, 18, 40, 242);
+        Color gold = new Color32(255, 197, 52, 255);
+        GaugeFill(badge, powered ? gold : navy, unit * .55f);
+        float fruit = Mathf.Min(w * .30f, unit * 1.55f);
+        GUI.DrawTexture(new Rect(badge.x + .10f * unit, badge.y - .15f * unit,
+            fruit, badge.height + unit * .18f), pineappleIcon, ScaleMode.ScaleToFit);
+        Rect number = new Rect(badge.x + fruit + unit * .15f, badge.y,
+            w - fruit - unit * .38f, badge.height);
+        GaugeLabel(number, Item.Pineapples + "/10" + (powered ? "   UPGRADED" : ""),
+            unit * .95f, powered ? navy : Color.white, TextAnchor.MiddleCenter);
+    }
+
+    // Small, cached fruit silhouette with a diamond skin and a fanned crown.
+    private static Texture2D CreatePineappleIcon()
+    {
+        const int w = 64, h = 80;
+        var icon = new Texture2D(w, h, TextureFormat.RGBA32, true)
+            { name = "Pineapple HUD", wrapMode = TextureWrapMode.Clamp };
+        var pixels = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
         {
-            GUI.color = new Color(0.13f, 0.77f, 1f, 0.96f);
-            GUI.DrawTexture(new Rect(x, y, filledWidth, height), Texture2D.whiteTexture);
+            float u = x - 31.5f;
+            float v = y - 27f;
+            float radius = u * u / 529f + v * v / 676f;
+            Color ink = new Color32(22, 38, 58, 255);
+            if (radius <= 1f)
+            {
+                bool cross = (x + y) % 18 < 3 || (x - y + 90) % 18 < 3;
+                Color peel = Color.Lerp(new Color32(255,128,22,255),
+                    new Color32(255,242,88,255), .5f + (v - u) / 54f);
+                pixels[y*w+x] = radius > .79f ? ink :
+                    cross ? (Color)new Color32(211,102,24,255) : peel;
+            }
+            if (y < 45) continue;
+            float t = (y - 45f) / 34f;
+            float edge = Mathf.Min(Mathf.Abs(u) - 7f * (1f - t),
+                Mathf.Abs(Mathf.Abs(u) - 4f - 34f*t) - 10f * (1f - 1.65f*t));
+            if (edge < 2f) pixels[y*w+x] = edge > 0f ? ink :
+                Color.Lerp(new Color32(19,162,87,255), new Color32(170,255,74,255), t);
         }
-        GUI.color = old;
+        icon.SetPixels32(pixels);
+        icon.Apply(true, true);
+        return icon;
+    }
+
+    private static void GaugeFill(Rect area, Color color, float radius)
+    {
+        GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+            color, 0f, Mathf.Min(radius, area.width * .5f));
+    }
+
+    private void GaugeLabel(Rect area, string text, float size, Color color, TextAnchor align)
+    {
+        gaugeStyle.fontSize = Mathf.RoundToInt(size);
+        gaugeStyle.alignment = align;
+        gaugeStyle.normal.textColor = color;
+        FitText(text, gaugeStyle, area.width);
+        GUI.Label(area, text, gaugeStyle);
+    }
+
+    private void DrawBoostBar(Rect safe, float top)
+    {
+        // Align to the pause button and leave the central speed readout clear.
+        float h = safe.height * .125f;
+        float right = safe.xMax - safe.height * .158f;
+        float w = Mathf.Min(safe.width * .27f, right - safe.xMin - safe.width * .625f);
+        if (w <= 0f) return;
+        Rect frame = new Rect(right - w, top + safe.height * .017f, w, h);
+        Rect rail = new Rect(frame.x + h * .14f, frame.y + h * .56f, w - h * .28f, h * .30f);
+        float reserve = Boost ? Boost.Current : 0f;
+        float capacity = Boost ? Mathf.Max(1f, Boost.Capacity) : 10f;
+        float fill = Mathf.Clamp01(reserve / capacity);
+        bool active = Motor && Motor.IsBoosting;
+        int turbo = Motor ? Motor.DriftTurboLevel : 0;
+        bool charging = Motor && Motor.IsSliding;
+        Color accent = turbo > 0 ? DriftColors[turbo - 1] :
+            active || fill >= 1f ? DriftColors[1] : DriftColors[0];
+        float pickup = Mathf.Clamp01(boostPickupNoticeUntil - Time.time);
+        Color rim = Color.Lerp(accent, Color.white, pickup * pickup);
+        Color navy = new Color32(8, 18, 40, 242);
+        Color empty = new Color32(41, 63, 96, 255);
+        GaugeFill(frame, navy, h * .23f);
+        GUI.DrawTexture(frame, Texture2D.whiteTexture, ScaleMode.StretchToFill, true,
+            0f, rim, h * .025f, h * .23f);
+
+        // Three swept strokes pulse in sequence when the kart is under power.
+        float y = frame.y + h * .09f;
+        float em = Mathf.Min(h, w / 4f);
+        var matrix = GUI.matrix;
+        GUIUtility.RotateAroundPivot(21f, new Vector2(rail.x + .19f * em, y + h * .2f));
+        for (int i = 0; i < 3; i++)
+        {
+            float shine = active ? Mathf.Repeat(Time.time * 2.5f - i / 3f, 1f) : 0f;
+            GaugeFill(new Rect(rail.x + em * (.04f + .125f * i), y + h * .08f,
+                em * .08f, h * .24f), Color.Lerp(accent, Color.white, shine), em * .02f);
+        }
+        GUI.matrix = matrix;
+        float inset = em * .50f;
+        GaugeLabel(new Rect(rail.x + inset, y, rail.width * .42f - inset, h * .4f),
+            "BOOST", em * .29f, accent, TextAnchor.MiddleLeft);
+        if (pickup > 0f && boostPickupText != null)
+            GaugeLabel(new Rect(rail.x + rail.width * .42f, y, rail.width * .21f, h * .4f),
+                boostPickupText, em * .27f, new Color(1f, .85f, .36f, Mathf.Clamp01(pickup * 4f)),
+                TextAnchor.MiddleCenter);
+        GaugeLabel(new Rect(rail.x + rail.width * .63f, y, rail.width * .37f, h * .4f),
+            reserve.ToString("0.0") + " / " + capacity.ToString("0"), em * .29f,
+            Color.white, TextAnchor.MiddleRight);
+
+        // The upper rail shows spendable fuel only, even during a free drift burst.
+        GaugeFill(rail, empty, rail.height * .5f);
+        float length = rail.width * fill;
+        if (length > .5f)
+        {
+            GaugeFill(new Rect(rail.x, rail.y, length, rail.height), accent, rail.height * .5f);
+            if (length > rail.height)
+                GaugeFill(new Rect(rail.x + h * .09f, rail.y + h * .04f,
+                    length - h * .18f, h * .075f), new Color(1f,1f,1f,.48f), h * .04f);
+        }
+
+        if (!charging && turbo == 0) return;
+        int level = charging ? Motor.DriftLevel : turbo;
+        Color tier = DriftColors[Mathf.Max(0, level - 1)];
+        float lower = frame.yMax + h * .04f;
+        GaugeFill(new Rect(frame.x, lower, w, h * .52f), navy, h * .18f);
+        GaugeLabel(new Rect(rail.x, lower, rail.width * .33f, h * .52f),
+            charging ? Charging[level] : Released[level], em * .235f,
+            level == 0 ? Color.white : tier, TextAnchor.MiddleLeft);
+        // Each filled stage is a banked tier. On release the same space
+        // becomes a countdown, separate from the persistent boost reserve.
+        int cells = charging ? 3 : 1;
+        float gap = h * .04f;
+        float width = (rail.width * .65f - (cells - 1) * gap) / cells;
+        for (int i = 0; i < cells; i++)
+        {
+            Rect cell = new Rect(rail.x + rail.width * .35f + i * (width + gap),
+                lower + h * .17f, width, h * .18f);
+            GaugeFill(cell, empty, h * .055f);
+            cell.width *= charging ? Mathf.Clamp01(Motor.DriftProgress * 3f - i) :
+                Mathf.Clamp01(Motor.DriftTurboFraction);
+            if (cell.width > .5f)
+                GaugeFill(cell, charging ? DriftColors[i] : tier, h * .055f);
+        }
     }
 
     private void InitializeStyles()
@@ -528,6 +675,7 @@ public sealed class RaceHud : MonoBehaviour
             alignment = TextAnchor.MiddleCenter,
             wordWrap = false
         };
+        gaugeStyle = new GUIStyle(raceTextStyle) { padding = new RectOffset() };
         raceShadowStyle = new GUIStyle(raceTextStyle);
         raceShadowStyle.normal.textColor = new Color(0.05f, 0.08f, 0.17f);
     }

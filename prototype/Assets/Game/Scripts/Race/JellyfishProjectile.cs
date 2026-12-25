@@ -43,6 +43,12 @@ public sealed class JellyfishProjectile : MonoBehaviour
         body.constraints = RigidbodyConstraints.FreezeRotation;
         JellyfishProjectile projectile = jellyfish.AddComponent<JellyfishProjectile>();
         projectile.Owner = owner;
+        if (owner.Powered)
+        {
+            projectile.TurnDegreesPerSecond = 330f;
+            projectile.UntargetedLifetime = 6f;
+            jellyfish.transform.localScale *= 1.25f;
+        }
         projectile.rearShot = fireBackward;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
         body.linearVelocity = heading * projectile.Speed;
@@ -177,7 +183,8 @@ public sealed class JellyfishProjectile : MonoBehaviour
         spent = true;
         if (victim != null)
         {
-            bool hit = victim.TryApplyFlip();
+            Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : body.position;
+            bool hit = victim.TryApplyJellySting(point, direction);
             if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
             CoconutHitEffect.Spawn(victim.transform, hit, HeldItemKind.Jellyfish);
         }

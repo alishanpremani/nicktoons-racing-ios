@@ -23,7 +23,7 @@ public sealed class BubbleProjectile : MonoBehaviour
         bubble.name = "SpongeBob Bubble";
         bubble.transform.position = owner.transform.position + direction * 2f +
             Vector3.up * 0.55f;
-        bubble.transform.localScale = Vector3.one * 1.18f;
+        bubble.transform.localScale = Vector3.one * (owner.Powered ? 1.55f : 1.18f);
         bubble.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
         if (WeaponVisual.Mount(bubble.transform, HeldItemKind.Bubble, 1f) != null)
             bubble.GetComponent<Renderer>().enabled = false;
@@ -34,6 +34,7 @@ public sealed class BubbleProjectile : MonoBehaviour
         body.constraints = RigidbodyConstraints.FreezeRotation;
         BubbleProjectile projectile = bubble.AddComponent<BubbleProjectile>();
         projectile.Owner = owner;
+        if (owner.Powered) projectile.TrapSeconds = 1.8f;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
         body.linearVelocity = direction * projectile.Speed;
         Collider collider = bubble.GetComponent<Collider>();

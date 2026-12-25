@@ -28,6 +28,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
         GameObject art = new GameObject("Crouton Launcher Projectile");
         ArcCroutonProjectile projectile = art.AddComponent<ArcCroutonProjectile>();
         projectile.Owner = owner;
+        if (owner.Powered) projectile.BlastRadius = 10f;
         projectile.origin = owner.transform.position + direction * 1.8f;
         projectile.landing = owner.transform.position + direction * 17f;
         projectile.origin.y += 0.4f;
@@ -42,7 +43,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
             owner.Motor.ProjectileSpeedMetersPerSecond;
         projectile.transform.position = projectile.origin;
         projectile.bornAt = Time.time;
-        projectile.toast = WeaponVisual.Mount(art.transform, HeldItemKind.Crouton, 0.83f);
+        projectile.toast = WeaponVisual.Mount(art.transform, HeldItemKind.Crouton, owner.Powered ? 1.1f : .83f);
         return projectile;
     }
 

@@ -21,6 +21,31 @@ public enum HeldItemKind
 public sealed class ItemHolder : MonoBehaviour
 {
     public KartMotor Motor;
+    public const int PineappleCap = 10;
+    public int Pineapples { get; private set; }
+    public bool Powered => Pineapples == PineappleCap;
+
+    public bool CollectPineapples(int amount)
+    {
+        if (amount <= 0 || Powered || !Motor) return false;
+        Pineapples += Mathf.Min(amount, PineappleCap - Pineapples);
+        Motor.PineapplePower = Powered;
+        return true;
+    }
+
+    // Only confirmed weapon impacts cost fruit. Wall contact, misses,
+    // blocked attacks and respawn stuns never reach this method.
+    private void LoseFruit()
+    {
+        Pineapples = Mathf.Max(0, Pineapples - 3);
+        if (Motor) Motor.PineapplePower = false;
+    }
+
+    private void RewardBoost(float amount)
+    {
+        if (TryGetComponent<BoostReserve>(out var reserve)) reserve.Add(amount);
+    }
+
     public HeldItemKind HeldItem { get; private set; }
     public bool IsShuffling => pendingItem != HeldItemKind.None;
     public HeldItemKind DisplayItem => IsShuffling ? previewItem : HeldItem;
@@ -47,6 +72,11 @@ public sealed class ItemHolder : MonoBehaviour
     public float ShieldTopSpeedMultiplier = 1.18f;
     public float ItemShuffleSeconds = 2f;
     public float ShieldRemaining { get; private set; }
+    public const float JellyStingDuration = .86f;
+    private float stingUntil;
+    public float JellyStingRemaining => Mathf.Max(0f, stingUntil - Time.time);
+    public float JellyYaw { get; private set; }
+    public float JellyDive { get; private set; }
     public float SlowRemaining => Mathf.Max(0f, slowUntil - Time.time);
     public float FlashRemaining => Mathf.Max(0f, flashUntil - Time.time);
     public float StatusRemaining => Mathf.Max(0f, statusUntil - Time.time);
@@ -143,6 +173,7 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (Motor == null || Motor.IsFlipping || ShieldRemaining > 0f || Time.time < nextHitAllowed)
             return false;
+        LoseFruit();
         Motor.BeginFlip();
         nextHitAllowed = Time.time + Mathf.Max(KartMotor.FlipDuration, HitImmunitySeconds);
         return true;
@@ -269,7 +300,7 @@ public sealed class ItemHolder : MonoBehaviour
             WeaponVisual.Mount(transform, item, 1.1f, 1.57f, 0.95f);
         if (item == HeldItemKind.Shield)
         {
-            ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds);
+            ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds) + (Powered ? 2f : 0f);
             shieldActivatedAt = Time.time;
             EnsureShieldVisual();
             return;
@@ -305,6 +336,7 @@ public sealed class ItemHolder : MonoBehaviour
         if (item == HeldItemKind.TotemMagic)
         {
             HeldItem = stolen;
+            if (Powered) RewardBoost(stoleItem ? 2f : 1f);
             LastItemResult = stoleItem ? "STOLE " + stolen.ToString().ToUpperInvariant() :
                 "NO ITEM TO STEAL";
             LastItemResultTime = Time.time;
@@ -318,15 +350,26 @@ public sealed class ItemHolder : MonoBehaviour
         }
         if (item == HeldItemKind.TimeMachine)
         {
+            if (Powered) Motor.ApplyTrackBoost(1.25f, 1.2f);
             CoconutHitEffect.Spawn(transform, true, item);
             return;
         }
 
+        FireCoconut(aimBackward, 0f);
+        if (Powered)
+        {
+            FireCoconut(aimBackward, -1.12f);
+            FireCoconut(aimBackward, 1.12f);
+        }
+    }
+
+    private void FireCoconut(bool aimBackward, float lane)
+    {
         // The PS1 coconut rolls forward along the ground; homing belongs to
         // the jellyfish item, not the coconut.
         GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         projectile.name = "Coconut Projectile";
-        if (WeaponVisual.Mount(projectile.transform, item, 1.12f) != null)
+        if (WeaponVisual.Mount(projectile.transform, HeldItemKind.Coconut, 1.12f) != null)
             projectile.GetComponent<Renderer>().enabled = false;
         projectile.transform.localScale = Vector3.one * 0.9f;
         Vector3 direction = aimBackward ? -transform.forward : transform.forward;
@@ -334,7 +377,7 @@ public sealed class ItemHolder : MonoBehaviour
         direction.Normalize();
         // Give the larger coconut clearance before its road-following motion
         // samples the surface on the next physics step.
-        projectile.transform.position = transform.position + direction * 2f +
+        projectile.transform.position = transform.position + transform.right * lane + direction * 2f +
             Vector3.up * 0.25f;
         Rigidbody body = projectile.AddComponent<Rigidbody>();
         body.mass = 0.7f;
@@ -352,9 +395,41 @@ public sealed class ItemHolder : MonoBehaviour
             Physics.IgnoreCollision(projectileCollider, ownerCollider);
     }
 
+    public bool TryApplyJellySting(Vector3 point, Vector3 travel)
+    {
+        if (!Motor || Motor.IsFlipping || ShieldRemaining > 0f || Time.time < nextHitAllowed)
+            return false;
+
+        // The sting locks the tires briefly. A head-on impact sheds more
+        // speed than a rear hit. Preserve the ramp trajectory in either case.
+        Rigidbody body = Motor.GetComponent<Rigidbody>();
+        Vector3 velocity = body.linearVelocity;
+        Vector3 planar = Vector3.ProjectOnPlane(velocity, Vector3.up);
+        Vector3 incoming = transform.InverseTransformDirection(travel.normalized);
+        Vector3 arm = transform.InverseTransformPoint(point);
+        float motion = Mathf.Clamp01(planar.magnitude / Mathf.Max(1f, Motor.TopSpeed));
+        float retention = Mathf.Lerp(.35f, .61f, (1f + incoming.z) * .5f);
+        float shove = Mathf.Clamp(incoming.x - .55f * arm.x, -1f, 1f);
+        body.linearVelocity = planar * retention + Vector3.up * velocity.y +
+            transform.right * (shove * (2f + motion * 5f));
+
+        // An off-centre hit yaws the visible chassis, then the driver
+        // countersteers. Keep the camera and motor on the original heading.
+        float torque = arm.z * incoming.x - arm.x * incoming.z;
+        JellyYaw = Mathf.Clamp(1.4f * torque + Motor.SteerInput * .24f, -1f, 1f);
+        JellyDive = Mathf.Sign(Vector3.Dot(velocity, transform.forward)) *
+            Mathf.Lerp(.28f, 1f, motion);
+        LoseFruit();
+        Motor.ApplyHit(JellyStingDuration);
+        stingUntil = Time.time + JellyStingDuration;
+        nextHitAllowed = Time.time + Mathf.Max(JellyStingDuration, HitImmunitySeconds);
+        return true;
+    }
+
     public bool TryApplyHit(float stunSeconds)
     {
         if (ShieldRemaining > 0f || Time.time < nextHitAllowed || Motor == null) return false;
+        LoseFruit();
         Motor.ApplyHit(stunSeconds);
         Rigidbody body = GetComponent<Rigidbody>();
         if (body != null) body.linearVelocity *= 0.35f;
@@ -366,6 +441,7 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (ShieldRemaining > 0f || Time.time < nextHitAllowed || Motor == null)
             return false;
+        LoseFruit();
         slowUntil = Mathf.Max(slowUntil, Time.time + Mathf.Max(0f, durationSeconds));
         slowMultiplier = Mathf.Clamp(speedMultiplier, 0.1f, 1f);
         Motor.ApplyHit(0.22f);
@@ -393,6 +469,7 @@ public sealed class ItemHolder : MonoBehaviour
     {
         if (ShieldRemaining > 0f || Time.time < nextHitAllowed || Motor == null)
             return false;
+        LoseFruit();
         ActiveStatus = kind;
         statusUntil = Time.time + Mathf.Max(0f, duration);
         nextHitAllowed = Time.time + Mathf.Max(0f, HitImmunitySeconds);
@@ -433,6 +510,7 @@ public sealed class ItemHolder : MonoBehaviour
     public bool TryApplyFlash(float seconds)
     {
         if (ShieldRemaining > 0f) return false;
+        LoseFruit();
         flashUntil = Mathf.Max(flashUntil, Time.time + Mathf.Max(0f, seconds));
         CoconutHitEffect.Spawn(transform, true, HeldItemKind.CameraFlash);
         return true;
@@ -444,6 +522,7 @@ public sealed class ItemHolder : MonoBehaviour
         RaceDirector race = me == null ? null : me.Director;
         if (race == null || race.Racers == null) return;
         if (kind == HeldItemKind.CameraFlash) race.RecordFlashUse();
+        int hits = 0;
         foreach (RacerProgress racer in race.Racers)
         {
             if (racer == null || racer.gameObject == gameObject ||
@@ -452,10 +531,14 @@ public sealed class ItemHolder : MonoBehaviour
             if (victim == null) continue;
             bool hit = kind == HeldItemKind.CameraFlash ?
                 victim.TryApplyFlash(3.25f) :
-                victim.TryApplyStatus(HeldItemKind.Stumpy, 1.5f);
+                victim.TryApplyStatus(HeldItemKind.Stumpy, Powered ? 1.85f : 1.5f);
+            if (hit) hits++;
             RecordWeaponImpact(hit, globalAttack: true);
             if (!hit) CoconutHitEffect.Spawn(victim.transform, false);
         }
+        // Reward a well-timed flash without extending anyone's blackout.
+        if (Powered && kind == HeldItemKind.CameraFlash && hits > 0)
+            RewardBoost(Mathf.Min(2f, .4f * hits));
     }
 
     private bool TrySteal(out HeldItemKind stolen)
@@ -484,6 +567,7 @@ public sealed class ItemHolder : MonoBehaviour
         if (target == null) return false;
         stolen = target.HeldItem;
         target.HeldItem = HeldItemKind.None;
+        target.LoseFruit();
         RecordWeaponImpact(true);
         CoconutHitEffect.Spawn(target.transform, true, HeldItemKind.TotemMagic);
         return true;

@@ -90,7 +90,7 @@ public sealed class AIDriver : MonoBehaviour
             steer = Mathf.Lerp(steer, wander, blind);
         }
         float turn = Mathf.Abs(angle);
-        float targetSpeed = PreferredSpeed *
+        float targetSpeed = (PreferredSpeed + Motor.PineappleBonus) *
             Mathf.Lerp(1f, 0.58f, Mathf.InverseLerp(15f, 65f, turn));
         targetSpeed *= Mathf.Lerp(1f, 0.72f, blind);
         float horizontalSpeed = body == null ? Motor.SpeedMetersPerSecond :
@@ -106,7 +106,7 @@ public sealed class AIDriver : MonoBehaviour
         }
 
         bool boosting = (Director == null || Director.RaceActive) &&
-                        Boost != null && turn < 12f && horizontalSpeed > 7f &&
+                        !Motor.IsStunned && Boost != null && turn < 12f && horizontalSpeed > 7f &&
                         horizontalSpeed < targetSpeed * Motor.BoostSpeedMultiplier &&
                         Boost.TrySpend(Time.fixedDeltaTime);
         if (boosting)
