@@ -2,6 +2,14 @@ using UnityEngine;
 
 public sealed class CoconutProjectile : MonoBehaviour
 {
+    private void OnEnable() => ProjectileThreat.Register(this);
+    private void OnDisable() => ProjectileThreat.Remove(this);
+    private float expiresAt = float.PositiveInfinity;
+    internal Rigidbody FlightBody => body;
+    internal float LifeLeft => expiresAt - Time.time;
+    internal bool CanHit(ItemHolder racer) => !spent &&
+        (Owner != racer || (!returned && roadFollower.HasRicocheted));
+
     public ItemHolder Owner;
     public bool Powered;
     public float Lifetime = 5f;
@@ -32,6 +40,7 @@ public sealed class CoconutProjectile : MonoBehaviour
 
     private void Start()
     {
+        expiresAt = Time.time + Lifetime;
         Destroy(gameObject, Lifetime);
         if (!Powered) return;
 

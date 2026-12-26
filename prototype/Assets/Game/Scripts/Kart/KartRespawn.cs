@@ -82,7 +82,7 @@ public sealed class KartRespawn : MonoBehaviour
         RespawnVisualEffect.Spawn(transform);
     }
 
-    private bool FindClosestRoutePoint(out Vector3 center, out Vector3 forward,
+    internal bool FindClosestRoutePoint(out Vector3 center, out Vector3 forward,
         out float distance)
     {
         center = Vector3.zero;

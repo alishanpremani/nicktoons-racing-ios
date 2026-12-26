@@ -73,19 +73,45 @@ public sealed class RaceModeMenu : MonoBehaviour
         {
             Rect L(float x,float y,float width,float height) =>
                 new Rect(left+x*bay,top+y*h,width*bay,height*h);
-            var preview=L(.12f,.133f,.76f,.70f);
+            var preview=L(.14f,.114f,.72f,.67f);
             Selector.SetPreviewInteractionRect(preview);
-            Plate(L(.292f,.62f,.416f,.055f),new Color(0,0,.035f,.57f),.028f);
+            Plate(L(.292f,.58f,.416f,.055f),new Color(0,0,.035f,.57f),.028f);
             if(Selector.PreviewTexture) GUI.DrawTexture(preview,Selector.PreviewTexture,ScaleMode.ScaleToFit);
-            if(Tap(L(.045f,.738f,.125f,.103f),"◀",.045f,tile,ice)) Selector.Cycle(-1);
-            if(Tap(L(.83f,.738f,.125f,.103f),"▶",.045f,tile,ice)) Selector.Cycle(1);
-            Text(L(.177f,.725f,.646f,.078f),Selector.SelectedName,.055f,Color.white);
-            Text(L(.19f,.796f,.62f,.044f),"RACER  "+(Selector.SelectedId+1).ToString("00")+"  /  "+RacerVisualIdentity.Names.Length,.024f,ice);
+            if(Tap(L(.045f,.655f,.125f,.103f),"◀",.045f,tile,ice)) Selector.Cycle(-1);
+            if(Tap(L(.83f,.655f,.125f,.103f),"▶",.045f,tile,ice)) Selector.Cycle(1);
+            Plate(L(.18f,.654f,.64f,.104f),new Color(.03f,.07f,.16f,.89f),.018f);
+            Text(L(.177f,.657f,.646f,.061f),Selector.SelectedName,.047f,Color.white);
+            Text(L(.19f,.712f,.62f,.041f),"RACER  "+(Selector.SelectedId+1).ToString("00")+"  /  "+RacerVisualIdentity.Names.Length,.023f,ice);
+
+            var tune = RacerTuning.For(Selector.SelectedId);
+            Plate(L(.045f,.771f,.91f,.087f),navy,.016f);
+            void Rating(int column, string label, int points)
+            {
+                float x=.05f+.18f*column;
+                Text(L(x,.776f,.18f,.041f),label,.025f,Color.white);
+                for (int p=0;p<5;p++)
+                    Plate(L(x+.016f+p*.03f,.824f,.026f,.017f),
+                        p>=points ? tile : points>=4 ? gold : ice,.004f);
+            }
+            Rating(0,"ACCEL",tune.Acceleration);
+            Rating(1,"TURN",tune.Handling);
+            Rating(2,"WEIGHT",tune.Weight);
+            Rating(3,"GRIP",tune.Grip);
+            Rating(4,"DRIFT",tune.Drift);
+
             bool stick=MobileKartInput.UseJoystick;
-            Text(L(.035f,.873f,.215f,.099f),"STEERING",.025f,ice);
-            if(Tap(L(.264f,.873f,.335f,.099f),"ARROWS",.03f,stick?tile:ice,stick?Color.white:navy))
+            if(Tap(L(.045f,.873f,.29f,.099f),"",.03f,tile,ice)) Selector.CyclePaint();
+            int paint=Selector.PaintIndex;
+            Text(L(.045f,.878f,.29f,.039f),"PAINT  ▶",.023f,Color.white);
+            Text(L(.045f,.913f,.29f,.041f),KartPaint.Label(paint),.026f,ice);
+            if(paint!=0)
+            {
+                Plate(L(.059f,.892f,.018f,.061f),KartPaint.Primary(paint),.005f);
+                Plate(L(.303f,.892f,.018f,.061f),KartPaint.Accent(paint),.005f);
+            }
+            if(Tap(L(.355f,.873f,.29f,.099f),"ARROWS",.03f,stick?tile:ice,stick?Color.white:navy))
                 MobileKartInput.UseJoystick=false;
-            if(Tap(L(.62f,.873f,.335f,.099f),"JOYSTICK",.03f,stick?ice:tile,stick?navy:Color.white))
+            if(Tap(L(.665f,.873f,.29f,.099f),"JOYSTICK",.03f,stick?ice:tile,stick?navy:Color.white))
                 MobileKartInput.UseJoystick=true;
         }
 

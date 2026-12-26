@@ -15,6 +15,12 @@ public sealed class KartRaceEffects : MonoBehaviour
     private GameObject dustRoot;
     private float dustAge = DustSeconds;
     private float previousJumpHeight;
+    private const int SparkCount = 8;
+    private Vector3[] sparkVelocities;
+    private Transform[] sparks;
+    private GameObject sparkPool;
+    private Material sparkMaterial;
+    private float lastScrape = -1f;
     private bool wasBoosting;
     private float previousFlipAge = float.PositiveInfinity;
 
@@ -74,6 +80,7 @@ public sealed class KartRaceEffects : MonoBehaviour
             Land(0.7f);
         previousJumpHeight = jumpHeight;
         AnimateDust();
+        AnimateScrape();
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -132,8 +139,66 @@ public sealed class KartRaceEffects : MonoBehaviour
         if (dustAge >= DustSeconds) dustRoot.SetActive(false);
     }
 
+    // Pool one short burst per kart, created only on the first wall scrape.
+    // World space prevents streaks from following the kart around the bend.
+    public void Scrape(Vector3 point, Vector3 normal, Vector3 velocity)
+    {
+        if (Time.time - lastScrape < .14f) return;
+        lastScrape = Time.time;
+        if (!sparkPool)
+        {
+            sparkPool = new GameObject("Wall sparks");
+            sparkMaterial = NewEmissive("Hot sparks", Color.white, new Color(2f, .95f, .12f));
+            sparks = new Transform[SparkCount];
+            sparkVelocities = new Vector3[SparkCount];
+            // MeshFilter only. No colliders, lights or particle module needed.
+            Mesh mesh = dustPuffs[0].GetComponent<MeshFilter>().sharedMesh;
+            for (int i = 0; i < SparkCount; i++)
+            {
+                var spark = new GameObject("Spark");
+                sparks[i] = spark.transform;
+                sparks[i].SetParent(sparkPool.transform, false);
+                spark.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = spark.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = sparkMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+        }
+        Vector3 tangent = Vector3.Cross(Vector3.up, normal);
+        float along = Vector3.Dot(tangent, velocity);
+        sparkPool.transform.position = point + .05f * normal;
+        for (int i = 0; i < SparkCount; i++)
+        {
+            float scatter = Mathf.Sin(2.4f * i + Time.time);
+            sparkVelocities[i] = normal * (1.7f + scatter) + Vector3.up * (.7f + (i%4) * .98f) +
+                tangent * (3.2f * scatter + along * (.08f + i * .032f));
+        }
+        sparkPool.SetActive(true);
+        AnimateScrape();
+    }
+
+    private void AnimateScrape()
+    {
+        if (!sparkPool || !sparkPool.activeSelf) return;
+        float age = Time.time - lastScrape;
+        if (age >= .22f) { sparkPool.SetActive(false); return; }
+        float life = 1f - age / .22f;
+        sparkMaterial.SetColor("_EmissionColor", new Color(2f, .2f + life, .06f));
+        for (int i = 0; i < sparks.Length; i++)
+        {
+            Vector3 velocity = sparkVelocities[i];
+            sparks[i].localPosition = velocity * age - Vector3.up * (8f * age * age);
+            velocity.y -= 16f * age;
+            sparks[i].localRotation = Quaternion.LookRotation(velocity);
+            sparks[i].localScale = new Vector3(.036f, .036f, .14f + .032f * velocity.magnitude) * life;
+        }
+    }
+
     private void OnDestroy()
     {
+        if (sparkPool) Destroy(sparkPool);
+        if (sparkMaterial) Destroy(sparkMaterial);
         if (dustRoot != null) Destroy(dustRoot);
         if (dustMaterial != null) Destroy(dustMaterial);
     }

@@ -179,6 +179,7 @@ public sealed class MobileKartInput : MonoBehaviour
         reverseHeld = RaceAllowsDrive && reverseDown;
         brake = RaceAllowsDrive && (brakeDown || reverseDown) ? 1f : 0f;
         throttle = RaceAllowsDrive && !brakeDown && !reverseDown ? 1f : 0f;
+        if (boostDown && !boostHeld && Motor.Pace) Motor.Pace.TapBoost();
         boostHeld = boostDown;
         jumpHeld = jumpDown && RaceAllowsDrive && Time.timeScale > 0f;
         Motor.SetJumpHeld(jumpHeld);
@@ -234,7 +235,7 @@ public sealed class MobileKartInput : MonoBehaviour
         rightHeld = false;
         itemHeld = false;
         jumpHeld = false;
-        reverseHeld = false;
+        reverseHeld = boostHeld = false;
         if (Motor != null) Motor.SetJumpHeld(false);
         if (CameraRig != null) CameraRig.LookBehind = false;
     }
@@ -260,7 +261,7 @@ public sealed class MobileKartInput : MonoBehaviour
             Motor.SetJumpHeld(false);
             return;
         }
-        bool boosting = !Motor.TurboDisabled && !Motor.IsStunned && !Motor.IsSliding && Motor.DriftTurboLevel == 0 &&
+        bool boosting = !Motor.TurboDisabled && !Motor.IsAirborne && !Motor.IsStunned && !Motor.IsSliding && Motor.DriftTurboLevel == 0 &&
             brake < 0.5f && boostHeld && BoostReserve != null &&
             BoostReserve.TrySpend(Time.fixedDeltaTime);
         Motor.SetCommand(steer, brake > 0f ? 0f : 1f, brake, boosting,

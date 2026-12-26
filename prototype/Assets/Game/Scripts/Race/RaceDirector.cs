@@ -97,6 +97,15 @@ public sealed class RaceDirector : MonoBehaviour
             {
                 if (racer == null) continue;
                 racer.ResetProgress();
+                if (racer.TryGetComponent<RacerVisualIdentity>(out var identity) &&
+                    racer.TryGetComponent<KartMotor>(out var motor))
+                {
+                    RacerTuning.For(identity.RacerId).Apply(motor);
+                    if (racer.IsPlayer)
+                        KartPaint.Apply(identity.VisualRoot, KartPaint.Load(identity.RacerId));
+                }
+                if (!racer.TryGetComponent<KartPace>(out _))
+                    racer.gameObject.AddComponent<KartPace>();
                 if (!racer.IsPlayer)
                     racer.gameObject.SetActive(mode != RaceMode.TimeTrial);
             }
@@ -104,6 +113,7 @@ public sealed class RaceDirector : MonoBehaviour
         foreach (ItemBox box in FindObjectsByType<ItemBox>(FindObjectsSortMode.None))
             box.gameObject.SetActive(mode != RaceMode.TimeTrial);
         if (mode != RaceMode.TimeTrial) PineappleCrate.Populate(this);
+        TrackSignage.LoadFor(this);
         State = RaceState.Countdown;
     }
 

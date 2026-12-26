@@ -3,6 +3,11 @@ using UnityEngine;
 /// <summary>An upgraded shell scatters four smaller charges after the primary explosion.</summary>
 public sealed class ArcCroutonProjectile : MonoBehaviour
 {
+    private void OnEnable() => ProjectileThreat.Register(this);
+    private void OnDisable() => ProjectileThreat.Remove(this);
+    internal Vector3 ImpactPoint => landing;
+    internal float TimeToImpact => landed ? -1f : bornAt + Mathf.Max(.1f, FlightSeconds) - Time.time;
+
     public ItemHolder Owner;
     public float FlightSeconds = 0.9f;
     public float BlastRadius = 7f;

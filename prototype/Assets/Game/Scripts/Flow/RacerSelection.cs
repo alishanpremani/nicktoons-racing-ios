@@ -1,6 +1,7 @@
 using UnityEngine;
 
-/// <summary>Swaps only art; all karts keep the same physics and race roles.</summary>
+/// <summary>Restore saved identities before RaceDirector starts a replay or cup leg.</summary>
+[DefaultExecutionOrder(-10)]
 public sealed class RacerSelection : MonoBehaviour
 {
     public RaceDirector Director;
@@ -18,6 +19,7 @@ public sealed class RacerSelection : MonoBehaviour
     private bool draggingMouse;
     private float lastDragX;
     public int SelectedId { get; private set; }
+    public int PaintIndex { get; private set; }
     public Texture PreviewTexture => previewTexture;
     public string SelectedName => RacerVisualIdentity.Names[
         Mathf.Clamp(SelectedId, 0, RacerVisualIdentity.Names.Length - 1)];
@@ -162,6 +164,14 @@ public sealed class RacerSelection : MonoBehaviour
         Select((SelectedId + direction + count) % count, true);
     }
 
+    public void CyclePaint()
+    {
+        if (!Director || Director.State != RaceState.Menu || !previewKart) return;
+        PaintIndex = (PaintIndex + 1) % KartPaint.Count;
+        KartPaint.Apply(previewKart.transform, PaintIndex);
+        KartPaint.Save(SelectedId, PaintIndex);
+    }
+
     private void Select(int id, bool save)
     {
         if (Karts == null || Karts.Length == 0 || Karts[0] == null) return;
@@ -191,6 +201,7 @@ public sealed class RacerSelection : MonoBehaviour
             other.RacerId = oldId;
         }
         SelectedId = id;
+        PaintIndex = KartPaint.Load(id);
         RebuildPreview();
         if (save)
         {
@@ -242,6 +253,7 @@ public sealed class RacerSelection : MonoBehaviour
         previewKart.transform.localPosition = Vector3.zero;
         previewKart.transform.localRotation = Quaternion.identity;
         SetLayerRecursively(previewKart.transform, PreviewLayer);
+        if (PaintIndex != 0) KartPaint.Apply(previewKart.transform, PaintIndex);
         // An active racer can already have its runtime exhaust and dust
         // attached. Do not display their last frame on the turntable.
         Transform effects = previewKart.transform.Find("Kart Visual Effects");

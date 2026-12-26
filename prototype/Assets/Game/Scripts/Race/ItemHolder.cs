@@ -37,8 +37,10 @@ public sealed class ItemHolder : MonoBehaviour
     // blocked attacks and respawn stuns never reach this method.
     private void LoseFruit()
     {
-        Pineapples = Mathf.Max(0, Pineapples - 3);
+        int lost = Mathf.Min(Pineapples, 3);
+        Pineapples -= lost;
         if (Motor) Motor.PineapplePower = false;
+        ScatteredPineapple.Scatter(this, lost);
     }
 
     private void RewardBoost(float amount)

@@ -1,0 +1,655 @@
+Path under prototype/Assets,Category,Before release
+Game/Art/AutumnSky.png,Scenery,"Review source, landmarks and composition"
+Game/Art/Coast/Lagoon.shader,Shader,Check authorship and dependencies
+Game/Art/Coast/Shore.json,Scenery,"Review source, landmarks and composition"
+Game/Art/CoastSky.png,Scenery,"Review source, landmarks and composition"
+Game/Art/Falls/Cascade.bytes,Scenery,"Review source, landmarks and composition"
+Game/Art/Falls/Cascade.shader,Shader,Check authorship and dependencies
+Game/Art/Grove/Crowns.json,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/Conduit.asset,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/Reactor.asset,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/Reeds.asset,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/Refinery.bytes,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/Tanks.asset,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/WetlandFinish.mat,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/WetlandLights.asset,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/WetlandPigments.asset,Scenery,"Review source, landmarks and composition"
+Game/Art/Marsh/Willow.asset,Scenery,"Review source, landmarks and composition"
+Game/Art/MarshSky.png,Scenery,"Review source, landmarks and composition"
+Game/Art/Mill/Cedar.png,Scenery,"Review source, landmarks and composition"
+Game/Art/Mill/Shingles.png,Scenery,"Review source, landmarks and composition"
+Game/Art/Mill/Wheel.fbx,Scenery,"Review source, landmarks and composition"
+Game/Art/Pickups/Cargo.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Glacier.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Jackpot.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Nova.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Orbit.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Pulse.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Ribbon.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Riptide.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/TurboFlare.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/TurboSun.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Pickups/Voltage.fbx,Pickup designs,"Review silhouettes, emblems and palette"
+Game/Art/Reef/Reef.bytes,Scenery,"Review source, landmarks and composition"
+Game/Art/Reef/Reef.shader,Shader,Check authorship and dependencies
+Game/Art/ReefDriver.fbx,Garage or driver,Replace for public release
+Game/Art/SolarPad.shader,Shader,Check authorship and dependencies
+Game/Art/Textures/BikiniCaveBlueRockAlbedo_v1.png,Surface,Verify provenance and intended use
+Game/Art/Textures/CoastalSandAlbedo_v1.png,Surface,Verify provenance and intended use
+Game/Art/Textures/Sponge001_1K-JPG_Color.jpg,Surface,Verify provenance and intended use
+Game/Art/Textures/Sponge001_1K-JPG_NormalGL.jpg,Surface,Verify provenance and intended use
+Game/Art/Textures/SpongeBody_PBR.mat,Surface,Verify provenance and intended use
+Game/Art/Textures/UnderseaCoralStoneAlbedo_v1.png,Surface,Verify provenance and intended use
+Game/Art/Textures/UnderseaTownBlueAlbedo_v1.png,Surface,Verify provenance and intended use
+Game/Art/Textures/WornAsphaltAlbedo_v1.png,Surface,Verify provenance and intended use
+Game/Generated/Barrier.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Barrier_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Barrier_Yellow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Beach_Road.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniBottomBlowoutRoad.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniCaveMouth_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniCoralFan_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniGradientSky.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniOrganicRock_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniReedFence_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniRibbonKelp_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniRollingBank_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniSeaFlower_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/BikiniTownSpire_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Blue_Town_Skyline.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Bridge_Chevron_Black.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Bridge_Chevron_White.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Cave_Amber_Coral.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Cave_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Cave_Blue_Highlight.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Cave_Floor.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Cave_Mouth_Rust_Lip.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Cave_Stone_Curb.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Chalk_Stripe.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Coral_Guard.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Coral_Pink.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Coral_Purple.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Distant_Flower_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Distant_Flower_Pink.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Distant_Water.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Dune_Sand.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Fence_Rope.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Golden_Sand.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Grate_Deep_Shadow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Grate_Rust_Orange.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Green_Seabed.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_House_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_House_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Kelp.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Kelp_Guard.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Kelp_Sunlit_Edge.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Neighborhood_Aqua.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Neighborhood_Coral.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Neighborhood_Lavender.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Neighborhood_Roof_Trim.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Neighborhood_Seafoam.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Pale_Seabed_Flecks.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Plank_Brown.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Road_Pebble_Inset.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Road_Stone.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Seabed_Road.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Storefront_Awning_Cream.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Storefront_Awning_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Storefront_Pale_Trim.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Storefront_Warm_Stucco.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Street_Coral.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Street_Cream_Trim.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Street_Lilac.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Street_Ochre.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Street_Sand_Wall.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Street_Slate_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Tall_Red_Tower.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Tower_Sea_Gray_Base.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Tower_Warm_Shade.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Town_Blue_Porthole_Stucco.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Town_Deep_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Town_Porthole_Rim.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Town_Sand_Curb.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Town_Window_Glass.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Turn_Marker_Black.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Turn_Marker_Yellow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Violet_Rock_Shade.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Violet_Skyline.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Wooden_Bridge.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Bikini_Woven_Fence.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Blue_Token.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Boost_Pad_Amber.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Boost_Pad_Flame_Orange.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Boost_Pad_Sun_Yellow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Boost_Token_Fire_Orange.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Boost_Token_Sun_Yellow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Chevron_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Chevron_Yellow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Cliff_Highlight.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CoastalStudy0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CoastalStudy1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CoastalStudy2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CoastalStudy3.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CoastalStudy4.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CoastalStudy5.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CoastalWater.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Coastal_Cloud.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Coastal_Sea.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Coastal_Soft_Cloud.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/CopperRange.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Coral_tongue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGradientSky.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove3.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove5.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove6.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove7.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove8.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrove9.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamGrovePalette.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/DamPrixRoad.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Asphalt.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Autumn_Grove.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Autumn_Orange.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Bank_Shade.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Barrier_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Barrier_White.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Blue_Water.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Cave_Plum.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Cave_Shadow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Checker_Black.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Checker_White.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Golden_Bank.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Mauve_Cloud.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Ochre_Ground.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Pine_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Pine_Highlight.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Sandy_Apron.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Sign_White.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Timber.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Tree_Trunk.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Water_Passage.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Dam_Yellow_Stripe.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Distant_Island.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Enamel_Azure.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Enamel_cream.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Enamel_paprika.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/FairgroundGround.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Finish_Dark.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Flying_Reptar_Orange.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Gift_Dark_Mark.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Gift_Gold.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Gift_Orange_Edge.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Granite_blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Grass.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Item_Box.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_0.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_1.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_10.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_11.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_12.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_2.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_3.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_4.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_5.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_6.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_7.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_8.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_9.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_Rubber.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Kart_Seat.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Lagoon_Enamel.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Landmark_Dark.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Landmark_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Landmark_Pink.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Midnight_lacquer.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Brass.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Cedar.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Cedar_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Cinnabar.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Cinnabar_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Cream.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Cream_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Deep_teal.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Deep_teal_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Lantern.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Lantern_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Oak.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Oak_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Slate.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Slate_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Turquoise.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Mill_Turquoise_Village.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Oak_Trim.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Ochre_Cliff.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/OvalRoad.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Park_Grass.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/PatrickContinuousStar_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/PatrickSeated_v2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/PatrickSeated_v3.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Patrick_Coral_Pink.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Patrick_Lime_Shorts.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Patrick_Shorts_Waist_Seam.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Patrick_Smile.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Patrick_Tongue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_111F46.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_17172E.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_59FFEE.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_7641FF.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_E02749.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_FF550E.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_FF6714.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_FFB51A.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_FFBD13.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_FFDC09.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_FFF8D0.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pickup_FFFA75.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pirate_Ride_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Pirate_Ride_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Plum_Guard.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/PointedRacerTip.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Polarized_indigo.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Arnold_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Beaver_Dark.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Black.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Brown.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Bug_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Chrome.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Deep_Blue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Dusty_Pink.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Eliza_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Gray_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Hair_Bow_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Helga_Bow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Ickis_Lime.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Mystery_Visor.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Orange.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Pink.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Plum.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Purple.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Safari_Olive.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Shoe_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Skin.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Stimpy_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Tail_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Tie_Red.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Warm_Sand.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_White.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Wood.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Racer_Yellow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/RacewayRoad.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/RancidGradientSky.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/RancidRacewayRoad.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Blue_Steel.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Concrete_Edge.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Forest_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Forest_Ground.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Hazard_Black.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Hazard_Yellow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Interior_Shadow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Neon_Floor.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Neon_Magenta.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Pale_Concrete.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Steel_Edge.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Toxic_Lime.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Tree_Trunk.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Warehouse_Floor.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_White_Stripe.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rancid_Worn_Asphalt.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Red_Token.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden3.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden4.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden5.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden6.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden7.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden8.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReefGarden9.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_Blush.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_Freckle.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_Honey.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_Iris.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_Porous_Skin.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_Tongue.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_Velvet.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Reef_pigments.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ReptarGradientSky.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Ride_Magenta.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Ride_Purple.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Road.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Dart_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Hull_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Sponson_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Stealth_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Tourer2_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Tourer4_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Tourer5_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Tourer6_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Tourer8_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Roadster_Tread_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Rose_Gold.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/RoundedKartBody.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Sand.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Sand_Pebbles.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Scenery_Bark.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Shield_Box.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/ShorePigments.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Shore_baked_pigments.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Snow_caps.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Solar_Pad.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Solar_Surge.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway10.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway3.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway4.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway5.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway6.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway7.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway8.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway9.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Basalt.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Heartwood.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Ice.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Iron.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Lantern.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Oak.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Painted_Steel.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Shale.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Spray.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Sunlit_Stone.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spillway_Torrent.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Sponge_Pore_Ochre.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Spruce_range.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/SteeringRing_v1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_022f8b2e2c7e96fa6c4599c1767c4a12.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_02773b3cc40ee3e695da3c41f3b30ffd.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_02f27614730f6fd67455c2a747e8045c.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_04f4eb38f7b46e4712fc0c33fefaf4f3.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_06af18cf6ba270de183e5d1ebaecd1bd.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_07648c144c505638f18100e64c2b13ca.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_07802c41683d8aa2dd875212e2824103.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_0ca3aadfbc5a3670c7f95f75b973cf82.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_189d9888458b0ed27e32e26112e6f861.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_198327aee1ff5fa065e0bdf1d790f05c.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_1c06ede1ec55d64f1962e1e78705bccf.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_1cd4435ed86b8660b80029b2b63848e8.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_1d7eb5cb17d0c347006dfdd32662add8.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_2038f85cc84cd8c5c811ee5a8b96f8ce.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_2183b96c4356586e2f96490fcc63ceaf.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_228d23c6198e2180652f5c1de068635b.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_2560349c8d402c0e6bc9d86830cb690c.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_256b6a8b7c801a3e5fdd0057acb61bea.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_2aa9860a7abbfdb0c14f500b77ab8a12.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_2e0d86ef86e9c120b453553790302cd0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_2fe520cda1098431b39bf04d7b0d7914.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_3159c56d9159f906855f7c78f4cd957b.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_3910d486c1a19ee6a49240b5e287279a.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_3b98c8e87f27b649faa2ec6cc1a5ecf9.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_3dae194e07db57e708d6d476fa7d5b6c.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_4455501148248b02bdcb416f57cc7808.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_4f9598449924f67b159bffba323703c5.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_54e88cec2e7b4c93505f1cac720cb8be.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_5a386702c7e8985bd5adb8444ff72350.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_5ab16b6dfd9ffdade6ba8f0473702638.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_5c34e09b717fc62f304abded79b7423e.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_600dcc035f511a1d6af52da89d5a2e41.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_6108a291520960011955da245a5ec880.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_66ce59dc73b252c5620dea14c83c7725.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_6af3d47242c41a34954dce6b0502fb9a.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_6b0258fa969cca715f1c1345845b96d2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_6b2aad2c199c8200d8d8dc4331be4bf6.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_6c307117ad494ac1a4b87a9a4fc822bc.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_72d109e9fc924ea529b30be7a4b6a960.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_7a79b6c71879ebe3b65968977e743349.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_7ae87f9d3c39dae44f67d16e3821aeb3.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_7f163f1d739bb0c6e7ce599fe3ad8d84.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_7fe439f3fc26f819539185b97a4710a1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_8186c8b4c718ccff28d6d43a089cd8b9.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_82da284abf6f8ab24e7a155255b8fefd.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_85ff7ac8082fca188b1e8cdbf368dff1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_866a590608ba18461ecd66898fe07210.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_884ee49a303437fcf0403b5df42ae9d5.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_8926665c18ed24128e97e1c7b9c0ee7d.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_8e40089797efe0c30c976f8ec20b0bb1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_8f0b1115d0f271e050722d05dde59d96.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_9544f389140e4211fb1d8846172faaf4.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_9835d04876b2d9e87951e1635b118cf0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_9a0c171dfda5eaa687f09652b1e988fa.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_9d306d7802917d876dcf876006ab1877.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_9f7ef0c0d20735800e3799d1962830d0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Apricot.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Auburn.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Biscuit.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Carmine.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Chestnut.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Denim.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Ear.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Espresso.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Honey.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Ink.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Ivory.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Lilac.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Marigold.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Mulberry.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Orchid.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Peach.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Porcelain.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Rose.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Salmon.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Sky.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Spruce.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Tangerine.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_Violet.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_a0bf79be1d335f84599482f8af70e2d1.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_a83c6b01d9c4f627f26837d7bba8cc2f.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_a8956db76821a0c4ce413c1490cc3009.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_aab9d57ae8ba6a7c3220bf4412892196.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_abd3cb313e3083e177198efd5ede0451.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_b02c004daf81379d1258a117ca8c0854.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_b086d257acb982abe0589d5329cb492a.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_b222b01312f4fbbc815cd9f75ad66a66.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_b237dd7c9194f7834337205a17484791.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_b624a718d565ab4b1104939bf2775448.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_b6e177101a1296cbff9feb70e5011377.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_bc5a9bc05aa690d36b9116fea82a9f6d.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_bc6c109d8d0e20a230eac59df44a159b.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_c15f2dcf789ab4bcc5f94f6ac8791528.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_c37eea466d40fd530bbc1d6dee60b919.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_c56881e9fb837dae4ac87275e028530a.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_c72aa997806a14d5cebf1481a5dcb2b4.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_c8aa8fec16888389de0bd91f4ff7d135.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_d6ee2b502b3b28f21f0b42a9b568da0b.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_d812987c95bea8daff9b409a5ac89672.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_da38be6edc48000c20410807026f428a.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_db7f46e152e4038c4a3e087ad88d0b37.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_e8b8d0a74919774e934c0a1d6cfd01e0.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_eb8acb274132fca9f61fa02718dc6cfe.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_ed9d196332ddf1f53cd4abaeb0fc31c2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_f30ee4f03ceb26e2b45c70efd179c222.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_f5048ceddd66b527e14f46cb11feece2.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_f9ae028ca9bd2faeb9c60f7189caa1fb.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_feee6436252f5ed0b5ec4ae5fc51cb98.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Studio_ff869cb155ab9af1beed53bfd2a3e9ef.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Sunburst.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Surf_Stripe.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/SweptKartShell.asset,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Token_Gold_Spark.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Token_White_Core.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_1.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_10.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_11.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_12.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_2.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_3.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_4.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_5.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_6.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_7.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_8.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Touring_Enamel_9.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Tower_Shadow.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Tower_Stone.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Toy_Park_Road.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Track_Coral.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Track_Cream.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Track_Stripe.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Track_Teal.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Tunnel_Green.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Tunnel_Lamp.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Tunnel_Moss.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Generated/Tunnel_Road.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Resources/Garage/Stage.png,Garage or driver,Replace for public release
+Game/Resources/Garage/Track0.png,Garage or driver,Replace for public release
+Game/Resources/Garage/Track1.png,Garage or driver,Replace for public release
+Game/Resources/Garage/Track2.png,Garage or driver,Replace for public release
+Game/Resources/Garage/Track3.png,Garage or driver,Replace for public release
+Game/Resources/GoldenWake.shader,Shader,Check authorship and dependencies
+Game/Resources/ItemIcons/Bubble.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/CameraFlash.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Coconut.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Crouton.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Goooze.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/GrittyLitter.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Jellyfish.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Powder.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Shield.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Stumpy.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/TimeMachine.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/TotemMagic.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Trashcan.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/PowderMist.shader,Shader,Check authorship and dependencies
+Game/Resources/PrismaticShield.shader,Shader,Check authorship and dependencies
+Game/Resources/Reactions/0_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/0_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/10_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/10_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/11_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/11_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/12_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/12_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/1_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/1_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/2_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/2_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/3_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/3_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/4_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/4_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/5_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/5_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/6_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/6_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/7_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/7_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/8_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/8_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/9_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/Reactions/9_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/0_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/0_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/10_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/10_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/11_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/11_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/12_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/12_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/1_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/1_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/2_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/2_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/3_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/3_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/4_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/4_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/5_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/5_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/6_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/6_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/7_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/7_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/8_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/8_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/9_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/9_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/ShieldGuard.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/TrackMusic/Menu/ShoppingMallNine.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_02DriftveilCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_07NuvemaTown.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_09MistraltonCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_14IcirrusCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_18AccumulaTown.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_32StriatonCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_43NacreneCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_53CasteliaCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/BW_Main_57NimbasaCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_05TwinleafTownDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_14SandgemTownDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_23JubilifeCityDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_30OreburghCityDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_38FloaromaTownDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_45EternaCityDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_54HearthomeCityDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_57SolaceonTownDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_60VeilstoneCityDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_62CanalaveCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_64SnowpointCityDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc1_73SunyshoreCityDay.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_01TwinleafTownNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_05SandgemTownNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_07JubilifeCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_11CanalaveCityNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_15OreburghCityNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_18EternaCityNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_22FloaromaTownNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_24SolaceonTownNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_28VeilstoneCityNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_34SnowpointCityNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_40SunyshoreCityNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc2_44HearthomeCityNight.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/DP_Disc4HiddenTracks_13EternaCityHiddenTrack.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_05LittlerootTown.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_12OldaleTown.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_20PetalburgCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_27RustboroCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_30DewfordTown.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_32SlateportCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_41VerdanturfTown.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc1_44FallarborTown.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc2_02FortreeCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc2_07LilycoveCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc2_27SootopolisCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc2_31EverGrandeCity.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc2_54SlateportCityBonusTrack.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc4HiddenTracks_01LittlerootTownBetaHiddenTrack.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Race/RSE_Disc4HiddenTracks_04ViridianCityGSCHiddenTrack.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Results/ColdStorage.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Results/Route4Summer.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Results/UnwaveringHeart.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TrackMusic/Results/VictoryTrainer.ogg,Music,Replace or obtain composition and master rights
+Game/Resources/TurboWake.shader,Shader,Check authorship and dependencies
+Game/Resources/Weapons/Bubble.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/CameraFlash.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Coconut.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Crouton.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Goooze.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/GrittyLitter.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Jellyfish.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Powder.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Shield.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Stumpy.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/TimeMachine.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/TotemMagic.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Trashcan.fbx,Weapons,Review theme and replace franchise presentation
+Scenes/BikiniBottomBlowout.unity,Scene,Rebuild with cleared inputs or exclude
+Scenes/DamPrix.unity,Scene,Rebuild with cleared inputs or exclude
+Scenes/PlayableRace.unity,Scene,Rebuild with cleared inputs or exclude
+Scenes/Prototype.unity,Scene,Rebuild with cleared inputs or exclude
+Scenes/RancidRaceway.unity,Scene,Rebuild with cleared inputs or exclude

@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 public sealed class KartVisualAnimator : MonoBehaviour
 {
-    private const float WheelRadius = 0.23f;
+    private const float WheelRadius = 0.25f;
     private const float HitDuration = 0.7f;
     private const float ItemDuration = 0.38f;
     [Range(0f, 0.05f)] public float RunningVibrationMeters = 0.018f;
@@ -30,6 +30,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Quaternion driverRestRotation;
     private Vector3 driverRestScale;
     private float wheelAngle;
+    private float axleDroop, flightPitch;
     private float vibrationPhase;
     private float visualSteer;
     private float visualSpeedRatio;
@@ -188,7 +189,15 @@ public sealed class KartVisualAnimator : MonoBehaviour
             hitWeight = 0f;
         }
         float steering = Mathf.Lerp(visualSteer, -fishtail, Mathf.Clamp01(sting * 6f));
-        wheelAngle = Mathf.Repeat(wheelAngle + (1f-tireLock) * speed / WheelRadius * Mathf.Rad2Deg * dt, 360f);
+        // Unload the springs during a real launch, then absorb the landing
+        // in the body while the tyres settle back against the ground.
+        bool flying = racing && motor.IsAirborne && !motor.IsFlipping;
+        float compression = racing && !motor.IsFlipping ? motor.SuspensionCompression : 0f;
+        axleDroop = Mathf.Lerp(axleDroop, flying ? .085f : 0f, 1f - Mathf.Exp(-dt * 28f));
+        float pitchTarget = flying ? Mathf.Clamp(-motor.VerticalSpeed * 1.65f, -9f, 10f) : 0f;
+        flightPitch = Mathf.Lerp(flightPitch, pitchTarget, 1f - Mathf.Exp(-dt * 16f));
+        // The authored wheels' local Y axis faces the kart's left.
+        wheelAngle = Mathf.Repeat(wheelAngle - (1f-tireLock) * speed / WheelRadius * Mathf.Rad2Deg * dt, 360f);
         for (int i = 0; i < wheels.Length; i++)
         {
             if (wheels[i] == null) continue;
@@ -198,14 +207,15 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 wheelRestRotations[i] * Quaternion.Euler(0f, wheelAngle, 0f);
             // The four tires react a little out of phase. This creates an
             // axle/suspension read without moving any colliders or the motor.
-            float roadPulse = racing && speedRatio > 0.03f ?
+            float roadPulse = racing && !flying && speedRatio > 0.03f ?
                 Mathf.Sin(clock * (17f + visualSpeedRatio * 13f) +
                     (front ? 0f : 1.45f) + (wheelRestPositions[i].x < 0f ? 0f : 0.7f)) *
                 visualSpeedRatio * 0.022f : 0f;
             float skid = placedHazard && hazard == HeldItemKind.GrittyLitter ?
                 Mathf.Sin(clock * 25f + i * 1.9f) * 0.045f * hazardWeight : 0f;
             wheels[i].localPosition = wheelRestPositions[i] +
-                Vector3.up * (roadPulse - landingCompression * 0.024f) +
+                Vector3.up * (roadPulse - axleDroop + compression * .103f +
+                    landingCompression * .045f + (front ? 1f : -1f) * accelerationLean * .016f) +
                 Vector3.right * skid;
         }
 
@@ -248,12 +258,12 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 Mathf.Sin(clock * 7f) * 0.045f * hazardWeight : 0f;
         visual.localPosition = visualRestPosition +
             new Vector3(vibrationLateral * vibration * 0.65f,
-                bounce + boostLift + jumpHeight - landingCompression * 0.045f +
+                bounce + boostLift + jumpHeight - landingCompression * 0.045f - compression * .103f +
                 Mathf.Abs(celebration) * (champion ? .10f : .075f) - disappointment * 0.025f +
                 vibrationVertical * vibration + hazardBounce, 0f);
         visual.localRotation = visualRestRotation * Quaternion.Euler(
             -visualSpeedRatio * 1.5f - visualBoost * 3.5f +
-            accelerationLean * 1.6f + landingCompression * 2.5f +
+            accelerationLean * 1.6f + landingCompression * 2.5f + flightPitch + compression * 3f +
             disappointment * 2f - Mathf.Abs(celebration) * 2f +
             vibrationVertical * vibrationStrength * 0.55f +
             (hazard == HeldItemKind.Trashcan ? 4.5f * hazardWeight : 0f),
@@ -322,6 +332,12 @@ public sealed class KartVisualAnimator : MonoBehaviour
             fishtail * 12f + itemWeight * firingRoll + hitShake * 1.1f + hazardRoll * 1.3f +
             (podium ? Mathf.Sin(finishAge * 6f) * 12f : cheer * 8f) +
             (disappointed ? Mathf.Sin(finishAge * 2.5f) * 2f : 0f));
+        // Pose the torso before solving arm reach so the palms follow the wheel.
+        Vector3 gesture = DriverGestures.Drive(identity.RacerId, clock, visualSteer,
+            visualBoost, slideWeight, accelerationLean) * (visualSpeedRatio * (1f - hitWeight));
+        if (rankedPlayerFinish)
+            gesture = Vector3.Lerp(gesture, DriverGestures.Finish(identity.RacerId, finishAge, podium), finishBlend);
+        driver.localRotation *= Quaternion.Euler(gesture);
         // Tiny squash and recovery make landings and impacts visible without
         // changing the silhouette so much that character details detach.
         float squash = landingCompression * 0.035f + hitWeight * 0.018f;
@@ -418,7 +434,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
             wheelRestPositions[index] = part.localPosition;
             index++;
         }
-        wheelAngle = 0f;
+        axleDroop = flightPitch = wheelAngle = 0f;
         CreateEffects(root);
     }
 
@@ -488,10 +504,9 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 var aim = Quaternion.FromToRotation(rest, target) * accent.RestRotation;
                 if (recordedFinishPlace > 0 && recordedFinishPlace <= 3)
                 {
-                    float wave = Mathf.Sin((clock - finishStartedAt) * 9f + side);
-                    var salute = new Vector3(side * (.56f + wave * .21f), .94f, .34f);
-                    float reach = Mathf.SmoothStep(0f, 1f, celebration * (side > 0f ? 1.25f : .9f));
-                    var raised = Quaternion.FromToRotation(rest, salute) * accent.RestRotation;
+                    var salute = DriverGestures.Salute(identity.RacerId, clock - finishStartedAt, side);
+                    float reach = Mathf.SmoothStep(0f, 1f, celebration * salute.magnitude * 1.3f);
+                    var raised = reach > 0f ? Quaternion.FromToRotation(rest, salute) * accent.RestRotation : aim;
                     accent.Part.localRotation = Quaternion.Slerp(aim, raised, reach);
                     accent.Part.localScale = new Vector3(1, 1, Mathf.Lerp(target.magnitude, .57f, reach) / accent.Reach);
                     continue;

@@ -4,6 +4,15 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public sealed class JellyfishProjectile : MonoBehaviour
 {
+    private void OnEnable() => ProjectileThreat.Register(this);
+    private void OnDisable() => ProjectileThreat.Remove(this);
+    private float expiresAt = float.PositiveInfinity;
+    internal Rigidbody FlightBody => body;
+    internal float LifeLeft => expiresAt - Time.time;
+    internal bool CanHit(ItemHolder racer) => !spent &&
+        (Owner != racer || (!returned && roadFollower.HasRicocheted));
+    internal ItemHolder HomingTarget => target;
+
     public ItemHolder Owner;
     public float Speed;
     public float UntargetedLifetime = 4f;
@@ -71,6 +80,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
     {
         if (rearShot)
         {
+            expiresAt = Time.time + UntargetedLifetime;
             Destroy(gameObject, UntargetedLifetime);
             return;
         }
@@ -79,7 +89,11 @@ public sealed class JellyfishProjectile : MonoBehaviour
         waypoints = route == null ? null : route.Waypoints;
         if (waypoints != null && waypoints.Length >= 3)
             nextWaypoint = (FindNearestWaypoint() + 1) % waypoints.Length;
-        if (target == null) Destroy(gameObject, UntargetedLifetime);
+        if (target == null)
+        {
+            expiresAt = Time.time + UntargetedLifetime;
+            Destroy(gameObject, UntargetedLifetime);
+        }
     }
 
     private void FixedUpdate()
@@ -190,6 +204,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
             {
                 target = attacker;
                 waypoints = null;
+                expiresAt = Mathf.Min(expiresAt, Time.time + 6f);
                 Destroy(gameObject, 6f);
             }
             return;

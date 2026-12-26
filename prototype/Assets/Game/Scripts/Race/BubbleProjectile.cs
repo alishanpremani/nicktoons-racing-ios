@@ -4,6 +4,13 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody), typeof(SphereCollider))]
 public sealed class BubbleProjectile : MonoBehaviour
 {
+    private void OnEnable() => ProjectileThreat.Register(this);
+    private void OnDisable() => ProjectileThreat.Remove(this);
+    private float expiresAt = float.PositiveInfinity;
+    internal Rigidbody FlightBody => body;
+    internal float LifeLeft => expiresAt - Time.time;
+    internal bool CanHit(ItemHolder racer) => !spent && Owner != racer;
+
     public ItemHolder Owner;
     public float Speed;
     public float Lifetime = 3.5f;
@@ -58,6 +65,7 @@ public sealed class BubbleProjectile : MonoBehaviour
         hoverHeight = collider == null ? 0.65f :
             collider.bounds.extents.y + 0.06f;
         roadFollower = new ProjectileRoadFollower(collider);
+        expiresAt = Time.time + Lifetime;
         Destroy(gameObject, Lifetime);
     }
 

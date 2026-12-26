@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race sponsorship calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1825;color:#edf2fa;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1070px;margin:auto;padding:5vh 5vw}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.045em;line-height:1.07;margin:.35em 0}h2{font-size:19px;margin:0 0 15px}p{color:#b6c9d9}small{color:#66e3ca;letter-spacing:.12em;font-weight:700}section,form{padding:24px;background:#142a3d;border-radius:18px}
+article{display:grid;grid-template-columns: .9fr 1.1fr;gap:18px;align-items:start;margin-top:30px}label,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+label{font-size:14px}input{width:105px;padding:8px;border:1px solid #446077;border-radius:7px;background:#0b1825;color:white;font:inherit;font-variant-numeric:tabular-nums}
+button{color:#09251f;background:#66e3ca;border:0;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer}
+.line{margin-top:20px}b{font-size:22px;font-variant-numeric:tabular-nums}i{display:block;height:13px;border-radius:3px;background:#31475b}i span{display:block;border-radius:3px;height:100%;background:#f6bd5c}i:first-of-type span{background:#66e3ca}hr{border:0;border-top:1px solid #34495a;margin:22px 0}a{color:#80d9ff}
+@media(max-width:750px){article{grid-template-columns:1fr}section{grid-row:1}body{font-size:15px}main{padding:24px 14px}}
+</style></head>
+<body><main><small>OFFLINE PLANNING TOOL &nbsp; / &nbsp; USD</small>
+<h1>What would trackside ads need to earn?</h1>
+<p>Compare three ways to fund the same races. These are scenarios, with no live player or advertising data.</p>
+<article><form id="inputs">
+<h2>Traffic and pricing</h2>
+<label>Completed eligible races<input name="races" type="number" min="0" value="100000"></label>
+<label>Distinct sign opportunities per race<input name="signs" type="number" min="0" max="4" value="4"></label>
+<label>Trackside fill (%)<input name="fill" type="number" min="0" max="100" value="60"></label>
+<label>Paid share of filled views (%)<input name="paid" type="number" min="0" max="100" value="50"></label>
+<label>Trackside net eCPM ($)<input name="rate" type="number" min="0" step="any" value="2"></label>
+<hr>
+<label>Interstitial net eCPM ($)<input name="full" type="number" min="0" step="any" value="10"></label>
+<label>Paid shows per opportunity (%)<input name="shows" type="number" min="0" max="100" value="90"></label>
+<label>Fewer races with interruptions (%)<input name="loss" type="number" min="0" max="100" value="0"></label>
+<button type="reset">Reset assumptions</button>
+</form><section aria-live="polite">
+<h2>Estimated proceeds</h2>
+<div class="line">Trackside artwork <b></b></div><i><span></span></i>
+<div class="line">Ad every 3 races <b></b></div><i><span></span></i>
+<div class="line">Ad every 2 races <b></b></div><i><span></span></i>
+<hr><small>BREAK-EVEN TRACKSIDE eCPM</small>
+<p id="target"></p><small>DIRECT SPONSORSHIP</small><p id="fee"></p>
+</section></article>
+<p>eCPM means publisher revenue per 1,000 paid impressions. Trackside uses completed races × opportunities × fill × paid share. Interstitials assume a persistent counter across races. All figures exclude production and sales costs. <a href="TrackSponsors.md">Assumptions and sources</a></p>
+<script>
+function estimates({races,signs,fill,paid,rate,full,shows,loss}){
+ const views=races*signs*fill*paid/10000, effective=races*(1-loss/100);
+ const ad=n=>Math.floor(effective/n)*shows/100*full/1000;
+ return {views,values:[views*rate/1000,ad(3),ad(2)]};
+}
+const form=document.querySelector('form'), dollars=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+function render(){
+ const params={};for(const el of form.querySelectorAll('input'))params[el.name]=Math.max(0,Math.min(Number(el.value)||0,Number(el.max||1e10)));
+ const {views,values}=estimates(params),high=Math.max(...values);
+ document.querySelectorAll('b').forEach((el,i)=>el.textContent=dollars(values[i]));
+ document.querySelectorAll('i span').forEach((el,i)=>el.style.width=(high?100*values[i]/high:0)+'%');
+ document.getElementById('target').textContent=views?Math.round(views).toLocaleString('en-US')+' paid views. Match every third race at '+dollars(values[1]*1000/views)+' or every second at '+dollars(values[2]*1000/views)+'.':'No paid trackside views. Increase volume, fill or qualification.';
+ document.getElementById('fee').textContent='An exclusive fee above '+dollars(high)+' after costs would beat all three options at this volume.';
+}
+form.oninput=render;form.onreset=()=>setTimeout(render,0);render();
+</script></main></body></html>

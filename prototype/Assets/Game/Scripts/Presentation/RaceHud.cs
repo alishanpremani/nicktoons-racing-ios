@@ -101,6 +101,7 @@ public sealed class RaceHud : MonoBehaviour
         CameraFlashOverlay flashOverlay = gameObject.AddComponent<CameraFlashOverlay>();
         flashOverlay.Director = Director;
         flashOverlay.Item = Item;
+        gameObject.AddComponent<IncomingWarning>();
     }
 
     private void OnGUI()
@@ -225,8 +226,22 @@ public sealed class RaceHud : MonoBehaviour
                     speed + " mph  ·  " + Player.CurrentLapSeconds.ToString("0.0") + "s",
                     hudUnit * 0.72f, TextAnchor.MiddleCenter, false);
             }
+            if (Director.RaceActive && Motor && Motor.Pace && Event.current.type == EventType.Repaint)
+            {
+                var wake = Motor.Pace;
+                if (wake.DraftBurst || wake.DraftFraction > 0f)
+                {
+                    float h = hudUnit * 1.22f;
+                    var rect = new Rect(safe.center.x - h * 3.2f, top + hudUnit * 3.2f, h * 6.4f, h);
+                    GaugeFill(rect, new Color32(8,18,40,235), h*.48f);
+                    float amount = wake.DraftBurst ? 1f : wake.DraftFraction;
+                    GaugeFill(new Rect(rect.x,rect.y,rect.width*amount,h),
+                        wake.DraftBurst ? new Color32(178,86,8,255) : new Color32(13,108,151,255), h*.48f);
+                    GaugeLabel(rect, wake.DraftBurst ? "DRAFT BOOST" : "DRAFT", h*.61f, Color.white, TextAnchor.MiddleCenter);
+                }
+            }
     #if UNITY_EDITOR
-            if (Input != null && Director.State == RaceState.Racing)
+            if (Input != null && Director.State == RaceState.Racing && !Motor.Pace)
             {
                 string inputText = "TOUCH " + Input.TouchCount + "  AUTO " +
                     Input.ThrottleInput.ToString("0") + "  BRAKE " +
@@ -242,8 +257,19 @@ public sealed class RaceHud : MonoBehaviour
         }
         labelStyle.fontSize = Mathf.RoundToInt(unit);
 
+        var pace = Motor ? Motor.Pace : null;
         if (Director.State == RaceState.Countdown)
         {
+            if (pace)
+            {
+                bool ready = Director.CountdownRemaining <= KartPace.LaunchWindow;
+                string prompt = pace.Armed ? "LAUNCH READY" : ready ? "TAP BOOST!" : "TAP BOOST ON GOLD";
+                GaugeFill(new Rect(safe.center.x - unit * 4, top + safe.height * .403f,
+                    unit * 8, unit), new Color32(7, 20, 44, 226), unit * .42f);
+                GaugeLabel(new Rect(safe.center.x - unit * 4, top + safe.height * .403f,
+                    unit * 8, unit), prompt, unit * .54f,
+                    ready ? DriftColors[1] : Color.white, TextAnchor.MiddleCenter);
+            }
             string count = Mathf.CeilToInt(Director.CountdownRemaining).ToString();
             float pulse = 1f + 0.16f * (1f - Director.CountdownRemaining % 1f);
             centerStyle.fontSize = Mathf.RoundToInt(unit * 1.65f * pulse);
@@ -269,7 +295,7 @@ public sealed class RaceHud : MonoBehaviour
                 Time.time < lapNoticeUntil
                     ? (Player.Finished ? "FINISH" : "LAP " + observedCompletedLaps +
                        "  " + Player.LastLapSeconds.ToString("0.0") + "s")
-                    : "GO!";
+                    : pace && pace.Launching ? "ROCKET START" : "GO!";
             if (notice.Length > 12)
                 centerStyle.fontSize = Mathf.RoundToInt(unit * 0.98f);
             GUI.Box(new Rect(safe.xMin + safe.width * 0.26f,
