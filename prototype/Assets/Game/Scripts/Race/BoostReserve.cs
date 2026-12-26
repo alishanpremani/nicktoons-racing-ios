@@ -38,6 +38,13 @@ public sealed class BoostReserve : MonoBehaviour
         lastPickupTime = Time.time;
     }
 
+    public float Take(float requested)
+    {
+        float taken = Mathf.Clamp(requested, 0f, Current);
+        Current -= taken;
+        return taken;
+    }
+
     public bool TrySpend(float deltaTime)
     {
         float drain = Mathf.Max(0f, DrainPerSecond) * deltaTime;

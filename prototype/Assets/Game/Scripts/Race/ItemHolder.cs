@@ -73,6 +73,24 @@ public sealed class ItemHolder : MonoBehaviour
     public float ItemShuffleSeconds = 2f;
     public float ShieldRemaining { get; private set; }
     public const float JellyStingDuration = .86f;
+    private bool mirroredShield;
+    public bool ReflectsProjectiles => mirroredShield && ShieldRemaining > 0f;
+    private float rainUntil;
+    private float powderFogUntil;
+    public float RainRemaining => Mathf.Max(0f, rainUntil - Time.time);
+    public float PowderFogRemaining => Mathf.Max(0f, powderFogUntil - Time.time);
+
+    // Secondary effects belong to the original hit. Don't trigger a second
+    // fruit loss, block weapons or extend the impact stun.
+    public void ApplyRainCloud(float seconds) => rainUntil = Mathf.Max(rainUntil, Time.time + seconds);
+    public void ApplyPowderFog(float seconds) => powderFogUntil = Mathf.Max(powderFogUntil, Time.time + seconds);
+
+    public void NotifyReflection()
+    {
+        shieldImpactAt = Time.time;
+        if (shieldMaterial) shieldMaterial.SetVector("_Impact", Vector4.zero);
+    }
+
     private float stingUntil;
     public float JellyStingRemaining => Mathf.Max(0f, stingUntil - Time.time);
     public float JellyYaw { get; private set; }
@@ -120,7 +138,8 @@ public sealed class ItemHolder : MonoBehaviour
             Motor.ItemTopSpeedMultiplier = (ShieldRemaining > 0f
                 ? ShieldTopSpeedMultiplier : 1f) *
                 (SlowRemaining > 0f ? slowMultiplier : 1f) *
-                (FlashRemaining > 0f ? 0.78f : 1f);
+                (FlashRemaining > 0f ? 0.78f : 1f) *
+                (RainRemaining > 0f ? 0.90f : 1f);
             Motor.ItemSteeringMultiplier = StatusRemaining > 0f &&
                 ActiveStatus == HeldItemKind.Trashcan ? 0.48f : 1f;
             Motor.ItemSpinDegreesPerSecond = StatusRemaining > 0f ?
@@ -269,7 +288,7 @@ public sealed class ItemHolder : MonoBehaviour
         if (!HasItem || !CanUseItem() || (fireBackward && !CanFireBackward)) return;
         HeldItemKind item = HeldItem;
         // Keep the pickup if there is no racer to warp past.
-        if (item == HeldItemKind.TimeMachine && !TryWarpAhead())
+        if (item == HeldItemKind.TimeMachine && !TimeMachineWarp.TryBegin(this, Powered))
         {
             RacerProgress progress = GetComponent<RacerProgress>();
             bool leading = progress != null && progress.Director != null &&
@@ -295,14 +314,16 @@ public sealed class ItemHolder : MonoBehaviour
         LastUsedItemBackward = aimBackward;
         if (Motor != null) Motor.NotifyItemUsed();
         if (item == HeldItemKind.CameraFlash || item == HeldItemKind.Stumpy ||
-            item == HeldItemKind.TotemMagic || item == HeldItemKind.TimeMachine ||
+            item == HeldItemKind.TotemMagic ||
             item == HeldItemKind.Shield)
             WeaponVisual.Mount(transform, item, 1.1f, 1.57f, 0.95f);
         if (item == HeldItemKind.Shield)
         {
-            ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds) + (Powered ? 2f : 0f);
+            mirroredShield = Powered;
+            ShieldRemaining = Mathf.Max(0f, ShieldDurationSeconds) * (mirroredShield ? 1.5f : 1f);
             shieldActivatedAt = Time.time;
             EnsureShieldVisual();
+            shieldMaterial.SetFloat("_Mirror", mirroredShield ? 1f : 0f);
             return;
         }
         if (item == HeldItemKind.Powder)
@@ -336,7 +357,6 @@ public sealed class ItemHolder : MonoBehaviour
         if (item == HeldItemKind.TotemMagic)
         {
             HeldItem = stolen;
-            if (Powered) RewardBoost(stoleItem ? 2f : 1f);
             LastItemResult = stoleItem ? "STOLE " + stolen.ToString().ToUpperInvariant() :
                 "NO ITEM TO STEAL";
             LastItemResultTime = Time.time;
@@ -348,12 +368,7 @@ public sealed class ItemHolder : MonoBehaviour
             ApplyGlobalAttack(item);
             return;
         }
-        if (item == HeldItemKind.TimeMachine)
-        {
-            if (Powered) Motor.ApplyTrackBoost(1.25f, 1.2f);
-            CoconutHitEffect.Spawn(transform, true, item);
-            return;
-        }
+        if (item == HeldItemKind.TimeMachine) return;
 
         FireCoconut(aimBackward, 0f);
         if (Powered)
@@ -389,6 +404,7 @@ public sealed class ItemHolder : MonoBehaviour
         body.linearVelocity = direction * Motor.ProjectileSpeedMetersPerSecond;
         CoconutProjectile coconut = projectile.AddComponent<CoconutProjectile>();
         coconut.Owner = this;
+        coconut.Powered = Powered;
         coconut.Speed = Motor.ProjectileSpeedMetersPerSecond;
         Collider projectileCollider = projectile.GetComponent<Collider>();
         foreach (Collider ownerCollider in GetComponentsInChildren<Collider>())
@@ -532,7 +548,17 @@ public sealed class ItemHolder : MonoBehaviour
             bool hit = kind == HeldItemKind.CameraFlash ?
                 victim.TryApplyFlash(3.25f) :
                 victim.TryApplyStatus(HeldItemKind.Stumpy, Powered ? 1.85f : 1.5f);
-            if (hit) hits++;
+            if (hit)
+            {
+                hits++;
+                if (Powered && victim.Motor)
+                {
+                    if (kind == HeldItemKind.CameraFlash)
+                        victim.Motor.DisableTurbo(victim.FlashRemaining);
+                    else if (kind == HeldItemKind.Stumpy)
+                        victim.Motor.BounceDuringSpin(victim.StatusRemaining);
+                }
+            }
             RecordWeaponImpact(hit, globalAttack: true);
             if (!hit) CoconutHitEffect.Spawn(victim.transform, false);
         }
@@ -567,126 +593,12 @@ public sealed class ItemHolder : MonoBehaviour
         if (target == null) return false;
         stolen = target.HeldItem;
         target.HeldItem = HeldItemKind.None;
+        if (Powered && target.TryGetComponent<BoostReserve>(out var fuel))
+            RewardBoost(fuel.Take(2f));
         target.LoseFruit();
         RecordWeaponImpact(true);
         CoconutHitEffect.Spawn(target.transform, true, HeldItemKind.TotemMagic);
         return true;
-    }
-
-    private bool TryWarpAhead()
-    {
-        RacerProgress me = GetComponent<RacerProgress>();
-        RaceDirector race = me == null ? null : me.Director;
-        Rigidbody body = GetComponent<Rigidbody>();
-        if (race == null || race.Racers == null || race.Checkpoints == null ||
-            body == null || me.Finished) return false;
-        int myPlace = race.GetPlace(me);
-        if (myPlace <= 1) return false;
-        RacerProgress next = null;
-        foreach (RacerProgress rival in race.Racers)
-        {
-            if (rival != null && rival != me && !rival.Finished &&
-                rival.gameObject.activeInHierarchy &&
-                race.GetPlace(rival) == myPlace - 1)
-            {
-                next = rival;
-                break;
-            }
-        }
-        if (next == null) return false;
-
-        Vector3 forward = next.transform.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
-        forward.Normalize();
-        float warpDistance = 5f;
-        // Stay on the near side of the next gate so normal trigger handling can
-        // advance the warp recipient after the teleport.
-        if (next.NextCheckpoint < race.Checkpoints.Length &&
-            race.Checkpoints[next.NextCheckpoint] != null)
-        {
-            Vector3 toGate = race.Checkpoints[next.NextCheckpoint].position -
-                next.transform.position;
-            toGate.y = 0f;
-            float ahead = Vector3.Dot(toGate, forward);
-            if (ahead > 0f && ahead < 7f)
-                warpDistance = Mathf.Max(0.5f, ahead - 2f);
-        }
-        KartRespawn route = next.GetComponent<KartRespawn>();
-        if (route == null || !TryRoadWarpPose(next.transform.position,
-                route.Waypoints, warpDistance, out Vector3 destination,
-                out forward)) return false;
-        float nextScore = next.GetProgressScore(race.Checkpoints,
-            race.CheckpointsPerLap);
-        me.WarpAheadOf(next, nextScore);
-        body.position = destination;
-        body.rotation = Quaternion.LookRotation(forward, Vector3.up);
-        Rigidbody nextBody = next.GetComponent<Rigidbody>();
-        float nextSpeed = nextBody == null ? 10f :
-            Mathf.Max(10f, Vector3.Dot(nextBody.linearVelocity, forward));
-        body.linearVelocity = forward * nextSpeed;
-        body.angularVelocity = Vector3.zero;
-        return true;
-    }
-
-    private static bool TryRoadWarpPose(Vector3 rivalPosition,
-        Transform[] waypoints, float advance, out Vector3 destination,
-        out Vector3 forward)
-    {
-        destination = Vector3.zero;
-        forward = Vector3.forward;
-        if (waypoints == null || waypoints.Length < 2) return false;
-        int nearest = -1;
-        float nearestFraction = 0f;
-        float best = float.PositiveInfinity;
-        for (int i = 0; i < waypoints.Length; i++)
-        {
-            Transform a = waypoints[i];
-            Transform b = waypoints[(i + 1) % waypoints.Length];
-            if (a == null || b == null) continue;
-            Vector3 edge = b.position - a.position;
-            edge.y = 0f;
-            if (edge.sqrMagnitude < 0.01f) continue;
-            Vector3 offset = rivalPosition - a.position;
-            offset.y = 0f;
-            float fraction = Mathf.Clamp01(Vector3.Dot(offset, edge) /
-                edge.sqrMagnitude);
-            Vector3 point = Vector3.Lerp(a.position, b.position, fraction);
-            Vector3 gap = rivalPosition - point;
-            gap.y = 0f;
-            if (gap.sqrMagnitude >= best) continue;
-            nearest = i;
-            nearestFraction = fraction;
-            best = gap.sqrMagnitude;
-        }
-        if (nearest < 0) return false;
-
-        int segment = nearest;
-        float t = nearestFraction;
-        for (int step = 0; step <= waypoints.Length; step++)
-        {
-            Transform a = waypoints[segment];
-            Transform b = waypoints[(segment + 1) % waypoints.Length];
-            if (a == null || b == null) return false;
-            Vector3 edge = b.position - a.position;
-            float length = edge.magnitude;
-            if (length < 0.01f) return false;
-            float available = (1f - t) * length;
-            if (advance <= available)
-            {
-                t += advance / length;
-                destination = Vector3.Lerp(a.position, b.position, t) +
-                    Vector3.up * 0.85f;
-                forward = edge;
-                forward.y = 0f;
-                forward.Normalize();
-                return true;
-            }
-            advance -= available;
-            segment = (segment + 1) % waypoints.Length;
-            t = 0f;
-        }
-        return false;
     }
 
     private void EnsureShieldVisual()

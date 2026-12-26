@@ -82,7 +82,8 @@ public sealed class AIDriver : MonoBehaviour
         // A flashed AI loses route guidance for 0.25 seconds, then regains
         // it gradually over three. Wobble is deterministic and bounded.
         float blind = Items == null ? 0f :
-            Mathf.Clamp01(Items.FlashRemaining / 3f);
+            Mathf.Max(Mathf.Clamp01(Items.FlashRemaining / 3f),
+                .28f * Mathf.Clamp01(Items.PowderFogRemaining / 2f));
         if (blind > 0f)
         {
             float wander = Mathf.Sin(Time.time * 3.7f + GetInstanceID() * 0.1f) *
@@ -106,7 +107,7 @@ public sealed class AIDriver : MonoBehaviour
         }
 
         bool boosting = (Director == null || Director.RaceActive) &&
-                        !Motor.IsStunned && Boost != null && turn < 12f && horizontalSpeed > 7f &&
+                        !Motor.TurboDisabled && !Motor.IsStunned && Boost != null && turn < 12f && horizontalSpeed > 7f &&
                         horizontalSpeed < targetSpeed * Motor.BoostSpeedMultiplier &&
                         Boost.TrySpend(Time.fixedDeltaTime);
         if (boosting)

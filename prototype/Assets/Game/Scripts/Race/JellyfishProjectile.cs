@@ -20,7 +20,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
     private RaceDirector director;
 
     private bool rearShot;
-    private bool spent;
+    private bool spent, powered, returned;
 
     public static void Spawn(ItemHolder owner, bool fireBackward = false)
     {
@@ -45,6 +45,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
         projectile.Owner = owner;
         if (owner.Powered)
         {
+            projectile.powered = true;
             projectile.TurnDegreesPerSecond = 330f;
             projectile.UntargetedLifetime = 6f;
             jellyfish.transform.localScale *= 1.25f;
@@ -179,12 +180,30 @@ public sealed class JellyfishProjectile : MonoBehaviour
                 body.rotation = Quaternion.LookRotation(direction);
             return;
         }
-        if (victim != null && victim == Owner && !roadFollower.HasRicocheted) return;
+        if (victim != null && victim == Owner && (returned || !roadFollower.HasRicocheted)) return;
+        ItemHolder attacker = Owner;
+        if (victim && ProjectileReturn.TryReflect(victim, body, Speed,
+            ref Owner, ref direction, ref returned))
+        {
+            // Forward shots turn on their launcher. Rear shots still fly straight.
+            if (!rearShot)
+            {
+                target = attacker;
+                waypoints = null;
+                Destroy(gameObject, 6f);
+            }
+            return;
+        }
         spent = true;
         if (victim != null)
         {
             Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : body.position;
             bool hit = victim.TryApplyJellySting(point, direction);
+            if (hit && powered)
+            {
+                victim.ApplyRainCloud(5f);
+                PoweredImpact.Rain(victim.transform, 5f);
+            }
             if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
             CoconutHitEffect.Spawn(victim.transform, hit, HeldItemKind.Jellyfish);
         }

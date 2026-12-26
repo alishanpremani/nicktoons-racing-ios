@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Shared rear trap behavior for trashcan, gritty litter, and Goooze.</summary>
@@ -12,14 +13,56 @@ public sealed class RearStatusHazard : MonoBehaviour
 
     private Transform visual;
     private float bornAt;
-    private bool spent, upgraded;
+    private bool spent;
+    private int litterHits;
     private float restHeight;
+    // A single pass through both cans, or a spin inside the litter, must
+    // not exhaust the whole drop. Both cans share the same contact list.
+    private HashSet<ItemHolder> contacts;
+    private BoxCollider trigger;
+    private const float SpillSeconds = 3f;
+    private float spillStarted = -1f;
 
     public static RearStatusHazard Spawn(ItemHolder owner, HeldItemKind kind)
     {
         if (owner == null) return null;
+        var center = owner.transform.position - owner.transform.forward * 3.4f;
+        if (!owner.Powered) return Drop(owner, kind, center, null);
+
+        var contacts = new HashSet<ItemHolder>();
+        TryGround(ref center);
+        if (kind != HeldItemKind.Trashcan) return Drop(owner, kind, center, contacts);
+
+        Vector3 lane = owner.transform.right * 2.05f;
+        Vector3 left = center - lane, right = center + lane;
+        bool leftOnRoad = TryGround(ref left), rightOnRoad = TryGround(ref right);
+        if (leftOnRoad != rightOnRoad)
+        {
+            // Near a wall, shift the pair inward instead of losing one can.
+            lane *= leftOnRoad ? -1f : 1f;
+            left = center;
+            right = center + 2f * lane;
+            TryGround(ref right);
+        }
+        Drop(owner, kind, left, contacts);
+        return Drop(owner, kind, right, contacts);
+    }
+
+    private static Collider road;
+    internal static bool TryGround(ref Vector3 position)
+    {
+        if (!road) road = GameObject.Find("Raceway Road")?.GetComponent<Collider>();
+        if (!road || !road.Raycast(new Ray(position + Vector3.up * 3f, Vector3.down),
+                out RaycastHit hit, 12f)) return false;
+        position.y = hit.point.y + .4f;
+        return true;
+    }
+
+    private static RearStatusHazard Drop(ItemHolder owner, HeldItemKind kind,
+        Vector3 position, HashSet<ItemHolder> contacts)
+    {
         GameObject root = new GameObject(kind + " Rear Hazard");
-        root.transform.position = owner.transform.position - owner.transform.forward * 3.4f;
+        root.transform.position = position;
         root.transform.rotation = owner.transform.rotation;
         BoxCollider trigger = root.AddComponent<BoxCollider>();
         trigger.isTrigger = true;
@@ -27,8 +70,10 @@ public sealed class RearStatusHazard : MonoBehaviour
         RearStatusHazard hazard = root.AddComponent<RearStatusHazard>();
         hazard.Owner = owner;
         hazard.Kind = kind;
+        hazard.trigger = trigger;
+        hazard.contacts = contacts;
         // Capture the upgrade now, even if the owner loses fruit before impact.
-        if (owner.Powered)
+        if (contacts != null)
         {
             if (kind == HeldItemKind.GrittyLitter)
                 root.transform.localScale = new Vector3(1.8f, 1f, 1f);
@@ -39,7 +84,6 @@ public sealed class RearStatusHazard : MonoBehaviour
             }
             else
                 root.transform.localScale = new Vector3(1.25f, 1f, 1.4f);
-            hazard.upgraded = true;
         }
         hazard.Build();
         return hazard;
@@ -56,6 +100,11 @@ public sealed class RearStatusHazard : MonoBehaviour
     private void Update()
     {
         float age = Time.time - bornAt;
+        if (spillStarted >= 0f)
+        {
+            SpreadPuddle(Time.time - spillStarted);
+            return;
+        }
         if (age > LifetimeSeconds) { Destroy(gameObject); return; }
         if (visual == null) return;
         // Goooze bounces briefly before settling, as described by the manual.
@@ -71,6 +120,21 @@ public sealed class RearStatusHazard : MonoBehaviour
         }
         visual.localRotation = Quaternion.Euler(0f, 22f * Mathf.Sin(age * 3f),
             Mathf.Sin(age * 25f) * 20f * Mathf.Exp(-age * 6f));
+    }
+
+    private void SpreadPuddle(float age)
+    {
+        if (age >= SpillSeconds) { Destroy(gameObject); return; }
+        float spread = Mathf.SmoothStep(0f, 1f, age / .32f);
+        float dry = Mathf.SmoothStep(0f, 1f, (SpillSeconds - age) / .45f);
+        // The visible splat and its damaging footprint expand and dry up together.
+        float size = Mathf.Lerp(2.25f, 4.5f, spread) * dry;
+        trigger.size = new Vector3(size, 1f, size);
+        if (visual == null) return;
+        float width = Mathf.Lerp(1.5f, 4.5f, spread) * dry;
+        visual.localScale = new Vector3(width, Mathf.Lerp(1.5f, .28f, spread), width);
+        visual.localPosition = Vector3.up * Mathf.Lerp(restHeight, -.31f, spread);
+        visual.localRotation = Quaternion.identity;
     }
 
     private void OnTriggerEnter(Collider other)
@@ -92,12 +156,34 @@ public sealed class RearStatusHazard : MonoBehaviour
         // The placer may still trigger their own trap after the initial
         // placement window by reversing or driving back over it.
         if (victim == Owner && Time.time - bornAt < OwnerGraceSeconds) return;
+        if (contacts != null && !contacts.Add(victim)) return;
         float duration = Kind == HeldItemKind.Trashcan ? 3.8f :
             Kind == HeldItemKind.GrittyLitter ? 1.7f : 3.0f;
-        if (upgraded && Kind == HeldItemKind.Goooze) duration += .75f;
+        if (contacts != null && Kind == HeldItemKind.Goooze) duration += .75f;
         bool hit = victim.TryApplyStatus(Kind, duration);
         if (Owner != null && victim != Owner) Owner.RecordWeaponImpact(hit);
         if (!hit) CoconutHitEffect.Spawn(victim.transform, false);
+        if (contacts != null && Kind == HeldItemKind.GrittyLitter)
+        {
+            if (!hit) return;
+            if (++litterHits == 2)
+            {
+                spent = true;
+                Destroy(gameObject);
+                return;
+            }
+            if (visual != null) visual.localScale = new Vector3(1.5f, .8f, 1.5f);
+            return;
+        }
+        if (spillStarted >= 0f) return;
+        if (contacts != null && Kind == HeldItemKind.Goooze && hit)
+        {
+            spillStarted = Time.time;
+            // Stop the idle squash before flattening the authored model.
+            if (visual != null && visual.GetComponentInChildren<WeaponVisual>() is WeaponVisual motion)
+                motion.enabled = false;
+            return;
+        }
         spent = true;
         Destroy(gameObject);
     }

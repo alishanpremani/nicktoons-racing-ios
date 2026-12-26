@@ -12,19 +12,19 @@ The count at deployment determines the result. A held item can gain or lose its 
 
 | Weapon | Regular | At 10 pineapples | When to use it |
 |---|---|---|---|
-| Gritty Litter | 2.25 m wide, 1.7 s spin | 4.05 m wide, same spin | Cover the inside lane of a bend. |
-| Trashcan | 2.25 m wide, lasts 12 s | 3.04 m wide, lasts 18 s | Block the approach to a boost pad. |
-| Talcum Powder | 2.4 m wide, 42% speed multiplier for 3.4 s | 3.6 m wide, 32% multiplier for 3.4 s | Force a chasing pack to slow before a straight. |
-| Goooze | 2.25 m square, 3 s slow and wobble | 2.81 × 3.15 m, 3.75 s | Break up a group on corner exit. |
-| Totem Magic | Steal the nearest eligible held weapon | Also bank 2 boost on success or 1 on a miss | Steal just after the pack opens boxes. |
-| Coconut | One ricocheting shot | Three parallel shots, 1.12 m apart | Cover three lines ahead or behind. Watch for rebounds. |
-| Bubble | 1.18 m diameter, 1.4 s trap | 1.55 m diameter, 1.8 s trap | Catch a weaving rival. |
-| Time Machine | Warp past the next active racer | Also get 1.2 s of 1.25× drive on exit | Pull away after a pass. The leader still cannot warp. |
-| Crouton | 7 m blast radius | 10 m blast radius | Aim for a cluster about 17 m away. |
-| Jellyfish | Front homes at 240°/s, rear banks for up to 4 s | 25% larger, homes at 330°/s, rear banks for up to 6 s | Use forward on turns or bank backward down a corridor. |
-| Camera Flash | 0.25 s blackout, 3 s recovery | Also bank 0.4 boost per affected rival, up to 2 | Fire when few shields are up. The 12 s shared cooldown remains. |
-| Stumpy | 1.5 s spin | 1.85 s spin | Disrupt a pack before a long bend. |
-| Fish Egg Shield | 5 s protection | 7 s protection | Protect the full fruit count or bump an unshielded rival. |
+| Gritty Litter | 2.25 m wide, 1.7 s spin | 4.05 m wide. Spins two different racers. A blocked hit leaves the charge available. | Leave it in the path of a pack. |
+| Trashcan | One 2.25 m can, lasts 12 s | Two 3.04 m cans, 4.1 m apart for up to 18 s. One kart cannot consume both. | Cover two approaches to a boost pad. |
+| Talcum Powder | 2.4 m wide, limits speed to 42% for 3.4 s | 3.6 m wide, limits speed to 32% for 3.4 s. A hit leaves a 3 s cloud. The first victim and trailing racers get 3.4 s of haze. | The cloud obscures vision without slowing a second kart. |
+| Goooze | 2.25 m square, 3 s slow and wobble | 2.81 × 3.15 m, 3.75 s effect. On impact, spreads to 5.63 × 6.3 m and dries over 3 s. | Break up a group on corner exit. |
+| Totem Magic | Steal the nearest eligible held weapon | Also take up to two boost units from that same racer. The recipient's tank caps at ten. A miss gives no fuel. | Wait until rivals have picked up weapons and fuel. |
+| Coconut | One ricocheting shot | Three parallel shots, 1.12 m apart, with golden flame trails. | Cover three lines ahead or behind. Watch for rebounds. |
+| Bubble | 1.18 m diameter, 1.4 s trap | 1.55 m diameter, immediately stops horizontal motion and stuns for 2.1 s inside a burst of smaller bubbles. | Catch a weaving rival. |
+| Time Machine | Warp past the next active racer | Two clock portals, cyan then gold. Each successful landing gives 1.2 s of 1.25× drive. From second, only one hop is needed. | No warp from first. A packed field can put you at the target rank on the first hop. |
+| Crouton | 7 m blast radius | 10 m blast followed by four smaller explosions 10.6 m from the center. Each has a 3 m radius and 0.65 s stun. | Catch rivals just outside the main blast. |
+| Jellyfish | Front homes at 240°/s, rear banks for up to 4 s | 25% larger, homes at 330°/s, rear banks for up to 6 s. A hit brings a 5 s raincloud and 10% lower target speed. | Use forward on turns or bank backward down a corridor. |
+| Camera Flash | 0.25 s blackout, 3 s recovery, controls stay visible | Locks turbo for all 3.25 s and banks 0.4 boost per affected rival, up to 2. | Interrupt a turbo push. Tank fuel is preserved, and victims can still fire. |
+| Stumpy | 1.5 s spin | 1.85 s spin with a physical bounce. Airborne victims wait for road contact during the spin. | Catch a group before a bend. |
+| Fish Egg Shield | 5 s protection | 7.5 s protection. Reflects Coconut, Jellyfish, Bubble and Crouton toward the attacker once. | Incoming shots keep their original strength. Traps and global attacks are blocked. |
 
 ## Cornering
 

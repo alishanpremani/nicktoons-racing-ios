@@ -149,8 +149,10 @@ public sealed class RaceHud : MonoBehaviour
                     itemText = "ITEM: " + Item.HeldItem.ToString().ToUpperInvariant();
                 else if (Item.ShieldRemaining > 0f)
                     itemText = "SHIELD " + Item.ShieldRemaining.ToString("0.0") + "s";
-                else if (Item.SlowRemaining > 0f)
+                else if (Item.SlowRemaining > 0f && Item.StatusRemaining <= 0f)
                     itemText = "POWDERED " + Item.SlowRemaining.ToString("0.0") + "s";
+                else if (Item.RainRemaining > 0f)
+                    itemText = "RAIN " + Item.RainRemaining.ToString("0.0") + "s";
             }
             Rect itemRow = new Rect(safe.xMin + safe.width * 0.025f,
                 top + hudUnit * 1.85f, safe.width * 0.36f,
@@ -582,7 +584,8 @@ public sealed class RaceHud : MonoBehaviour
         bool active = Motor && Motor.IsBoosting;
         int turbo = Motor ? Motor.DriftTurboLevel : 0;
         bool charging = Motor && Motor.IsSliding;
-        Color accent = turbo > 0 ? DriftColors[turbo - 1] :
+        bool locked = Motor && Motor.TurboDisabled;
+        Color accent = locked ? new Color32(255, 122, 83, 255) : turbo > 0 ? DriftColors[turbo - 1] :
             active || fill >= 1f ? DriftColors[1] : DriftColors[0];
         float pickup = Mathf.Clamp01(boostPickupNoticeUntil - Time.time);
         Color rim = Color.Lerp(accent, Color.white, pickup * pickup);
@@ -606,7 +609,7 @@ public sealed class RaceHud : MonoBehaviour
         GUI.matrix = matrix;
         float inset = em * .50f;
         GaugeLabel(new Rect(rail.x + inset, y, rail.width * .42f - inset, h * .4f),
-            "BOOST", em * .29f, accent, TextAnchor.MiddleLeft);
+            locked ? "LOCK" : "BOOST", em * .29f, accent, TextAnchor.MiddleLeft);
         if (pickup > 0f && boostPickupText != null)
             GaugeLabel(new Rect(rail.x + rail.width * .42f, y, rail.width * .21f, h * .4f),
                 boostPickupText, em * .27f, new Color(1f, .85f, .36f, Mathf.Clamp01(pickup * 4f)),

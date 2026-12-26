@@ -78,7 +78,7 @@ public static class FlipCheck
         motor.SetCommand(1f, 1f, 0f, true);
         Require(shield.TryCollect(HeldItemKind.Shield), "collect shield");
         shield.UseHeldItem();
-        Require(shield.ShieldRemaining == 7f && !shield.TryApplyFlip() && shield.Powered, "shield immunity");
+        Require(shield.ShieldRemaining == 7.5f && shield.ReflectsProjectiles && !shield.TryApplyFlip() && shield.Powered, "shield immunity");
         var a = shield.GetComponent<Rigidbody>();
         var b = contact.GetComponent<Rigidbody>();
         a.position += a.rotation * Vector3.forward * 11f;

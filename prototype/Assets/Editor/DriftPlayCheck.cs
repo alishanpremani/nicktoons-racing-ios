@@ -74,7 +74,7 @@ public static class DriftPlayCheck
         Check(Object.FindObjectsByType<CoconutProjectile>(FindObjectsSortMode.None).Length == 3,"coconut spread");
         shooter.TryCollect(HeldItemKind.Bubble);
         shooter.UseHeldItem();
-        Check(Object.FindFirstObjectByType<BubbleProjectile>().TrapSeconds == 1.8f, "bubble upgrade");
+        Check(Object.FindFirstObjectByType<BubbleProjectile>().TrapSeconds == 2.1f, "bubble upgrade");
         var toast = ArcCroutonProjectile.Spawn(shooter);
         var powder = RearPowderHazard.Spawn(shooter);
         var trash = RearStatusHazard.Spawn(shooter,HeldItemKind.Trashcan);
@@ -95,11 +95,13 @@ public static class DriftPlayCheck
         victim.CollectPineapples(10);
         if (scene == 1)
         {
+            var fuel = victim.GetComponent<BoostReserve>();
+            fuel.Add(3f);
             victim.TryCollect(HeldItemKind.Goooze);
             driver.TryCollect(HeldItemKind.TotemMagic);
             driver.UseHeldItem();
             Check(driver.HeldItem == HeldItemKind.Goooze && victim.Pineapples == 7 &&
-                reserve.Current == startBoost + 2f, $"powered steal {driver.HeldItem}, fruit {victim.Pineapples} boost {reserve.Current}, victim {victim.HeldItem}, state {race.State} last {driver.LastItemResult} stun {driver.Motor.IsStunned}");
+                reserve.Current == startBoost + 2f && fuel.Current == 1f, $"powered steal {driver.HeldItem}, fruit {victim.Pineapples} boost {reserve.Current}, victim {victim.HeldItem}, state {race.State} last {driver.LastItemResult} stun {driver.Motor.IsStunned}");
             driver.UseHeldItem();
             var goo = Object.FindFirstObjectByType<RearStatusHazard>();
             var litter = RearStatusHazard.Spawn(driver,HeldItemKind.GrittyLitter);
@@ -112,14 +114,14 @@ public static class DriftPlayCheck
             last.Motor.SetCommand(0,1,0,false);
             Check(last.TryCollect(HeldItemKind.TimeMachine), "warp eligible");
             last.UseHeldItem();
-            Check(!last.HasItem && last.Motor.IsBoosting, "powered warp exit");
+            Check(!last.HasItem && last.GetComponent<TimeMachineWarp>(), "powered warp started");
         }
         else if (scene == 2)
         {
             driver.TryCollect(HeldItemKind.CameraFlash);
             driver.UseHeldItem();
             Check(reserve.Current == startBoost + 2f && Mathf.Approximately(victim.FlashRemaining,3.25f) &&
-                victim.Pineapples == 7 && !race.CanDrawFlash(), "flash boost and unchanged blackout");
+                victim.Pineapples == 7 && victim.Motor.TurboDisabled && !race.CanDrawFlash(), "flash boost and unchanged blackout");
         }
         else
         {

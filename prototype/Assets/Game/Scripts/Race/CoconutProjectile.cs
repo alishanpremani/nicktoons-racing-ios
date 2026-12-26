@@ -3,6 +3,7 @@ using UnityEngine;
 public sealed class CoconutProjectile : MonoBehaviour
 {
     public ItemHolder Owner;
+    public bool Powered;
     public float Lifetime = 5f;
     public float Speed;
 
@@ -10,7 +11,8 @@ public sealed class CoconutProjectile : MonoBehaviour
     private Vector3 travelDirection;
     private ProjectileRoadFollower roadFollower;
     private float hoverHeight;
-    private bool spent;
+    private bool spent, returned;
+    private static Material fire;
 
     private void Awake()
     {
@@ -31,6 +33,20 @@ public sealed class CoconutProjectile : MonoBehaviour
     private void Start()
     {
         Destroy(gameObject, Lifetime);
+        if (!Powered) return;
+
+        // TrailRenderer keeps the wake on the travelled path, including banks.
+        if (!fire) fire = new Material(Resources.Load<Shader>("GoldenWake"));
+        var wake = gameObject.AddComponent<TrailRenderer>();
+        wake.sharedMaterial = fire;
+        wake.time = .16f;
+        wake.minVertexDistance = .15f;
+        wake.startWidth = .95f;
+        wake.endWidth = .08f;
+        wake.numCornerVertices = 2;
+        wake.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        wake.receiveShadows = false;
+        wake.textureMode = LineTextureMode.Stretch;
     }
 
     private void FixedUpdate()
@@ -49,7 +65,9 @@ public sealed class CoconutProjectile : MonoBehaviour
         ItemHolder target = collision.collider.GetComponentInParent<ItemHolder>();
         if (target != null)
         {
-            if (target == Owner && !roadFollower.HasRicocheted) return;
+            if (target == Owner && (returned || !roadFollower.HasRicocheted)) return;
+            if (ProjectileReturn.TryReflect(target, body, Speed,
+                ref Owner, ref travelDirection, ref returned)) return;
             spent = true;
             bool hit = target.TryApplyFlip();
             // A returning shot can stun its shooter but earns no attack credit.

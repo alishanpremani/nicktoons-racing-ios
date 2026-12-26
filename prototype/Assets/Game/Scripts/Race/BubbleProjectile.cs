@@ -13,6 +13,7 @@ public sealed class BubbleProjectile : MonoBehaviour
     private Vector3 direction;
     private ProjectileRoadFollower roadFollower;
     private float hoverHeight;
+    private bool powered, returned, spent;
 
     public static void Spawn(ItemHolder owner, bool fireBackward = false)
     {
@@ -34,7 +35,8 @@ public sealed class BubbleProjectile : MonoBehaviour
         body.constraints = RigidbodyConstraints.FreezeRotation;
         BubbleProjectile projectile = bubble.AddComponent<BubbleProjectile>();
         projectile.Owner = owner;
-        if (owner.Powered) projectile.TrapSeconds = 1.8f;
+        projectile.powered = owner.Powered;
+        if (projectile.powered) projectile.TrapSeconds = 2.1f;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
         body.linearVelocity = direction * projectile.Speed;
         Collider collider = bubble.GetComponent<Collider>();
@@ -70,15 +72,27 @@ public sealed class BubbleProjectile : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (roadFollower != null &&
-            roadFollower.IsSurface(collision.collider)) return;
+        if (spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
         ItemHolder victim = collision.collider.GetComponentInParent<ItemHolder>();
         if (victim == Owner) return;
+        if (victim && ProjectileReturn.TryReflect(victim, body, Speed,
+            ref Owner, ref direction, ref returned)) return;
+        spent = true;
         if (victim != null)
         {
             bool hit = victim.TryApplyHit(TrapSeconds);
             if (Owner != null) Owner.RecordWeaponImpact(hit);
-            if (hit) ShowTrap(victim.transform, TrapSeconds);
+            if (hit)
+            {
+                ShowTrap(victim.transform, TrapSeconds);
+                if (powered)
+                {
+                    // Stop planar movement while allowing gravity to finish a ramp jump.
+                    var kart = victim.GetComponent<Rigidbody>();
+                    kart.linearVelocity = Vector3.up * kart.linearVelocity.y;
+                    PoweredImpact.Foam(victim.transform, TrapSeconds);
+                }
+            }
             else CoconutHitEffect.Spawn(victim.transform, false);
         }
         Destroy(gameObject);

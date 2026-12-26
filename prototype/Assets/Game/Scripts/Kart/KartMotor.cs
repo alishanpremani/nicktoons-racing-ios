@@ -34,6 +34,26 @@ public sealed class KartMotor : MonoBehaviour
     private bool boostCommand;
     private float stunRemaining;
     private float trackBoostUntil;
+    private float turboDisabledUntil;
+    private float spinBounceUntil;
+    public bool TurboDisabled => Time.time < turboDisabledUntil;
+
+    public void DisableTurbo(float seconds)
+    {
+        turboDisabledUntil = Mathf.Max(turboDisabledUntil, Time.time + seconds);
+        trackBoostUntil = 0f;
+        boostCommand = false;
+        CancelDrift();
+    }
+
+    // Queue one physical hop. If the kart is on a ramp, wait until its
+    // wheels touch down instead of adding a second launch in midair.
+    public void BounceDuringSpin(float duration)
+    {
+        spinBounceUntil = Time.time + duration;
+        jumpElapsed = -1f;
+    }
+
     private float trackBoostMultiplier = 1f;
     private bool jumpHeld;
     private float jumpElapsed = -1f;
@@ -110,7 +130,7 @@ public sealed class KartMotor : MonoBehaviour
     // the physics commands below; model movement must never write to the body.
     public float SteerInput => steerCommand;
     public float ThrottleInput => throttleCommand;
-    public bool IsBoosting => !IsStunned && throttleCommand > 0.01f &&
+    public bool IsBoosting => !TurboDisabled && !IsStunned && throttleCommand > 0.01f &&
         (boostCommand || DriftTurboLevel > 0 || Time.time < trackBoostUntil);
     // Flat courses keep the Rigidbody grounded. Only the visual mesh hops.
     public float JumpHeight => jumpElapsed < 0f ? 0f :
@@ -139,6 +159,7 @@ public sealed class KartMotor : MonoBehaviour
 
     public void ApplyTrackBoost(float multiplier, float durationSeconds)
     {
+        if (TurboDisabled) return;
         trackBoostMultiplier = Mathf.Max(Time.time < trackBoostUntil ? trackBoostMultiplier : 1f, multiplier);
         trackBoostUntil = Mathf.Max(trackBoostUntil, Time.time + Mathf.Max(0f, durationSeconds));
     }
@@ -181,7 +202,7 @@ public sealed class KartMotor : MonoBehaviour
         steerCommand = Mathf.Clamp(steer, -1f, 1f);
         throttleCommand = Mathf.Clamp01(throttle);
         brakeCommand = Mathf.Clamp01(brake);
-        boostCommand = boost;
+        boostCommand = boost && !TurboDisabled;
         reverseCommand = reverse;
     }
 
@@ -240,7 +261,7 @@ public sealed class KartMotor : MonoBehaviour
         }
         if (!jumpHeld)
         {
-            if (DriftLevel > 0)
+            if (!TurboDisabled && DriftLevel > 0)
             {
                 DriftTurboLevel = DriftLevel;
                 DriftTurboRemaining = burstDuration = .4f + .35f * (DriftLevel - 1);
@@ -301,6 +322,14 @@ public sealed class KartMotor : MonoBehaviour
             }
             if (!yawWasFrozen) body.constraints &= ~RigidbodyConstraints.FreezeRotationY;
             releaseHeading = false;
+        }
+        if (Time.time < spinBounceUntil && Time.fixedTimeAsDouble - lastFloorContact <= dt * 1.5 &&
+            velocity.y <= .5f)
+        {
+            spinBounceUntil = 0f;
+            // About half a metre of lift at normal kart gravity. The existing
+            // gravity, ground collider and landing effects handle the return.
+            body.AddForce(Vector3.up * (5.2f - velocity.y), ForceMode.VelocityChange);
         }
         float horizontalSpeed = new Vector2(velocity.x, velocity.z).magnitude;
         float forwardSpeed = Vector3.Dot(velocity, transform.forward);

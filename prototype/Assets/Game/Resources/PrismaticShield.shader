@@ -11,6 +11,7 @@ Shader "Kart/Winged Shield"
             #pragma fragment frag
             #include "UnityCG.cginc"
             float4 _State, _Impact;
+            float _Mirror;
             struct Varyings
             {
                 float4 pos : SV_POSITION;
@@ -35,6 +36,9 @@ Shader "Kart/Winged Shield"
                 float gleam=pow(saturate(cos(i.offset.y*5-_State.x*8)),14);
                 half3 light=i.pigment*(.78+.32*abs(dot(normalize(i.normal),float3(.4,.85,.34))));
                 light+=half3(.23,.83,1)*saturate(i.pigment.b-.5)*(.45+gleam);
+                // Gold mirror facets distinguish a returning shield at racing distance.
+                float facet=pow(saturate(cos(dot(ray,float3(6,4,6))-_State.x*5)),8);
+                light=lerp(light,light.bgr*half3(1.25,.94,.62)+half3(.54,.37,.1)*facet, _Mirror);
                 light+=half3(1,.65,.14)*warning*.85;
                 return half4(light+gleam*.27+strike*1.45,1);
             }

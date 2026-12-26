@@ -260,7 +260,7 @@ public sealed class MobileKartInput : MonoBehaviour
             Motor.SetJumpHeld(false);
             return;
         }
-        bool boosting = !Motor.IsStunned && !Motor.IsSliding && Motor.DriftTurboLevel == 0 &&
+        bool boosting = !Motor.TurboDisabled && !Motor.IsStunned && !Motor.IsSliding && Motor.DriftTurboLevel == 0 &&
             brake < 0.5f && boostHeld && BoostReserve != null &&
             BoostReserve.TrySpend(Time.fixedDeltaTime);
         Motor.SetCommand(steer, brake > 0f ? 0f : 1f, brake, boosting,
@@ -293,7 +293,7 @@ public sealed class MobileKartInput : MonoBehaviour
         if (RaceDirector == null || RaceDirector.Mode != RaceMode.TimeTrial)
             DrawFaceControl(FireRect(), "FIRE", itemHeld);
         DrawFaceControl(BrakeRect(), "BRAKE", brake > 0f && !reverseHeld);
-        DrawFaceControl(BoostRect(), "BOOST", boostHeld);
+        DrawFaceControl(BoostRect(), Motor && Motor.TurboDisabled ? "LOCKED" : "BOOST", boostHeld && !Motor.TurboDisabled);
     }
 
     private static Rect StickRect()
