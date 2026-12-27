@@ -316,7 +316,7 @@ public sealed class RaceHud : MonoBehaviour
                 string reveal = !ranked ? "TIME TRIAL FINISHED" : win ? "1ST   /   VICTORY!" :
                     place == 2 ? "2ND   /   SILVER" : place == 3 ? "3RD   /   BRONZE" :
                     place + "TH   /   NEXT TIME!";
-                float intro = Mathf.Clamp01(age / .36f);
+                float intro = MotionSettings.Reduced ? 1f : Mathf.Clamp01(age / .36f);
                 float bounce = Mathf.Sin(intro * Mathf.PI);
                 var banner = new Rect(safe.center.x-safe.width*.24f, top+safe.height*
                     (.065f-.19f*(1-intro)+.026f*bounce), safe.width*.48f,unit*2.45f);
@@ -329,7 +329,7 @@ public sealed class RaceHud : MonoBehaviour
                 centerStyle.fontSize = Mathf.RoundToInt(unit * (win ? 1.48f : 1.12f) * (1+.12f*bounce));
                 FitText(reveal, centerStyle, banner.width - banner.height * 2.4f);
                 GUI.Label(banner,reveal,centerStyle);
-                if (podium)
+                if (podium && !MotionSettings.Reduced)
                 {
                     var before=GUI.color;
                     var matrix=GUI.matrix;

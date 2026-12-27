@@ -114,6 +114,8 @@ public sealed class RaceDirector : MonoBehaviour
             box.gameObject.SetActive(mode != RaceMode.TimeTrial);
         if (mode != RaceMode.TimeTrial) PineappleCrate.Populate(this);
         TrackSignage.LoadFor(this);
+        CourseVistas.Install(this);
+        KartSurfaceEffects.Attach(this);
         State = RaceState.Countdown;
     }
 

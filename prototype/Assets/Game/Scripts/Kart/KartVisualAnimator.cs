@@ -49,11 +49,10 @@ public sealed class KartVisualAnimator : MonoBehaviour
     private Transform[] hazardParticles;
     private LineRenderer[] stingArcs;
     private Material stingMaterial;
-    private Transform[] driftPuffs;
+    private DriverFace face;
     private Material flashMaterial;
     private Material sadBlueMaterial;
     private Material hazardMaterial;
-    private Material driftMaterial;
     private float finishStartedAt = -1f;
     private int recordedFinishPlace;
 
@@ -71,7 +70,7 @@ public sealed class KartVisualAnimator : MonoBehaviour
 
     private void Awake()
     {
-        // Stagger the six karts so their engine vibration does not synchronize.
+        // Stagger the karts so their engine vibration does not synchronize.
         vibrationPhase = Mathf.Abs(GetInstanceID() % 97) * 0.19f;
         motor = GetComponent<KartMotor>();
         itemHolder = GetComponent<ItemHolder>();
@@ -219,11 +218,11 @@ public sealed class KartVisualAnimator : MonoBehaviour
                 Vector3.right * skid;
         }
 
-        float bounce = racing ? Mathf.Sin(clock * (13f + speedRatio * 7f)) *
+        float bounce = racing && !MotionSettings.Reduced ? Mathf.Sin(clock * (13f + speedRatio * 7f)) *
             (0.006f + speedRatio * 0.018f) : 0f;
         // The chassis and driver can shake while moving without touching the
         // Rigidbody or camera. Two close frequencies avoid a mechanical loop.
-        float vibrationStrength = racing ? Mathf.SmoothStep(0f, 1f, visualSpeedRatio) *
+        float vibrationStrength = racing && !MotionSettings.Reduced ? Mathf.SmoothStep(0f, 1f, visualSpeedRatio) *
             (1f + visualBoost * 0.2f) : 0f;
         float vibrationVertical = Mathf.Sin(clock * (24f + visualSpeedRatio * 8f) +
             vibrationPhase) * 0.65f +
@@ -238,8 +237,6 @@ public sealed class KartVisualAnimator : MonoBehaviour
         landingCompression *= Mathf.Exp(-dt * 11f);
         float boostLift = visualBoost * 0.065f;
         UpdateEffects(visualBoost, itemAge, lastItem, clock);
-        UpdateDriftEffects(racing && (motor.IsSliding ||
-            (tireLock > .1f && speedRatio > .12f && motor.JumpHeight <= .01f)), clock);
         UpdateStingArcs(sting);
         UpdateHazardEffects(hazard, hazardWeight, clock);
         UpdateDisappointment(disappointed, finishAge);
@@ -344,6 +341,12 @@ public sealed class KartVisualAnimator : MonoBehaviour
         driver.localScale = Vector3.Scale(driverRestScale,
             new Vector3(1f + squash * 0.55f, 1f - squash,
                 1f + squash * 0.3f));
+        if (progress && progress.Director && progress.Director.State != RaceState.Menu && dt > 0f)
+        {
+            face ??= new DriverFace(driver, identity.RacerId);
+            face.Pose(clock, steering, Mathf.Max(visualBoost, slideWeight),
+                Mathf.Max(hitWeight, tireLock), Mathf.Clamp01(celebration), disappointment);
+        }
         PoseSteering(steering);
         UpdateAccents(clock, visualSpeedRatio, steering, hitWeight,
             itemWeight, celebration, disappointment);
@@ -576,12 +579,6 @@ public sealed class KartVisualAnimator : MonoBehaviour
             hazardMaterial = new Material(Shader.Find("Standard"));
             hazardMaterial.EnableKeyword("_EMISSION");
         }
-        if (driftMaterial == null)
-        {
-            driftMaterial = new Material(Shader.Find("Standard"));
-            driftMaterial.color = new Color(0.78f, 0.86f, 0.88f, 0.72f);
-        }
-
         itemFlash = Effect(PrimitiveType.Sphere, "Item Release Flash",
             new Vector3(0f, 0.40f, 1.32f), flashMaterial);
         itemRays = new Transform[4];
@@ -601,10 +598,6 @@ public sealed class KartVisualAnimator : MonoBehaviour
         for (int i = 0; i < hazardParticles.Length; i++)
             hazardParticles[i] = Effect(PrimitiveType.Cube,
                 "Placed Hazard Hit Particle", Vector3.zero, hazardMaterial);
-        driftPuffs = new Transform[4];
-        for (int i = 0; i < driftPuffs.Length; i++)
-            driftPuffs[i] = Effect(PrimitiveType.Sphere, "Drift Tire Smoke",
-                Vector3.zero, driftMaterial);
         HideEffects();
     }
 
@@ -820,26 +813,6 @@ public sealed class KartVisualAnimator : MonoBehaviour
         }
     }
 
-    private void UpdateDriftEffects(bool sliding, float clock)
-    {
-        if (driftPuffs == null) return;
-        for (int i = 0; i < driftPuffs.Length; i++)
-        {
-            Transform puff = driftPuffs[i];
-            if (puff == null) continue;
-            puff.gameObject.SetActive(sliding);
-            if (!sliding) continue;
-            float cycle = Mathf.Repeat(clock * 3.4f + i * 0.27f, 1f);
-            float side = i < 2 ? -1f : 1f;
-            puff.localPosition = new Vector3(
-                side * (0.66f + cycle * 0.22f),
-                -0.26f + cycle * 0.32f,
-                -0.85f - cycle * 1.25f);
-            float size = (0.13f + cycle * 0.24f) * (1f - cycle * 0.78f);
-            puff.localScale = Vector3.one * size;
-        }
-    }
-
     private static bool IsRearHazard(HeldItemKind item) =>
         item == HeldItemKind.Powder || item == HeldItemKind.Trashcan ||
         item == HeldItemKind.GrittyLitter || item == HeldItemKind.Goooze;
@@ -857,7 +830,6 @@ public sealed class KartVisualAnimator : MonoBehaviour
         if (sadBlueMaterial != null) Destroy(sadBlueMaterial);
         if (hazardMaterial != null) Destroy(hazardMaterial);
         if (stingMaterial != null) Destroy(stingMaterial);
-        if (driftMaterial != null) Destroy(driftMaterial);
     }
 
     private void HideEffects()
@@ -879,13 +851,12 @@ public sealed class KartVisualAnimator : MonoBehaviour
         if (hazardParticles != null)
             foreach (Transform part in hazardParticles)
                 if (part != null) part.gameObject.SetActive(false);
-        if (driftPuffs != null)
-            foreach (Transform part in driftPuffs)
-                if (part != null) part.gameObject.SetActive(false);
     }
 
     private void RestoreVisual()
     {
+        face?.Dispose();
+        face = null;
         if (visual != null)
         {
             visual.localPosition = visualRestPosition;

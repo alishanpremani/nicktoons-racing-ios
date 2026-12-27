@@ -68,7 +68,7 @@ public sealed class CameraFlashOverlay : MonoBehaviour
             GUI.color = new Color(1f, .95f, .88f, .57f * opacity);
             for (int i=0; i<6; i++)
             {
-                float phase = i*2.4f + Time.time * (.8f + i*.14f);
+                float phase = i*2.4f + (MotionSettings.Reduced ? 0f : Time.time * (.8f + i*.14f));
                 float x = w * (.1f + i*.16f + Mathf.Cos(phase)*.09f);
                 float y = h * (.48f + .17f*Mathf.Sin(phase));
                 GUI.DrawTexture(new Rect(x-w*.28f,y-h*.55f,w*.56f,h*1.1f), dust);
@@ -84,7 +84,7 @@ public sealed class CameraFlashOverlay : MonoBehaviour
         float age = 3.25f - remaining;
         GUI.color = new Color(0f, 0f, 0f, Mathf.Clamp01(remaining / 3f));
         GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-        if (age >= 1.1f) return;
+        if (age >= 1.1f || MotionSettings.Reduced) return;
 
         float t = Mathf.Clamp01(age / .68f);
         float fade = 1f - t;

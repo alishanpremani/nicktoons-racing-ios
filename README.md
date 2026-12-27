@@ -1,7 +1,8 @@
 # Nicktoons Racing for iOS — design package
 
-The private prototype has four courses, eight race slots and 13 driver choices. The latest handling and combat changes are pending an iPhone test.
+The private prototype has four courses, eight race slots and 13 driver choices. The latest handling, combat and presentation changes are pending an iPhone test.
 
+- [Phase 2 course comparison gallery](Docs/Previews/Phase2/index.html)
 - [Development roadmap and driving guide](Docs/Roadmap.md)
 - [Asset review and original soundtrack plan](Docs/ReleaseReview.md)
 - [Track sponsor options](Docs/TrackSponsors.md) and [offline revenue calculator](Docs/SponsorCalculator.html)

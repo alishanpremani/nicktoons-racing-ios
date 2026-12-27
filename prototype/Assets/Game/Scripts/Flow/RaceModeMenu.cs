@@ -161,8 +161,14 @@ public sealed class RaceModeMenu : MonoBehaviour
             float time=PlayerPrefs.GetFloat(key=="best_race"?RaceDirector.RecordKey(RaceMode.RaceForFun,laps,CupProgression.TrackIds[track]):"nicktoons_private."+key+"."+CupProgression.TrackIds[track],0);
             return time>0?time.ToString("0.0")+"s":"—";
         }
-        Text(R(0,.88f,.5f,.069f),"BEST RACE   "+Record("best_race"),.024f,ice);
-        Text(R(.5f,.88f,.5f,.069f),"BEST TRIAL LAP   "+Record("best_time_trial_lap"),.024f,ice);
+        Text(R(0,.869f,.295f,.043f),"BEST RACE",.022f,ice);
+        Text(R(0,.912f,.295f,.055f),Record("best_race"),.031f,Color.white);
+        Text(R(.305f,.869f,.295f,.043f),"BEST TRIAL LAP",.022f,ice);
+        Text(R(.305f,.912f,.295f,.055f),Record("best_time_trial_lap"),.031f,Color.white);
+        bool reduced = MotionSettings.Reduced;
+        if (Tap(R(.618f,.869f,.382f,.103f), reduced ? "REDUCE MOTION   ON" : "REDUCE MOTION   OFF",
+            .026f, reduced ? ice : tile, reduced ? navy : Color.white))
+            MotionSettings.Reduced = !reduced;
         GUI.color=saved;
     }
 

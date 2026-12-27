@@ -13,6 +13,7 @@ public sealed class RacerSelection : MonoBehaviour
     private Camera previewCamera;
     private Transform previewStage;
     private GameObject previewKart;
+    private DriverFace previewFace;
     private Rect previewInteractionRect;
     private bool previewInteractionReady;
     private int draggingFingerId = -1;
@@ -51,9 +52,11 @@ public sealed class RacerSelection : MonoBehaviour
     {
         if (previewCamera != null)
             previewCamera.enabled = Director != null && Director.State == RaceState.Menu;
+        if (previewCamera && previewCamera.enabled)
+            previewFace?.Pose(Time.time, 0f, 0f, 0f, .25f, 0f);
         bool dragEnded = UpdatePreviewDrag();
         if (previewStage != null && previewCamera != null && previewCamera.enabled &&
-            draggingFingerId < 0 && !draggingMouse && !dragEnded)
+            draggingFingerId < 0 && !draggingMouse && !dragEnded && !MotionSettings.Reduced)
             previewStage.Rotate(0f, 18f * Time.deltaTime, 0f, Space.Self);
     }
 
@@ -146,6 +149,7 @@ public sealed class RacerSelection : MonoBehaviour
     private void OnDestroy()
     {
         if (previewCamera != null) previewCamera.targetTexture = null;
+        previewFace?.Dispose();
         if (previewStage != null) Destroy(previewStage.gameObject);
         if (previewCamera != null) Destroy(previewCamera.gameObject);
         if (previewTexture != null)
@@ -243,6 +247,7 @@ public sealed class RacerSelection : MonoBehaviour
     {
         if (previewStage == null || Karts == null || Karts.Length == 0 ||
             Karts[0] == null || Karts[0].VisualRoot == null) return;
+        previewFace?.Dispose();
         if (previewKart != null)
         {
             previewKart.SetActive(false);
@@ -253,6 +258,7 @@ public sealed class RacerSelection : MonoBehaviour
         previewKart.transform.localPosition = Vector3.zero;
         previewKart.transform.localRotation = Quaternion.identity;
         SetLayerRecursively(previewKart.transform, PreviewLayer);
+        previewFace = new DriverFace(previewKart.transform.Find("Driver Visual"), SelectedId);
         if (PaintIndex != 0) KartPaint.Apply(previewKart.transform, PaintIndex);
         // An active racer can already have its runtime exhaust and dust
         // attached. Do not display their last frame on the turntable.

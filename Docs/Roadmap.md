@@ -10,11 +10,21 @@ The iPhone prototype has four courses, eight race slots, 13 drivers and 13 items
 - **Contact**. Kart mass affects how much each kart moves on contact. Wall scrapes throw sparks. Rebounds are capped. Vertical momentum comes from the launch, airborne steering is limited, and the axle extends in flight and compresses on contact. No fuel drain while airborne.
 - **Acceptance**. Test auto-start, early hold and fresh tap, a close pass, crowded starts with two weight classes, ramp approach at full turbo, landing into a bend, braking, flash lockout, pause and resume. Verify arrows and joystick separately.
 
-## 2. Art and presentation in motion · planned
+## 2. Art and presentation in motion · implemented, device review pending
 
-- Rework the four environments in Blender after the art review. Give each a distinct silhouette, landmark sequence, light and material palette. Add spectators with reactions, waterfalls, foliage, ambient wildlife and moving scenery where appropriate.
-- Improve shadows, atmospheric depth, tire marks, dust and debris by surface. Give each vehicle a distinct engine and exhaust. Add blinking and expressions, speed-sensitive camera movement and a reduced-motion setting. Preserve the instantaneous rear view.
-- Compare before/after stills at the same camera positions, then profile a crowded 8-kart lap on iPhone 17. Target sustained 60 fps without obscuring hazards or controls.
+[Compare eight pairs of Unity Editor stills](Previews/Phase2/index.html). Select a course and drag the divider, then switch viewpoints. The cameras are fixed for comparison. The shots exclude runtime driving effects and the HUD.
+
+| Course | Scenery in motion | Road and atmosphere |
+|---|---|---|
+| Reptar Raceway | Wind-blown regatta flags, hot-air balloons and a turning fairground wheel | Turquoise edges, sandy tire grooves, grass texture and warm sun |
+| Dam Prix | Copper trusses, sumac, falling leaves and extra spray around the existing cascades | Amber fog, red verge, damp tire spray and deeper shadows |
+| Rancid Raceway | Twin banks of turning fans, a survey airship, reeds and fireflies | Dusky light, luminous tunnel pavement and yellow-green edging |
+| Bikini Bottom Blowout | Mantas with flexing wings, schools of fish, coral fans and rising bubbles | Blue haze, teal edges and rippling underwater light |
+
+- Blender produces 17 mesh templates in four packs. Recreate them from the prototype directory with `/Applications/Blender.app/Contents/MacOS/Blender -b -t 3 --python-exit-code 1 -P vistas.py -- save`. The optional editable studio file lands in Logs/Vistas.blend. CourseVistas installs one pack at race start. The additional props have no colliders and do not move waypoints. No animated spectators.
+- RaceAudio mixes a player engine with the two nearest opponents within 16 metres. All 13 profiles vary with throttle, shifts, airtime and turbo. A single bounded mesh handles contact shadows, tire marks, dirt, wet spray, grass, landing debris and exhaust. Facial rigs blink, squint and react in the garage or race as applicable. The helmet uses a visor glint.
+- The chase camera widens by up to six degrees under power. Look Back still switches immediately. **Reduce Motion** in the garage or pause menu persists across sessions. It disables automatic preview rotation, speed zoom, the finish sweep, new scenery motion and some effects. Manual rotation and gameplay remain available.
+- **Verification**. VistaReview.Run rendered 18 matching viewpoint pairs across four courses in the Editor. RacePaceCheck passed 29 assertions, including the wheel batch, engine bank, scenery and both rear camera cuts. DriftPlayCheck passed 31 and PowerPlayCheck passed 23. GarageSizeCheck passed 13 drivers at eight angles. Compare blink alignment, exhaust placement, quick direction changes and engine levels on the phone. Test reduced motion both from launch and mid-race. Profile a busy eight-kart lap on iPhone 17 for sustained 60 fps. No device timings yet.
 
 ## 3. Combat · partial
 
@@ -60,7 +70,7 @@ Animated title, track flyovers and starting-grid introductions, podium sequences
 
 Clear or replace art, branding, voice, music, UI and course identity before sponsor outreach. Validate an offline sponsor mock-up and legibility on the original courses. Seek a direct, fixed-price cup partner first. No mandatory interstitials. Compare revenue per retained player and next-race starts against a no-ad control. Do not enable real ads before audience, creative, reporting, privacy and platform review.
 
-## Verification before the next device test
+## Phase 1 verification baseline
 
 The Unity Editor run passed 24 RacePaceCheck, 31 DriftPlayCheck and 23 PowerPlayCheck assertions. GarageSizeCheck checked all 13 driver slots at eight angles. The final 45-second sample saw all seven bots advance, drift, draft and collect fruit. This sample checks that behavior occurs. It cannot establish race balance, long-run frame rate or device responsiveness.
 

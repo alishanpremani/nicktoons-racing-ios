@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Course art • Before &amp; after</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#f3f5fc;background:#0d1420;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:4vh auto;padding:0 24px}
+header,footer,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer{justify-content:space-between}
+small{font-size:12px;letter-spacing:.14em;font-weight:750;text-transform:uppercase;color:#ffca54}
+h1{font-size:clamp(28px,5vw,50px);letter-spacing:-.045em;margin:0}
+nav{margin:18px 0}
+button{border:1px solid #35455a;border-radius:10px;background:#182434;padding:11px 16px;font:600 15px system-ui;color:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#0d1420;background:#7de5d1;border-color:transparent}
+button:hover{border-color:white}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:14px;--split:38%}
+figure>*{position:absolute}
+img{inset:0;width:100%}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure span{left:var(--split);background:white;top:0;bottom:0;width:2px;box-shadow:0 0 4px #0007}
+figure span:after{content:"↔";position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:white;color:#16263e;padding:5px 11px;font-weight:700;font-size:22px}
+b{top:14px;border-radius:7px;background:#0d1420d9;padding:5px 12px;font-size:14px}
+b:first-of-type{left:14px}b:last-of-type{right:14px}
+input{inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #7de5d1}
+input::-webkit-slider-thumb{width:1px}
+p{color:#b8c6d9;margin:12px 0}
+#description{color:white;font-weight:550}
+@media(max-width:620px){main{padding:0 12px}button{padding:8px 10px;font-size:13px}nav{gap:6px}b{top:6px;font-size:12px}}
+</style>
+<main>
+<header><h1>Course art review</h1><small>Phase 2 &nbsp; / &nbsp; Unity Editor</small></header>
+<nav aria-label="Course"></nav>
+<figure>
+<img id="fresh" alt="Updated track">
+<img id="old" alt="Previous track">
+<span></span><b>Before</b><b>After</b>
+<input type="range" min="0" max="100" value="38" aria-label="Before and after divider">
+</figure>
+<footer><p id="description" aria-live="polite"></p><button id="switch">Next viewpoint →</button></footer>
+<p>Drag the divider or use the arrow keys. Each pair uses the same camera position. The stills isolate the scenery and lighting, with driving effects and controls hidden.</p>
+</main>
+<script>
+const courses=[
+ ['Reptar Raceway',5,43,'Harbor flags and balloons','Fairground wheel and grass lanes'],
+ ['Dam Prix',4,24,'Autumn trestle and sumac','Spillway mist and wet pavement'],
+ ['Rancid Raceway',5,45,'Rotating bank of fans','Wetland survey airship'],
+ ['Bikini Bottom Blowout',35,50,'Manta crossing and dappled light','Reef fish and coral fans']
+];
+const nav=document.querySelector('nav'), input=document.querySelector('input');
+let track=0, view=0;
+function show(){
+ const entry=courses[track], file=track+'-'+entry[1+view];
+ document.getElementById('fresh').src=file+'-1.jpg';
+ document.getElementById('old').src=file+'-0.jpg';
+ document.getElementById('description').textContent=(view+1)+' / 2　'+entry[3+view];
+ Array.from(nav.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===track));
+}
+courses.forEach((row,i)=>{
+ const el=document.createElement('button');
+ el.textContent=row[0];
+ el.onclick=()=>{track=i;view=0;show()};
+ nav.appendChild(el);
+});
+input.oninput=()=>document.querySelector('figure').style.setProperty('--split',input.value+'%');
+document.getElementById('switch').onclick=()=>{view=1-view;show()};
+show();
+</script>
+</html>

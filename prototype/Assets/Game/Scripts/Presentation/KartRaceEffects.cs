@@ -1,19 +1,15 @@
 using UnityEngine;
 
 /// <summary>
-/// Boost audio timing and pooled landing effects. This never moves the
+/// Boost, landing and scrape timing for audio and visuals. This never moves the
 /// kart or its camera; the motor remains the authority for race physics.
 /// </summary>
 public sealed class KartRaceEffects : MonoBehaviour
 {
-    private const float DustSeconds = 0.52f;
-
     private KartMotor motor;
     private Rigidbody body;
-    private Material dustMaterial;
-    private Transform[] dustPuffs;
-    private GameObject dustRoot;
-    private float dustAge = DustSeconds;
+    public float LastImpact { get; private set; } = -100f;
+    public float ImpactForce { get; private set; }
     private float previousJumpHeight;
     private const int SparkCount = 8;
     private Vector3[] sparkVelocities;
@@ -26,7 +22,6 @@ public sealed class KartRaceEffects : MonoBehaviour
 
     // Index zero is the chassis strike, then the two smaller rebounds.
     public event System.Action<KartRaceEffects, int> FlipImpact;
-    private float lastContact = -100f;
     public float LastLandingTime { get; private set; } = -100f;
     public float LastBoostStartTime { get; private set; } = -100f;
 
@@ -34,21 +29,6 @@ public sealed class KartRaceEffects : MonoBehaviour
     {
         motor = GetComponent<KartMotor>();
         body = GetComponent<Rigidbody>();
-        dustMaterial = NewEmissive("Landing Dust Warm",
-            new Color(0.90f, 0.81f, 0.62f), new Color(0.08f, 0.05f, 0.02f));
-
-        dustRoot = new GameObject("Landing Dust Pool");
-        dustPuffs = new Transform[6];
-        for (int i = 0; i < dustPuffs.Length; i++)
-        {
-            GameObject puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            puff.name = "Landing Dust Puff";
-            puff.transform.SetParent(dustRoot.transform, false);
-            puff.GetComponent<Collider>().enabled = false;
-            puff.GetComponent<Renderer>().sharedMaterial = dustMaterial;
-            dustPuffs[i] = puff.transform;
-        }
-        dustRoot.SetActive(false);
     }
 
     private static Material NewEmissive(string name, Color color, Color emission)
@@ -79,7 +59,6 @@ public sealed class KartRaceEffects : MonoBehaviour
         if (previousJumpHeight > 0.06f && jumpHeight <= 0.002f)
             Land(0.7f);
         previousJumpHeight = jumpHeight;
-        AnimateDust();
         AnimateScrape();
     }
 
@@ -87,7 +66,7 @@ public sealed class KartRaceEffects : MonoBehaviour
     {
         if (body == null || collision.collider.GetComponentInParent<KartMotor>() != null)
             return;
-        if (Time.time - lastContact < 0.35f ||
+        if (Time.time - LastImpact < 0.35f ||
             Mathf.Abs(collision.relativeVelocity.y) < 1.8f) return;
         for (int i = 0; i < collision.contactCount; i++)
         {
@@ -103,40 +82,12 @@ public sealed class KartRaceEffects : MonoBehaviour
         // fall inside the normal collision debounce at low frame rates.
         if (flipIndex < 0)
         {
-            if (motor.IsFlipping || Time.time - lastContact < 0.25f) return;
+            if (motor.IsFlipping || Time.time - LastImpact < 0.25f) return;
             LastLandingTime = Time.time;
         }
         else FlipImpact?.Invoke(this, flipIndex);
-        lastContact = Time.time;
-        dustAge = 0f;
-        dustRoot.transform.position = transform.position - Vector3.up * 0.29f;
-        dustRoot.SetActive(true);
-        float radius = Mathf.Lerp(0.64f, 1.0f, strength);
-        for (int i = 0; i < dustPuffs.Length; i++)
-        {
-            float angle = i * Mathf.PI * 2f / dustPuffs.Length;
-            dustPuffs[i].localPosition = new Vector3(Mathf.Cos(angle) * radius,
-                0.02f, Mathf.Sin(angle) * radius);
-        }
-    }
-
-    private void AnimateDust()
-    {
-        if (dustAge >= DustSeconds) return;
-        dustAge = Mathf.Min(DustSeconds, dustAge + Time.deltaTime);
-        float progress = dustAge / DustSeconds;
-        for (int i = 0; i < dustPuffs.Length; i++)
-        {
-            float angle = i * Mathf.PI * 2f / dustPuffs.Length;
-            dustPuffs[i].localPosition = new Vector3(
-                Mathf.Cos(angle) * Mathf.Lerp(0.64f, 2.1f, progress),
-                0.04f + progress * 0.22f,
-                Mathf.Sin(angle) * Mathf.Lerp(0.64f, 2.1f, progress));
-            float size = Mathf.Sin(progress * Mathf.PI) * 0.35f;
-            dustPuffs[i].localScale = new Vector3(size * 1.4f,
-                size * 0.32f, size);
-        }
-        if (dustAge >= DustSeconds) dustRoot.SetActive(false);
+        LastImpact = Time.time;
+        ImpactForce = strength;
     }
 
     // Pool one short burst per kart, created only on the first wall scrape.
@@ -152,7 +103,7 @@ public sealed class KartRaceEffects : MonoBehaviour
             sparks = new Transform[SparkCount];
             sparkVelocities = new Vector3[SparkCount];
             // MeshFilter only. No colliders, lights or particle module needed.
-            Mesh mesh = dustPuffs[0].GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
             for (int i = 0; i < SparkCount; i++)
             {
                 var spark = new GameObject("Spark");
@@ -199,7 +150,5 @@ public sealed class KartRaceEffects : MonoBehaviour
     {
         if (sparkPool) Destroy(sparkPool);
         if (sparkMaterial) Destroy(sparkMaterial);
-        if (dustRoot != null) Destroy(dustRoot);
-        if (dustMaterial != null) Destroy(dustMaterial);
     }
 }

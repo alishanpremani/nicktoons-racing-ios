@@ -119,6 +119,26 @@ public static class RacePaceCheck
         {
             frame++;
             if (frame == 10) Begin();
+            if (frame == 16)
+            {
+                var batch = Object.FindFirstObjectByType<KartSurfaceEffects>();
+                Check(batch && batch.GetComponent<MeshFilter>().sharedMesh.vertexCount > 0,
+                    "wheel contact mesh populated");
+                var vista = Object.FindFirstObjectByType<CourseVistas>();
+                Check(vista && vista.transform.Find("Sunwheel"), "coast rides installed");
+                int engines = 0;
+                foreach (var source in Object.FindFirstObjectByType<RaceAudio>().GetComponents<AudioSource>())
+                    if (source.clip && source.clip.name.StartsWith("Kart engine ")) engines++;
+                Check(engines == race.Racers.Length, "engine bank bound to roster");
+                Camera.main.GetComponent<FollowKartCamera>().LookBehind = true;
+            }
+            if (frame == 17 || frame == 18)
+            {
+                var rig = Camera.main.GetComponent<FollowKartCamera>();
+                float facing = Vector3.Dot(rig.Target.forward,rig.transform.forward);
+                Check(frame == 17 ? facing < -.9f : facing > .9f, "instant camera cut " + frame);
+                rig.LookBehind = false;
+            }
             if (frame == 40)
             {
                 Check(starter.Launching && starter.GetComponent<KartMotor>().SpeedMetersPerSecond >

@@ -9,7 +9,9 @@ public sealed class FollowKartCamera : MonoBehaviour
     public float RotationSharpness = 8f;
     public bool LookBehind;
 
-    private bool previousLookBehind;
+    private KartMotor motor;
+    private float baseFov, pace, surge;
+    private Vector3 lastKartPosition, chaseEye;
     private Transform statusTarget;
     private ItemHolder targetItems;
     private bool stumpyPoseLocked;
@@ -23,12 +25,13 @@ public sealed class FollowKartCamera : MonoBehaviour
     private RacerProgress progress;
     private Camera lens;
     private float finishAt = -1f;
-    private float startBearing, startDistance, startHeight;
+    private float startBearing, startDistance, startHeight, startFov;
     private Quaternion initialView;
 
     private void Start()
     {
         lens = GetComponent<Camera>();
+        if (lens) baseFov = lens.fieldOfView;
         road = GameObject.Find("Raceway Road")?.GetComponent<MeshCollider>();
     }
 
@@ -45,11 +48,14 @@ public sealed class FollowKartCamera : MonoBehaviour
             startDistance = Mathf.Clamp(new Vector2(offset.x, offset.z).magnitude, 3f, 9f);
             startBearing = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
             initialView = transform.rotation;
+            if (lens) startFov = lens.fieldOfView;
             stumpyPoseLocked = false;
             lift = 0f;
         }
 
-        float age = Time.unscaledTime - finishAt;
+        // In reduced mode cut straight to the same results framing.
+        float age = MotionSettings.Reduced ? FinishRevealSeconds : Time.unscaledTime - finishAt;
+        if (lens) lens.fieldOfView = Mathf.Lerp(startFov, baseFov, Mathf.SmoothStep(0f, 1f, age / .75f));
         float sweep = Mathf.SmoothStep(0f, 1f, age / 2.05f);
         float settle = Mathf.SmoothStep(0f, 1f, (age - 1.65f) / 1.6f);
         var bearing = Mathf.LerpAngle(startBearing, 16f, sweep) + 16f * settle;
@@ -95,9 +101,13 @@ public sealed class FollowKartCamera : MonoBehaviour
     private void LateUpdate()
     {
         if (Target == null) return;
-        if (statusTarget != Target)
+        bool reset = statusTarget != Target;
+        if (reset)
         {
             statusTarget = Target;
+            motor = Target.GetComponent<KartMotor>();
+            lastKartPosition = Target.position;
+            pace = surge = lift = 0f;
             chaseRotation = transform.rotation;
             targetItems = Target.GetComponent<ItemHolder>();
             progress = Target.GetComponent<RacerProgress>();
@@ -110,6 +120,8 @@ public sealed class FollowKartCamera : MonoBehaviour
             TrackFinish();
             return;
         }
+        if (!reset && Time.timeScale == 0f) return;
+        reset |= finishAt >= 0f;
         finishAt = -1f;
         bool stumpySpinning = targetItems != null &&
             targetItems.ActiveStatus == HeldItemKind.Stumpy &&
@@ -129,32 +141,55 @@ public sealed class FollowKartCamera : MonoBehaviour
                 stumpyCameraRotation);
             return;
         }
-        transform.position -= Vector3.up * lift;
-        bool justReleasedStumpy = stumpyPoseLocked;
+        Vector3 delta = Target.position - lastKartPosition;
+        lastKartPosition = Target.position;
+        if (stumpyPoseLocked) delta = Vector3.zero;
         stumpyPoseLocked = false;
-        Vector3 viewingDirection = LookBehind ? -Target.forward : Target.forward;
-        // Cut to a front-mounted chase view so the driver stays in frame.
-        Vector3 desiredPosition = Target.position - viewingDirection * FollowDistance +
-            Vector3.up * Height;
-        bool changedView = LookBehind != previousLookBehind;
-        // A recovery teleports the kart back to the road; follow immediately
-        // so the camera does not linger over the ocean after respawn.
-        if (Time.frameCount < 3 || changedView || LookBehind ||
-            (!justReleasedStumpy &&
-             Vector3.Distance(transform.position, desiredPosition) > 18f))
-            transform.position = desiredPosition;
-        else transform.position = Vector3.Lerp(transform.position, desiredPosition,
-            1f - Mathf.Exp(-PositionSharpness * Time.deltaTime));
-        float clearance = RoadClearance(road, Target.position, transform.position);
-        lift = changedView ? clearance : Mathf.Max(clearance, lift - Time.deltaTime * 6f);
-        var eye = transform.position;
-        transform.position = eye + Vector3.up * lift;
-        Quaternion desiredRotation = Quaternion.LookRotation(
-            viewingDirection * 12f + Vector3.down * (Height - (LookBehind ? .12f : 1.3f)), Vector3.up);
-        if (Time.frameCount < 3 || changedView || LookBehind) chaseRotation = desiredRotation;
-        else chaseRotation = Quaternion.Slerp(chaseRotation, desiredRotation,
-            1f - Mathf.Exp(-RotationSharpness * Time.deltaTime));
-        transform.rotation = chaseRotation * Quaternion.Euler(Mathf.Atan2(lift, FollowDistance) * Mathf.Rad2Deg, 0f, 0f);
-        previousLookBehind = LookBehind;
+        reset |= delta.sqrMagnitude > 18f * 18f;
+
+        // Ease the lens wider with road speed, plus a short extra push under
+        // power. No roll or noise, and no zoom from falling or reversing.
+        if (!motor || MotionSettings.Reduced || reset) pace = surge = 0f;
+        else
+        {
+            float fraction = Mathf.InverseLerp(4f, motor.MaximumHorizontalSpeed, motor.ForwardSpeedMetersPerSecond);
+            pace = Mathf.Lerp(pace, Mathf.SmoothStep(0f, 1f, fraction), 1f - Mathf.Exp(-4f * Time.deltaTime));
+            surge = Mathf.Lerp(surge, motor.IsBoosting ? fraction : 0f, 1f - Mathf.Exp(-7f * Time.deltaTime));
+        }
+
+        // Smooth the chase arm relative to the moving kart. World-space lag
+        // previously added over five metres of unwanted distance at 75 mph.
+        float distance = FollowDistance + pace * .9f + surge * .25f;
+        float height = Height + pace * .18f;
+        Vector3 desired = Target.position - Target.forward * distance + Vector3.up * height;
+        var aim = Quaternion.LookRotation(Target.forward * 12f + Vector3.down * (height - 1.3f), Vector3.up);
+        if (reset)
+        {
+            chaseEye = desired;
+            chaseRotation = aim;
+        }
+        else
+        {
+            delta.y = 0f;
+            chaseEye = Vector3.Lerp(chaseEye + delta, desired, 1f - Mathf.Exp(-PositionSharpness * Time.deltaTime));
+            chaseEye.y = Mathf.Clamp(chaseEye.y, desired.y - .5f, desired.y + .5f);
+            chaseRotation = Quaternion.Slerp(chaseRotation, aim, 1f - Mathf.Exp(-RotationSharpness * Time.deltaTime));
+        }
+
+        // Keep the forward rig live behind the rear cut so neither direction
+        // inherits movement, clearance or rotation from the opposite view.
+        float clearance = RoadClearance(road, Target.position, chaseEye);
+        lift = reset ? clearance : Mathf.Max(clearance, lift - Time.deltaTime * 6f);
+        if (lens) lens.fieldOfView = LookBehind ? baseFov : baseFov + pace * 4f + surge * 2f;
+        if (LookBehind)
+        {
+            Vector3 front = Target.position + Target.forward * FollowDistance + Vector3.up * Height;
+            float rise = RoadClearance(road, Target.position, front);
+            var back = Quaternion.LookRotation(-Target.forward * 12f + Vector3.down * (Height - .12f), Vector3.up);
+            transform.SetPositionAndRotation(front + Vector3.up * rise,
+                back * Quaternion.Euler(Mathf.Atan2(rise, FollowDistance) * Mathf.Rad2Deg, 0f, 0f));
+        }
+        else transform.SetPositionAndRotation(chaseEye + Vector3.up * lift,
+            chaseRotation * Quaternion.Euler(Mathf.Atan2(lift, distance) * Mathf.Rad2Deg, 0f, 0f));
     }
 }

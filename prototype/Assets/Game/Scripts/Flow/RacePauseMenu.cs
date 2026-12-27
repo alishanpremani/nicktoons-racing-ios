@@ -10,7 +10,7 @@ public sealed class RacePauseMenu : MonoBehaviour
     private static readonly Color Tile = new Color32(29, 54, 88, 255);
     private static readonly Color Ice = new Color32(118, 225, 255, 255);
     private static readonly Color Gold = new Color32(255, 192, 59, 255);
-    private static readonly string[] Options = { "RESUME", "RESTART RACE", "HOME" };
+    private static readonly string[] Options = { "RESUME", "RESTART RACE", "REDUCE MOTION", "HOME" };
 
     private GUIStyle type;
     private Texture2D landscape;
@@ -45,7 +45,7 @@ public sealed class RacePauseMenu : MonoBehaviour
         public Rect Box(float left, float top, float w, float h) =>
             new Rect(x + left * scale, y + top * scale, w * scale, h * scale);
 
-        public Rect Row(int i) => Box(.702f, .154f + i * .15f, .51f, .128f);
+        public Rect Row(int i) => Box(.702f, .142f + i * .113f, .51f, .103f);
     }
 
     private void Update()
@@ -151,6 +151,11 @@ public sealed class RacePauseMenu : MonoBehaviour
     {
         if (index == 0) Resume();
         else if (index == 1) Restart();
+        else if (index == 2)
+        {
+            MotionSettings.Reduced = !MotionSettings.Reduced;
+            pressed = finger = -1;
+        }
         else Home();
     }
 
@@ -228,8 +233,11 @@ public sealed class RacePauseMenu : MonoBehaviour
             shadow.y += .046f * r.height;
             Fill(shadow, i == 0 ? new Color32(189, 103, 21, 255) : new Color32(15, 34, 60, 255), .18f);
             if (held) r = shadow;
-            Fill(r, held ? Color.yellow : i == 0 ? Gold : Tile, .18f);
-            Label(r, Options[i], held || i == 0 ? Navy : Color.white, i == 0 ? .355f : .295f);
+            bool reduced = MotionSettings.Reduced;
+            bool selected = i == 2 && reduced;
+            Fill(r, held ? Color.yellow : i == 0 ? Gold : selected ? Ice : Tile, .18f);
+            string label = i == 2 ? (reduced ? "REDUCE MOTION   ON" : "REDUCE MOTION   OFF") : Options[i];
+            Label(r, label, held || i == 0 || selected ? Navy : Color.white, i == 0 ? .39f : .295f);
             if (clicked)
             {
                 Choose(i);

@@ -16,6 +16,7 @@ public sealed class RaceAudio : MonoBehaviour
     private AudioSource effects;
     private AudioSource reaction;
     private AudioSource drift;
+    private KartEngines engines;
     private AudioClip musicClip;
     private bool ownsMusicClip;
     private AudioClip[] raceSongs;
@@ -137,6 +138,11 @@ public sealed class RaceAudio : MonoBehaviour
             else { music.UnPause(); effects.UnPause(); drift.UnPause(); reaction.UnPause(); }
             wasPaused = paused;
         }
+        // Only bind after the roster is locked and Time Trial rivals are hidden.
+        if (engines == null && !paused && Motor && Director.Racers != null &&
+            (Director.State == RaceState.Countdown || Director.RaceActive))
+            engines = new KartEngines(gameObject, Director, Motor);
+        engines?.Mix(Director.State, paused);
         if (paused) return;
         drift.volume = Mathf.MoveTowards(drift.volume,
             Director.State == RaceState.Racing && Motor != null && Motor.IsSliding
@@ -469,6 +475,7 @@ public sealed class RaceAudio : MonoBehaviour
 
     private void OnDestroy()
     {
+        engines?.Dispose();
         foreach (var source in impactSources)
             if (source) source.FlipImpact -= PlayFlipImpact;
         foreach (var clip in flipClips) if (clip) Destroy(clip);

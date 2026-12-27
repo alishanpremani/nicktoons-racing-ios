@@ -506,6 +506,7 @@ Game/Generated/Tunnel_Green.mat,Generated cache,Regenerate from cleared material
 Game/Generated/Tunnel_Lamp.mat,Generated cache,Regenerate from cleared materials and meshes
 Game/Generated/Tunnel_Moss.mat,Generated cache,Regenerate from cleared materials and meshes
 Game/Generated/Tunnel_Road.mat,Generated cache,Regenerate from cleared materials and meshes
+Game/Resources/FaceLids.shader,Shader,Original effect. Review with cleared models and materials
 Game/Resources/Garage/Stage.png,Garage or driver,Replace for public release
 Game/Resources/Garage/Track0.png,Garage or driver,Replace for public release
 Game/Resources/Garage/Track1.png,Garage or driver,Replace for public release
@@ -635,6 +636,12 @@ Game/Resources/TrackMusic/Results/Route4Summer.ogg,Music,Replace or obtain compo
 Game/Resources/TrackMusic/Results/UnwaveringHeart.ogg,Music,Replace or obtain composition and master rights
 Game/Resources/TrackMusic/Results/VictoryTrainer.ogg,Music,Replace or obtain composition and master rights
 Game/Resources/TurboWake.shader,Shader,Check authorship and dependencies
+Game/Resources/Vistas/Boardwalk.bytes,Scenery,Original Blender forms from vistas.py. Recheck placement in redesigned course
+Game/Resources/Vistas/Foundry.bytes,Scenery,Original Blender forms from vistas.py. Recheck placement in redesigned course
+Game/Resources/Vistas/Painted.shader,Shader,Original effect. Review with cleared models and materials
+Game/Resources/Vistas/Pelagic.bytes,Scenery,Original Blender forms from vistas.py. Recheck placement in redesigned course
+Game/Resources/Vistas/Road.shader,Shader,Original effect. Review with cleared models and materials
+Game/Resources/Vistas/Timber.bytes,Scenery,Original Blender forms from vistas.py. Recheck placement in redesigned course
 Game/Resources/Weapons/Bubble.fbx,Weapons,Review theme and replace franchise presentation
 Game/Resources/Weapons/CameraFlash.fbx,Weapons,Review theme and replace franchise presentation
 Game/Resources/Weapons/Coconut.fbx,Weapons,Review theme and replace franchise presentation
