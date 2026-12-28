@@ -39,6 +39,7 @@ public sealed class RaceDirector : MonoBehaviour
     public int ActiveRacerCount => Mode == RaceMode.TimeTrial ? 1 : Racers == null ? 0 : Racers.Length;
     public int CupRaceNumber => CupProgression.RaceIndex + 1;
 
+    public bool HardRivals { get; private set; }
     private float flashAvailableAt;
     public void RecordFlashUse() => flashAvailableAt = ElapsedRaceSeconds + 12f;
 
@@ -90,7 +91,8 @@ public sealed class RaceDirector : MonoBehaviour
         flashAvailableAt = 0f;
         PlayerFinishPlace = 0;
         CountdownRemaining = Mathf.Max(0f, CountdownSeconds);
-        ConfigurePlayerSpeed(mode);
+        ConfigurePlayerSpeed(mode, mode == RaceMode.Cup
+            ? CupProgression.Difficulty : CupProgression.MenuDifficulty);
         if (Racers != null)
         {
             foreach (RacerProgress racer in Racers)
@@ -119,7 +121,7 @@ public sealed class RaceDirector : MonoBehaviour
         State = RaceState.Countdown;
     }
 
-    private void ConfigurePlayerSpeed(RaceMode mode)
+    private void ConfigurePlayerSpeed(RaceMode mode, int difficulty)
     {
         if (Racers == null) return;
         KartMotor player = null;
@@ -134,8 +136,7 @@ public sealed class RaceDirector : MonoBehaviour
         if (player == null || opponent == null) return;
         // Easy is five mph faster, Hard five mph slower; the AI baseline is
         // unchanged. Time Trial uses equal speed for comparable records.
-        int difficulty = mode == RaceMode.Cup
-            ? CupProgression.Difficulty : CupProgression.MenuDifficulty;
+        HardRivals = mode != RaceMode.TimeTrial && difficulty == 2;
         int step = mode == RaceMode.TimeTrial ? 0 :
             difficulty == 0 ? 1 : difficulty == 2 ? -1 : 0;
         const float fiveMilesPerHour = 2.2352f;
@@ -227,8 +228,9 @@ public sealed class RaceDirector : MonoBehaviour
     private string BestRaceKey(RaceMode mode) => RecordKey(mode, TotalLaps, TrackId);
     public static string RecordKey(RaceMode mode, int laps, string trackId) => (mode == RaceMode.TimeTrial
         ? "nicktoons_private.best_time_trial_race." + trackId
-        : "nicktoons_private.best_race." + trackId) + (laps == 3 ? "" : "." + laps);
-    private string BestLapKey => "nicktoons_private.best_time_trial_lap." + TrackId;
+        : "nicktoons_private.best_race." + trackId) + ".long1" + (laps == 3 ? "" : "." + laps);
+    public static string LapRecordKey(string trackId) => "nicktoons_private.best_time_trial_lap." + trackId + ".long1";
+    private string BestLapKey => LapRecordKey(TrackId);
 
     public int GetPlace(RacerProgress racer)
     {

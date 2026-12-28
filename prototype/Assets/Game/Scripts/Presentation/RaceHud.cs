@@ -39,6 +39,7 @@ public sealed class RaceHud : MonoBehaviour
     private float previousBestRace;
     private WrongWayDetector wrongWay;
     private readonly RaceMinimap minimap = new RaceMinimap();
+    private readonly Dictionary<HeldItemKind, Texture2D> goldIcons = new Dictionary<HeldItemKind, Texture2D>();
     private readonly Dictionary<HeldItemKind, Texture2D> itemIcons =
         new Dictionary<HeldItemKind, Texture2D>();
 
@@ -46,6 +47,14 @@ public sealed class RaceHud : MonoBehaviour
     {
         minimap.Dispose();
         if (pineappleIcon) Destroy(pineappleIcon);
+    }
+
+    private string LapSummary(int index)
+    {
+        string label = "LAP " + (index + 1) + "    ";
+        float seconds = Player.LapTimes[index];
+        if (!Player.WarpedLaps[index]) return label + seconds.ToString("0.0") + "s";
+        return label + (seconds < .05f ? "WARP" : seconds.ToString("0.0") + "s   WARP");
     }
 
     private void Update()
@@ -167,11 +176,13 @@ public sealed class RaceHud : MonoBehaviour
             {
                 // The pickup preview changes rapidly during the two-second
                 // shuffle, so keep each loaded pictogram for later frames.
-                if (!itemIcons.TryGetValue(displayItem, out Texture2D iconTexture))
+                bool gold = powered && !Item.IsShuffling;
+                var icons = gold ? goldIcons : itemIcons;
+                if (!icons.TryGetValue(displayItem, out Texture2D iconTexture))
                 {
                     iconTexture = Resources.Load<Texture2D>(
-                        "ItemIcons/" + displayItem);
-                    itemIcons.Add(displayItem, iconTexture);
+                        (gold ? "ItemIcons/Gold/" : "ItemIcons/") + displayItem);
+                    icons.Add(displayItem, iconTexture);
                 }
                 if (iconTexture != null)
                 {
@@ -293,11 +304,11 @@ public sealed class RaceHud : MonoBehaviour
         {
             string notice = Time.time < hitNoticeUntil ? hitNoticeText :
                 Time.time < lapNoticeUntil
-                    ? (Player.Finished ? "FINISH" : "LAP " + observedCompletedLaps +
-                       "  " + Player.LastLapSeconds.ToString("0.0") + "s")
+                    ? (Player.Finished ? "FINISH" : LapSummary(observedCompletedLaps - 1))
                     : pace && pace.Launching ? "ROCKET START" : "GO!";
             if (notice.Length > 12)
                 centerStyle.fontSize = Mathf.RoundToInt(unit * 0.98f);
+            FitText(notice, centerStyle, safe.width * .46f);
             GUI.Box(new Rect(safe.xMin + safe.width * 0.26f,
                 top + safe.height * 0.28f, safe.width * 0.48f, unit * 1.65f),
                 notice, centerStyle);
@@ -394,7 +405,7 @@ public sealed class RaceHud : MonoBehaviour
                 {
                     GUI.Label(new Rect(panel.x + 15f, panel.y + unit * (3.80f + i * 0.80f),
                         panel.width - 30f, unit * 0.79f),
-                        "LAP " + (i + 1) + "    " + Player.LapTimes[i].ToString("0.0") + "s", labelStyle);
+                        LapSummary(i), labelStyle);
                 }
             }
 

@@ -4,7 +4,7 @@ using UnityEngine;
 // the trigger or rigidbody carrying it.
 public sealed class WeaponVisual : MonoBehaviour
 {
-    private static readonly GameObject[] Models = new GameObject[(int)HeldItemKind.TimeMachine + 1];
+    private static readonly GameObject[] Models = new GameObject[2 * ((int)HeldItemKind.TimeMachine + 1)];
     private HeldItemKind item;
     private float start;
     private float size;
@@ -12,11 +12,11 @@ public sealed class WeaponVisual : MonoBehaviour
     private Vector3 origin;
 
     public static Transform Mount(Transform parent, HeldItemKind kind, float diameter,
-        float height = 0f, float castSeconds = 0f)
+        float height = 0f, float castSeconds = 0f, bool powered = false)
     {
-        int index = (int)kind;
+        int index = (int)kind + (powered ? Models.Length / 2 : 0);
         if (Models[index] == null)
-            Models[index] = Resources.Load<GameObject>("Weapons/" + kind);
+            Models[index] = Resources.Load<GameObject>((powered ? "Weapons/Gold/" : "Weapons/") + kind);
         if (Models[index] == null)
         {
             Debug.LogError("Missing deployment model for " + kind);

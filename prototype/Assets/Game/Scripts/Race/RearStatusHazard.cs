@@ -6,7 +6,6 @@ public sealed class RearStatusHazard : MonoBehaviour
 {
     public ItemHolder Owner;
     public HeldItemKind Kind;
-    public float LifetimeSeconds = 12f;
     // The placer alone gets a brief grace period. Rivals can be hit on the
     // first physics step, including when they overlap the newly placed trap.
     public float OwnerGraceSeconds = 0.65f;
@@ -27,10 +26,10 @@ public sealed class RearStatusHazard : MonoBehaviour
     {
         if (owner == null) return null;
         var center = owner.transform.position - owner.transform.forward * 3.4f;
+        TryGround(ref center);
         if (!owner.Powered) return Drop(owner, kind, center, null);
 
         var contacts = new HashSet<ItemHolder>();
-        TryGround(ref center);
         if (kind != HeldItemKind.Trashcan) return Drop(owner, kind, center, contacts);
 
         Vector3 lane = owner.transform.right * 2.05f;
@@ -80,7 +79,6 @@ public sealed class RearStatusHazard : MonoBehaviour
             else if (kind == HeldItemKind.Trashcan)
             {
                 root.transform.localScale = Vector3.one * 1.35f;
-                hazard.LifetimeSeconds = 18f;
             }
             else
                 root.transform.localScale = new Vector3(1.25f, 1f, 1.4f);
@@ -94,7 +92,7 @@ public sealed class RearStatusHazard : MonoBehaviour
         bornAt = Time.time;
         restHeight = Kind == HeldItemKind.GrittyLitter ? 0.04f : 0.16f;
         visual = WeaponVisual.Mount(transform, Kind,
-            Kind == HeldItemKind.Trashcan ? 1.07f : 1.5f, restHeight);
+            Kind == HeldItemKind.Trashcan ? 1.07f : 1.5f, restHeight, powered: contacts != null);
     }
 
     private void Update()
@@ -105,7 +103,6 @@ public sealed class RearStatusHazard : MonoBehaviour
             SpreadPuddle(Time.time - spillStarted);
             return;
         }
-        if (age > LifetimeSeconds) { Destroy(gameObject); return; }
         if (visual == null) return;
         // Goooze bounces briefly before settling, as described by the manual.
         if (Kind == HeldItemKind.Goooze && age < 1.1f)
@@ -137,6 +134,15 @@ public sealed class RearStatusHazard : MonoBehaviour
         visual.localRotation = Quaternion.identity;
     }
 
+    // An overlap only counts once, but a later pass can spend the second
+    // litter charge or trigger the surviving can. Both cans share this set.
+    private void OnTriggerExit(Collider other)
+    {
+        if (contacts == null || Kind == HeldItemKind.Goooze) return;
+        var racer = other.GetComponentInParent<ItemHolder>();
+        if (racer) contacts.Remove(racer);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         TryTrigger(other);
@@ -156,6 +162,8 @@ public sealed class RearStatusHazard : MonoBehaviour
         // The placer may still trigger their own trap after the initial
         // placement window by reversing or driving back over it.
         if (victim == Owner && Time.time - bornAt < OwnerGraceSeconds) return;
+        if (contacts != null && Kind == HeldItemKind.Trashcan && victim.StatusRemaining > 0f &&
+            victim.ActiveStatus == HeldItemKind.Trashcan) return;
         if (contacts != null && !contacts.Add(victim)) return;
         float duration = Kind == HeldItemKind.Trashcan ? 3.8f :
             Kind == HeldItemKind.GrittyLitter ? 1.7f : 3.0f;
@@ -184,6 +192,9 @@ public sealed class RearStatusHazard : MonoBehaviour
                 motion.enabled = false;
             return;
         }
+        // Unity does not send Exit when this particular can is destroyed.
+        // The active hit reaction protects the adjacent can until the spin clears.
+        if (Kind == HeldItemKind.Trashcan) contacts?.Remove(victim);
         spent = true;
         Destroy(gameObject);
     }

@@ -12,6 +12,8 @@ public sealed class AIDriver : MonoBehaviour
     public float WaypointReachDistance = 7f;
     public bool ResultsOnly;
 
+    // Hard pilots use the same motor limits, fruit and inventory as everyone else.
+    private bool Expert => Director && Director.HardRivals && !ResultsOnly && progress && !progress.IsPlayer;
     private Rigidbody body;
     private float stuckTime;
     private float reverseTime;
@@ -65,7 +67,7 @@ public sealed class AIDriver : MonoBehaviour
                 nextScan = Time.time + progress.RacerIndex * .014f;
                 // A rotating subset of the grid times the green correctly.
                 // Leave the weapon selection random stream untouched.
-                if (pace && Mathf.Abs(Director.GetInstanceID() + progress.RacerIndex) % 3 == 0)
+                if (pace && (Expert ? progress.RacerIndex % 4 != 0 : Mathf.Abs(Director.GetInstanceID() + progress.RacerIndex) % 3 == 0))
                     pace.Launch();
             }
         }
@@ -88,14 +90,14 @@ public sealed class AIDriver : MonoBehaviour
         if (canPlan && Time.time >= nextScan)
         {
             ScanLanes(Waypoints[nearest]);
-            nextScan = Time.time + .11f;
+            nextScan = Time.time + (Expert ? .075f : .11f);
         }
         if (!canPlan)
         {
             threatened = false;
             targetLane = 0f;
         }
-        if (racing) HandleItems();
+        if (racing && !ResultsOnly && (!progress || !progress.IsPlayer)) HandleItems();
         lane = Mathf.MoveTowards(lane, targetLane, Time.fixedDeltaTime * (threatened ? 18f : 10f));
         Vector3 offset = target.position + target.right * lane - transform.position;
         offset.y = 0f;
@@ -115,8 +117,8 @@ public sealed class AIDriver : MonoBehaviour
             steer = Mathf.Lerp(steer, wander, blind);
         }
         float turn = Mathf.Abs(angle);
-        float targetSpeed = (PreferredSpeed + Motor.PineappleBonus) *
-            Mathf.Lerp(1f, 0.58f, Mathf.InverseLerp(15f, 65f, turn));
+        float targetSpeed = PreferredSpeed *
+            Mathf.Lerp(1f, Expert ? .66f : .58f, Mathf.InverseLerp(Expert ? 20f : 15f, 65f, turn));
         targetSpeed *= Mathf.Lerp(1f, 0.72f, blind);
         float horizontalSpeed = body == null ? Motor.SpeedMetersPerSecond :
             new Vector2(body.linearVelocity.x, body.linearVelocity.z).magnitude;
@@ -149,6 +151,7 @@ public sealed class AIDriver : MonoBehaviour
         if (boosting || freeBurst)
             targetSpeed = Mathf.Min(Motor.MaximumHorizontalSpeed, targetSpeed *
                 (boosting || Motor.DriftTurboLevel > 0 ? Motor.BoostSpeedMultiplier : paceFactor));
+        targetSpeed = Mathf.Min(Motor.MaximumHorizontalSpeed, targetSpeed + Motor.PineappleBonus);
         bool releasing = Motor.IsSliding && Motor.DriftLevel > 0 && turn < 40f;
         // At cruise speed keep throttle engaged. Pulsing it at equality
         // would reset draft charge even when tucked directly behind a rival.
@@ -181,7 +184,7 @@ public sealed class AIDriver : MonoBehaviour
         }
 
         if (itemHeldSince < 0f) itemHeldSince = Time.time;
-        float heldSeconds = Time.time - itemHeldSince;
+        float heldSeconds = (Time.time - itemHeldSince) * (Expert ? 1.32f : 1f);
         // In front, save protection for an actual threat. Aim a rear
         // weapon down the pursuer's lane before spending it on a lapped kart.
         bool defensive = leading && Items.FlashRemaining <= 0f;
@@ -323,6 +326,10 @@ public sealed class AIDriver : MonoBehaviour
                     Score(line, 2.6f, Items.Pineapples >= 8 ? -8f : -5f);
                 else if (!Items.Powered && c.TryGetComponent<ScatteredPineapple>(out var drop) && drop.CanCollect(Items))
                     Score(line, 2f, -2.6f);
+                else if (Expert && Boost && Boost.Current < Boost.Capacity && c.TryGetComponent<BoostToken>(out var token))
+                    Score(line, 2.4f, token.Amount > 1 ? -6f : -2.8f);
+                else if (Expert && c.TryGetComponent<TrackBoostPad>(out _))
+                    Score(line, 3f, -5f);
                 else if (!Items.HasItem && c.TryGetComponent<ItemBox>(out _))
                     Score(line, 2.6f, -4f);
             }

@@ -11,11 +11,13 @@ public sealed class JellyfishProjectile : MonoBehaviour
     internal float LifeLeft => expiresAt - Time.time;
     internal bool CanHit(ItemHolder racer) => !spent &&
         (Owner != racer || (!returned && roadFollower.HasRicocheted));
-    internal ItemHolder HomingTarget => target;
+    public ItemHolder HomingTarget => target;
 
     public ItemHolder Owner;
+    public bool CanCollectPickups => isActiveAndEnabled && !spent && !returned && !RearShot;
+    public bool RearShot;
     public float Speed;
-    public float UntargetedLifetime = 4f;
+    public float UntargetedLifetime = 10f;
     public float TurnDegreesPerSecond = 240f;
     public float DirectHomingDistance = 18f;
     public float WaypointReachDistance = 8f;
@@ -28,7 +30,6 @@ public sealed class JellyfishProjectile : MonoBehaviour
     private ProjectileRoadFollower roadFollower;
     private RaceDirector director;
 
-    private bool rearShot;
     private bool spent, powered, returned;
 
     public static void Spawn(ItemHolder owner, bool fireBackward = false)
@@ -43,7 +44,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
         Transform mount = new GameObject("Jellyfish Anchor").transform;
         mount.SetParent(jellyfish.transform, false);
         mount.localScale = new Vector3(1f, 0.9f / 0.55f, 1f);
-        if (WeaponVisual.Mount(mount, HeldItemKind.Jellyfish, 1.24f, 0.09f) != null)
+        if (WeaponVisual.Mount(mount, HeldItemKind.Jellyfish, 1.46f, 0.12f, powered: owner.Powered) != null)
             jellyfish.GetComponent<Renderer>().enabled = false;
         Rigidbody body = jellyfish.AddComponent<Rigidbody>();
         body.useGravity = false;
@@ -56,10 +57,10 @@ public sealed class JellyfishProjectile : MonoBehaviour
         {
             projectile.powered = true;
             projectile.TurnDegreesPerSecond = 330f;
-            projectile.UntargetedLifetime = 6f;
+            projectile.UntargetedLifetime = 12f;
             jellyfish.transform.localScale *= 1.25f;
         }
-        projectile.rearShot = fireBackward;
+        projectile.RearShot = fireBackward;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
         body.linearVelocity = heading * projectile.Speed;
         Collider collider = jellyfish.GetComponent<Collider>();
@@ -78,18 +79,15 @@ public sealed class JellyfishProjectile : MonoBehaviour
 
     private void Start()
     {
-        if (rearShot)
+        ProjectilePickup.Attach(this);
+        StingWake.Mount(transform, powered);
+        if (!RearShot)
         {
-            expiresAt = Time.time + UntargetedLifetime;
-            Destroy(gameObject, UntargetedLifetime);
-            return;
+            KartRespawn route = Owner == null ? null : Owner.GetComponent<KartRespawn>();
+            waypoints = route == null ? null : route.Waypoints;
+            AcquireTarget();
         }
-        AcquireTarget();
-        KartRespawn route = Owner == null ? null : Owner.GetComponent<KartRespawn>();
-        waypoints = route == null ? null : route.Waypoints;
-        if (waypoints != null && waypoints.Length >= 3)
-            nextWaypoint = (FindNearestWaypoint() + 1) % waypoints.Length;
-        if (target == null)
+        if (!target)
         {
             expiresAt = Time.time + UntargetedLifetime;
             Destroy(gameObject, UntargetedLifetime);
@@ -100,7 +98,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
     {
         // A locked target has no arbitrary range or flight-time cutoff. Clear
         // the projectile when its target or the active race disappears.
-        if (director != null && (!director.RaceActive || target == null))
+        if (director != null && (!director.RaceActive || !target || !target.isActiveAndEnabled))
         {
             Destroy(gameObject);
             return;
@@ -110,20 +108,26 @@ public sealed class JellyfishProjectile : MonoBehaviour
             Vector3 toTarget = target.transform.position - transform.position;
             toTarget.y = 0f;
             Vector3 aim = toTarget;
-            if (toTarget.sqrMagnitude > DirectHomingDistance * DirectHomingDistance &&
-                waypoints != null && waypoints.Length >= 3)
+            // Do not turn back toward a trailing kart just because it is
+            // within the terminal steering radius. Follow the loop around.
+            if (waypoints != null && waypoints.Length >= 3)
             {
                 AdvanceWaypoint();
                 Transform marker = waypoints[nextWaypoint];
-                if (marker != null)
+                if (marker && (toTarget.sqrMagnitude > DirectHomingDistance * DirectHomingDistance ||
+                    Vector3.Dot(toTarget, marker.forward) < -.5f))
                 {
-                    aim = marker.position - transform.position;
+                    aim = marker.position - body.position;
                     aim.y = 0f;
                 }
             }
             if (aim.sqrMagnitude > 0.1f)
-                direction = Vector3.RotateTowards(direction, aim.normalized,
-                    TurnDegreesPerSecond * Mathf.Deg2Rad * Time.fixedDeltaTime, 0f).normalized;
+            {
+                float turn = Vector3.SignedAngle(direction, aim, Vector3.up);
+                float limit = TurnDegreesPerSecond * Time.fixedDeltaTime;
+                direction = Quaternion.AngleAxis(Mathf.Clamp(turn,-limit,limit),Vector3.up)*direction;
+                body.MoveRotation(Quaternion.LookRotation(direction));
+            }
         }
         Vector3 horizontal = direction * Speed;
         float vertical = roadFollower == null ? 0f :
@@ -138,32 +142,55 @@ public sealed class JellyfishProjectile : MonoBehaviour
             Owner.GetComponent<RacerProgress>();
         RaceDirector director = ownerProgress == null ? null : ownerProgress.Director;
         if (director == null || director.Racers == null) return;
-        int ownerPlace = director.GetPlace(ownerProgress);
-        if (ownerPlace <= 1) return;
-        foreach (RacerProgress racer in director.Racers)
+        // Lap numbers and leaderboard order cannot tell who is physically
+        // ahead when the leader catches the back of the field. Compare each
+        // kart's continuous position along the closed route, wrapping once.
+        bool loop = waypoints != null && waypoints.Length >= 3;
+        float origin = loop ? Project(Owner.transform.position) : 0f;
+        if (loop) nextWaypoint = (Mathf.FloorToInt(origin)+1) % waypoints.Length;
+        float nearest = float.PositiveInfinity;
+        foreach (var racer in director.Racers)
         {
-            if (racer == null || racer == ownerProgress ||
-                director.GetPlace(racer) != ownerPlace - 1) continue;
-            target = racer.GetComponent<ItemHolder>();
-            if (target != null) this.director = director;
-            break;
+            if (!racer || racer == ownerProgress || !racer.isActiveAndEnabled ||
+                racer.Finished || !racer.TryGetComponent<ItemHolder>(out var other)) continue;
+            float gap;
+            if (loop)
+            {
+                gap = Mathf.Repeat(Project(racer.transform.position)-origin, waypoints.Length);
+                if (gap < .0001f) gap = waypoints.Length;
+            }
+            else
+            {
+                gap = Vector3.Dot(racer.transform.position-Owner.transform.position,direction);
+                if (gap <= 0f) continue;
+            }
+            if (gap >= nearest) continue;
+            nearest = gap;
+            target = other;
         }
+        if (target) this.director = director;
     }
 
-    private int FindNearestWaypoint()
+    // Segment index + fraction is monotonic, even with uneven marker spacing.
+    // Compute it once on launch. In flight only the next marker is needed.
+    private float Project(Vector3 point)
     {
-        int bestIndex = 0;
-        float bestDistance = float.PositiveInfinity;
+        float best = float.PositiveInfinity, coordinate = 0f;
         for (int i = 0; i < waypoints.Length; i++)
         {
-            if (waypoints[i] == null) continue;
-            Vector3 to = waypoints[i].position - transform.position;
-            to.y = 0f;
-            if (to.sqrMagnitude >= bestDistance) continue;
-            bestDistance = to.sqrMagnitude;
-            bestIndex = i;
+            var a = waypoints[i];
+            var b = waypoints[(i + 1) % waypoints.Length];
+            if (!a || !b) continue;
+            Vector3 segment = b.position-a.position, delta = point-a.position;
+            segment.y = delta.y = 0f;
+            if (segment.sqrMagnitude < .01f) continue;
+            float t = Mathf.Clamp01(Vector3.Dot(segment,delta)/segment.sqrMagnitude);
+            float distance = (delta-segment*t).sqrMagnitude;
+            if (distance >= best) continue;
+            best = distance;
+            coordinate = i+t;
         }
-        return bestIndex;
+        return coordinate;
     }
 
     private void AdvanceWaypoint()
@@ -186,9 +213,10 @@ public sealed class JellyfishProjectile : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
+        if (!isActiveAndEnabled || spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
+        if (ProjectileThreat.TryIntercept(this, Owner, collision.rigidbody)) return;
         ItemHolder victim = collision.collider.GetComponentInParent<ItemHolder>();
-        if (victim == null && rearShot && collision.rigidbody == null)
+        if (victim == null && RearShot && collision.rigidbody == null)
         {
             if (roadFollower.TryRicochet(collision, body, Owner, Speed, ref direction))
                 body.rotation = Quaternion.LookRotation(direction);
@@ -200,7 +228,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
             ref Owner, ref direction, ref returned))
         {
             // Forward shots turn on their launcher. Rear shots still fly straight.
-            if (!rearShot)
+            if (!RearShot)
             {
                 target = attacker;
                 waypoints = null;
@@ -210,6 +238,7 @@ public sealed class JellyfishProjectile : MonoBehaviour
             return;
         }
         spent = true;
+        CourseVistas.Shock(body.position, powered ? .85f : .6f);
         if (victim != null)
         {
             Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : body.position;

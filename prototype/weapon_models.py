@@ -1,14 +1,20 @@
 """Rebuild deployment FBXs, transparent inventory art, and a Blender contact sheet.
 Blender --background --factory-startup --python-exit-code 1 --python weapon_models.py
+Append -- --gold for the powered inventory and matching deployed models.
 """
-import bpy, math
+import bpy, math, sys
 from pathlib import Path
 from mathutils import Vector
 from math import sin, cos, pi
 base=Path(__file__).resolve().parent
 out=base/'Assets/Game/Resources/Weapons'
-out.mkdir(exist_ok=True)
 icons=base/'Assets/Game/Resources/ItemIcons'
+powered='--gold' in sys.argv
+if powered:
+    out=out/'Gold'
+    icons=icons/'Gold'
+out.mkdir(parents=True,exist_ok=True)
+icons.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 objects={}
@@ -95,7 +101,85 @@ def eyes(y,z,gap=.14,h=.10):
         x=i*gap
         orb(ink,(x,y,z),(h*.7,h*.53,h))
         orb(white,(x-h*.17,y-h*.48,z+h*.38),h*.21,n=8)
+# Keep each base silhouette and signature pigment while shaping bright gold
+# detailing that suggests the effect. The same model creates the HUD icon.
+def trim(name):
+    honey='E57C0D'
+    lemon='FFF089'
+    if name=='Coconut':
+        # Triple brass band and fire vents.
+        for z in (-.21,0,.21):
+            ring(gold,(0,0,z),.478 if not z else .432,.034)
+        for x,y,a in radial(8):
+            disk(gold,(x*.304,y*.304,.426),.077,.2,top=.012,n=6)
+    elif name=='Bubble':
+        # Crossed orbital bands trapping a second pearl.
+        for i in (-1,1): ring(gold,(0,0,0),.472,.028,(.71,i*.77,.06))
+        orb(gold,(.142,-.454,-.095),.092)
+        orb(white,(.118,-.523,-.059),.023,n=8)
+    elif name=='Jellyfish':
+        # Lightning tiara with storm spikes and tilted brows.
+        ring(gold,(0,0,.373),.376,.044)
+        for x,y,a in radial(7):
+            disk(gold,(x*.31,y*.31,.455),.101,.222,top=.009,n=6)
+        for i in (-1,1): box(ink,(i*.137,-.413,.297),(.20,.056,.052),.012,(0,-i*.34,0))
+    elif name=='Powder':
+        # Gold cap, diffuser collars and three puffs.
+        disk(gold,(0,0,.384),.305,.109,top=.28)
+        ring(gold,(0,0,-.322),.321,.048)
+        for i in (-1,0,1):
+            orb(lemon,(i*.136,0,.545+.057*(i==0)),.077,n=10)
+    elif name=='Crouton':
+        # Bursting seam, glowing crumbs on beveled corners.
+        for i in (-1,1):
+            box(gold,(0,0,i*.34),(.903,.742,.114),.04)
+            for j in (-1,1):
+                box(lemon,(i*.435,-.217,j*.413),(.164,.16,.158),.034,(i*.42,.45,j*.72))
+    elif name=='Trashcan':
+        for z in (-.274,.245): ring(gold,(0,0,z),.37+z*.1,.042)
+        disk(gold,(0,0,.446),.455,.089,top=.36)
+        for i in (-1,1): box(lemon,(i*.425,0,.24),(.074,.18,.17),.016)
+    elif name=='GrittyLitter':
+        box(gold,(0,0,-.068),(.94,.741,.115),.047)
+        for i in (-1,1):
+            box(gold,(i*.19,0,.244),(.206,.206,.206),.04,(.14,.28,i*.62))
+            orb(lemon,(i*.19,-.07,.329),.039,n=8)
+    elif name=='Goooze':
+        # Flared gilded halo in the outer spill.
+        ring(gold,(0,0,-.164),.451,.039)
+        for x,y,a in radial(8):
+            orb(gold,(x*.48,y*.48,-.138),(.076,.127,.058),(0,0,a))
+    elif name=='TotemMagic':
+        # A matched pair of boost gems.
+        for i in (-1,1):
+            box(gold,(i*.155,-.259,-.389),(.178,.068,.178),.018,(0,pi/4,0))
+            orb(mint,(i*.155,-.293,-.389),.051,n=8)
+            disk(gold,(i*.377,0,.295),.103,.362,(0,.48*i,0),top=.014,n=6)
+    elif name=='CameraFlash':
+        ring(gold,(0,-.31,0),.264,.055,front)
+        box(gold,(0,0,.381),(.601,.32,.236))
+        for i in (-1,1):
+            box(lemon,(i*.39,-.138,.479),(.056,.067,.205),.011,(0,.68*i,0))
+    elif name=='Stumpy':
+        ring(gold,(0,0,-.285),.407,.044)
+        ring(gold,(0,0,.282),.336,.042)
+        for i in (-1,1):
+            orb(gold,(i*.44,-.016,.165),(.139,.141,.089),(0,i*.88,0))
+    elif name=='Shield':
+        # Outward arrowheads emphasize returning projectiles.
+        for i in (-1,1):
+            for j in range(3):
+                box(gold,(i*(.444-j*.037),0,.245-j*.108),(.293-.04*j,.105,.091),.025,(0,-i*.41,0))
+        orb(lemon,(0,-.179,.315),.075)
+    elif name=='TimeMachine':
+        # Two mirrored brass dials.
+        for i in (-1,1):
+            disk(gold,(i*.43,-.125,.055),.147,.148,front)
+            disk(ink,(i*.43,-.205,.055),.109,.037,front)
+            line(lemon,[(i*.43,-.236,.139),(i*.43,-.236,.055),(i*.49,-.236,.035)],.017)
+
 def export(name):
+    if powered: trim(name)
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active=parts[0]
@@ -334,5 +418,5 @@ for i,name in enumerate(objects):
     f.size=.177
     f.align_x='CENTER'
     surface()
-sc.render.filepath=str(base.parent/'Docs'/'WeaponRoster.png')
+sc.render.filepath=str(base.parent/'Docs'/('PoweredWeaponRoster.png' if powered else 'WeaponRoster.png'))
 bpy.ops.render.render(write_still=True)

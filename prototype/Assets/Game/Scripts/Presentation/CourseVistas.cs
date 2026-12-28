@@ -20,6 +20,22 @@ public sealed class CourseVistas : MonoBehaviour
     private Shader painted;
     private int course;
     private float elapsed;
+    private static CourseVistas current;
+    private static readonly int Pressure = Shader.PropertyToID("_Pressure");
+    private float lastShock = -10f, strength;
+
+    // A single expanding front affects only the paint and flexible vertices of
+    // nearby scenery. Let a primary blast finish before accepting chip impacts.
+    public static void Shock(Vector3 point, float force)
+    {
+        if(!current || !current.isActiveAndEnabled || MotionSettings.Reduced) return;
+        float age = current.elapsed - current.lastShock;
+        if(age < .45f && force <= current.strength) return;
+        current.lastShock = current.elapsed;
+        current.strength = force;
+        var pulse = new Vector4(point.x, point.z, current.elapsed, force);
+        foreach(var pair in current.paints) pair.Value.SetVector(Pressure,pulse);
+    }
 
     public static CourseVistas Install(RaceDirector race)
     {
@@ -38,6 +54,7 @@ public sealed class CourseVistas : MonoBehaviour
         scene.Load(data);
         scene.Dress();
         scene.Lighting();
+        current = scene;
         return scene;
     }
 
@@ -267,6 +284,7 @@ public sealed class CourseVistas : MonoBehaviour
 
     private void OnDestroy()
     {
+        if(current==this) current=null;
         foreach(var pair in models) Release(pair.Value);
         foreach(var pair in paints) Release(pair.Value);
         foreach(var mat in road) Release(mat);

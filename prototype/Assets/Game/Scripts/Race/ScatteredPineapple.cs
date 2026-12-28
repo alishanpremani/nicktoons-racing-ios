@@ -86,7 +86,7 @@ public sealed class ScatteredPineapple : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        var racer = other.GetComponentInParent<ItemHolder>();
+        var racer = ProjectilePickup.Collector(other);
         if (!CanCollect(racer) || !racer.CollectPineapples(1)) return;
         collected = true;
         pickup.enabled = false;

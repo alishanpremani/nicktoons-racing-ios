@@ -30,6 +30,38 @@ public static class DriftPlayCheck
         Debug.Log("PASS " + detail);
     }
 
+    static void CheckPickups()
+    {
+        foreach (HeldItemKind kind in System.Enum.GetValues(typeof(HeldItemKind)))
+        {
+            if (kind == HeldItemKind.None) continue;
+            Check(Resources.Load<GameObject>("Weapons/Gold/" + kind) &&
+                Resources.Load<Texture2D>("ItemIcons/Gold/" + kind), "gold art " + kind);
+        }
+        Check(driver.TryCollect(HeldItemKind.Coconut), "player can collect a coconut");
+        driver.UseHeldItem();
+        var shot = System.Array.Find(Object.FindObjectsByType<CoconutProjectile>(FindObjectsSortMode.None),
+            c => c.Owner == driver);
+        ProjectilePickup.Attach(shot); // Same frame as spawn, before Start.
+        var collider = shot.GetComponent<Collider>();
+        shot.RearShot = true;
+        Check(!ProjectilePickup.Collector(collider), "rear shots cannot collect");
+        shot.RearShot = false;
+        var reserve = driver.GetComponent<BoostReserve>();
+        Object.FindFirstObjectByType<BoostToken>().SendMessage("OnTriggerEnter", collider);
+        Check(reserve.LastPickupTime == Time.time, "shot credits turbo");
+        crate.SendMessage("OnTriggerEnter", collider);
+        Check(!crate.Available && driver.Pineapples == 4, "shot breaks pineapple crate");
+        driver.CollectPineapples(10);
+        var second = System.Array.Find(Object.FindObjectsByType<PineappleCrate>(FindObjectsSortMode.None),
+            c => c.Available);
+        second.SendMessage("OnTriggerEnter", driver.GetComponent<Collider>());
+        Check(!second.Available && driver.Pineapples == 10, "full kart breaks crate");
+        Object.FindFirstObjectByType<ItemBox>().SendMessage("OnTriggerEnter", collider);
+        Check(driver.IsShuffling && !driver.TryCollect(HeldItemKind.Coconut), "shot starts one protected shuffle");
+        Object.Destroy(shot.gameObject);
+    }
+
     static void Begin()
     {
         Time.captureDeltaTime = .02f;
@@ -81,7 +113,7 @@ public static class DriftPlayCheck
         Check(shooter.TryApplyHit(.3f) && !shooter.Powered && shooter.Pineapples == 7 &&
             !shooter.TryApplyHit(.3f) && shooter.Pineapples == 7, "only accepted damage costs fruit");
         Check(toast.BlastRadius == 10 && powder.SpeedMultiplier == .32f &&
-            trash.LifetimeSeconds == 18f, "fired upgrades survive damage");
+            trash.transform.localScale.x == 1.35f, "fired upgrades survive damage");
     }
 
     // Run in separate scenes so attacks can't influence later assertions.
@@ -108,7 +140,7 @@ public static class DriftPlayCheck
             Check(goo.transform.localScale.z > 1 && litter.transform.localScale.x > 1.7f, "wider hazard footprints");
             JellyfishProjectile.Spawn(driver,true);
             var jelly = Object.FindFirstObjectByType<JellyfishProjectile>();
-            Check(jelly.UntargetedLifetime == 6f && jelly.TurnDegreesPerSecond == 330f, "powered jellyfish");
+            Check(jelly.UntargetedLifetime == 12f && jelly.TurnDegreesPerSecond == 330f, "powered jellyfish");
             var last = System.Array.Find(race.Racers, r => race.GetPlace(r) == 8).GetComponent<ItemHolder>();
             last.CollectPineapples(10);
             last.Motor.SetCommand(0,1,0,false);
@@ -165,7 +197,7 @@ public static class DriftPlayCheck
                     motors[5].ApplyHit(.2f);
                     motors[5].SetJumpHeld(false);
                     float bonus = motors[7].SpeedMetersPerSecond - motors[6].SpeedMetersPerSecond;
-                    Check(Mathf.Abs(bonus-2.2352f)<.04f, "pineapple speed bonus " + bonus);
+                    Check(Mathf.Abs(bonus-1.34112f)<.04f, "pineapple speed bonus " + bonus);
                 }
                 if (frame == 120)
                 {
@@ -175,6 +207,7 @@ public static class DriftPlayCheck
                 }
                 if (frame < 275) return;
                 Check(crate.Available && driver.Pineapples == 2, "crate respawns without stationary farming");
+                CheckPickups();
                 Check(!ShaderUtil.ShaderHasError(Resources.Load<Shader>("TurboWake")), "wake shader");
             }
             else WeaponChecks();

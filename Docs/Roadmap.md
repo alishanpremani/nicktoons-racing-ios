@@ -26,11 +26,11 @@ The iPhone prototype has four courses, eight race slots, 13 drivers and 13 items
 - The chase camera widens by up to six degrees under power. Look Back still switches immediately. **Reduce Motion** in the garage or pause menu persists across sessions. It disables automatic preview rotation, speed zoom, the finish sweep, new scenery motion and some effects. Manual rotation and gameplay remain available.
 - **Verification**. VistaReview.Run rendered 18 matching viewpoint pairs across four courses in the Editor. RacePaceCheck passed 29 assertions, including the wheel batch, engine bank, scenery and both rear camera cuts. DriftPlayCheck passed 31 and PowerPlayCheck passed 23. GarageSizeCheck passed 13 drivers at eight angles. Compare blink alignment, exhaust placement, quick direction changes and engine levels on the phone. Test reduced motion both from launch and mid-race. Profile a busy eight-kart lap on iPhone 17 for sustained 60 fps. No device timings yet.
 
-## 3. Combat · partial
+## 3. Combat · implemented, tune on device
 
 - **Implemented**. When a confirmed hit removes fruit, up to three single-fruit pickups fan out over 0.52 seconds. A different racer can collect them for eight seconds from impact. Blocked attacks and empty inventories produce none. No drops in solo trials. See [weapon rules](PineappleUpgrades.md).
 - **Implemented**. One icon and kart-relative direction show the earliest predicted projectile impact within 1.35 seconds. Includes reflected shots, arcing explosives and crumbs. Color shifts as time runs out. Shield protection, pause and finish suppress irrelevant warnings. This is a prediction, so dodging or bouncing can change it.
-- **Next**. Distinct gold artwork for each powered item, projectile interception, scenery reactions to explosions and multi-race simulations tracking hits, cooldowns, place changes and comeback rates. Check for chain stuns and false warnings.
+- All 13 powered items now have [gold models and icons](PoweredWeaponRoster.png). Opposing projectiles intercept one another, including direct contact with airborne Croutons and smaller crumbs. Nearby flexible scenery reacts to blasts unless Reduce Motion is on. [Phase 3 results](Phase3.md) cover combat, controls, finish splits and the longer layouts.
 
 ## 4. Driver individuality · implemented, tune on device
 
@@ -56,7 +56,7 @@ The garage shows all five ratings. Paint cycles through Original, Ember, Glacier
 
 ## 5. Courses and progression · planned
 
-Build toward twelve original courses in three cups. Prototype one four-race story arc with a rival, opening challenge, mid-cup reversal and finish payoff. Add unlockable drivers and vehicle cosmetics, mirror and reverse modes, time-trial ghosts, achievements and championship records. Store times by course version, layout, laps and assistance rules. Test save upgrades and offline progress.
+Aim for **50 unique maps**. Start with twelve original courses in three cups. Count distinct layouts with distinct landmarks, routes and driving challenges. Mirror, reverse and time-of-day versions do not count toward 50. Before expanding, move layout metadata and length targets into a course catalog and automate lap, checkpoint, recovery and scenery checks for each entry. Prototype one four-race story arc with a rival, opening challenge, mid-cup reversal and finish payoff. Add unlockable drivers and vehicle cosmetics, mirror and reverse modes, time-trial ghosts, achievements and championship records. Store times by course version, layout, laps and assistance rules. Test save upgrades and offline progress.
 
 ## 6. Events, sound and results · planned
 

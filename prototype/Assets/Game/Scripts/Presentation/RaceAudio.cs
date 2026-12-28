@@ -114,7 +114,7 @@ public sealed class RaceAudio : MonoBehaviour
     }
 
     private int voiceId = -1;
-    private AudioClip cheer, hurt;
+    private AudioClip cheer, hurt, win, lose;
     private float previousDirect = float.NegativeInfinity;
     private void LoadReactions()
     {
@@ -126,6 +126,8 @@ public sealed class RaceAudio : MonoBehaviour
         string prefix = "RecordedVoices/" + voiceId + "_";
         cheer = Resources.Load<AudioClip>(prefix + "cheer");
         hurt = Resources.Load<AudioClip>(prefix + "hurt");
+        win = Resources.Load<AudioClip>(prefix + "win") ?? cheer;
+        lose = Resources.Load<AudioClip>(prefix + "lose") ?? hurt;
     }
 
     private void Update()
@@ -170,7 +172,17 @@ public sealed class RaceAudio : MonoBehaviour
                 ChangeMusic(ResultSong(), true, 0.13f);
         }
         if (previousState != RaceState.Results && Director.State == RaceState.Results)
+        {
             effects.PlayOneShot(finishClip);
+            int place = Director.PlayerFinishPlace;
+            if (Director.Mode != RaceMode.TimeTrial && place > 0)
+            {
+                LoadReactions();
+                reaction.Stop();
+                reaction.clip = place == 1 ? win : place <= 3 ? cheer : lose;
+                if (reaction.clip) reaction.PlayDelayed(.4f);
+            }
+        }
         UpdateMusicTransition();
         if (!changingMusic &&
             (Director.State == RaceState.Countdown ||

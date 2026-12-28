@@ -9,7 +9,8 @@ public sealed class TrackBoostPad : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        KartMotor motor = other.GetComponentInParent<KartMotor>();
+        var driver = ProjectilePickup.Collector(other);
+        KartMotor motor = driver ? driver.Motor : other.GetComponentInParent<KartMotor>();
         if (motor != null)
             motor.ApplyTrackBoost(SpeedMultiplier, DurationSeconds);
     }

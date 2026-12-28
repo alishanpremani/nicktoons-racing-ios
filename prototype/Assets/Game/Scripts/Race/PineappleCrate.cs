@@ -130,8 +130,9 @@ public sealed class PineappleCrate : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (!Available || !race || !race.RaceActive) return;
-        var holder = other.GetComponentInParent<ItemHolder>();
-        if (!holder || !holder.CollectPineapples(2)) return;
+        var holder = ProjectilePickup.Collector(other);
+        if (!holder) return;
+        holder.CollectPineapples(2); // Break the wood even at the cap.
         // Keep the trigger live during cooldown. A parked kart must leave
         // and drive back through before it can collect another crate.
         Available = false;

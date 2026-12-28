@@ -8,7 +8,9 @@ public static class PowerPlayCheck
 {
     static int frame, previous;
     static ItemHolder nut, jelly, bubble, toast, crumb, spin, flashed, warp, first, second, goo, powder, canA, canB;
-    static RearStatusHazard litter;
+    static RearStatusHazard litter, waitingCan, waitingLitter, waitingGoo;
+    static RearPowderHazard waitingPowder;
+    static ItemHolder waitingDriver;
     static bool failed;
 
     public static void Run()
@@ -138,6 +140,13 @@ public static class PowerPlayCheck
             var shader = Resources.Load<Shader>(name);
             Check(shader && !ShaderUtil.ShaderHasError(shader), name + " shader");
         }
+        waitingCan = RearStatusHazard.Spawn(Kart(-10,3.4f), HeldItemKind.Trashcan);
+        waitingLitter = RearStatusHazard.Spawn(Kart(-20,3.4f), HeldItemKind.GrittyLitter);
+        waitingGoo = RearStatusHazard.Spawn(Kart(-30,3.4f,true), HeldItemKind.Goooze);
+        waitingPowder = RearPowderHazard.Spawn(Kart(-40,3.4f,true));
+        waitingDriver = Kart(-10,70);
+        waitingDriver.BeginItemShuffle(HeldItemKind.Coconut);
+        waitingDriver.UseHeldItem();
         Physics.SyncTransforms();
     }
 
@@ -155,7 +164,10 @@ public static class PowerPlayCheck
                     Check(first.ActiveStatus == HeldItemKind.GrittyLitter && litter, "litter survives first hit and shield contact");
                     Check(canA.ActiveStatus == HeldItemKind.Trashcan && canB.ActiveStatus == HeldItemKind.Trashcan,"both trashcans hit");
                     Check(powder.PowderFogRemaining > 3, "powder affects visibility");
-                    Check(Object.FindObjectsByType<TrailRenderer>(FindObjectsSortMode.None).Length == 3,"three golden trails");
+                    var trails = Object.FindObjectsByType<TrailRenderer>(FindObjectsSortMode.None);
+                    var golden = Resources.Load<Shader>("GoldenWake");
+                    Check(System.Array.FindAll(trails, t => t.GetComponent<CoconutProjectile>() &&
+                        t.sharedMaterial && t.sharedMaterial.shader == golden).Length == 3, "three golden trails");
                     break;
                 case 29:
                     Check(warp.transform.position.z > 40 && warp.transform.position.z < 65,"first time hop");
@@ -183,6 +195,15 @@ public static class PowerPlayCheck
                     break;
                 case 300:
                     Check(!jelly.transform.Find("Sting storm") && jelly.RainRemaining == 0,"rain clears");
+                    Time.captureDeltaTime = .10f;
+                    break;
+                case 500:
+                    Check(waitingCan && waitingLitter && waitingGoo && waitingPowder, "untriggered traps persist over 25 seconds");
+                    Check(waitingDriver.HeldItem == HeldItemKind.Coconut, "fast reveal never auto-fires");
+                    var delayed = Kart(-10,0);
+                    var late = delayed.GetComponent<Collider>();
+                    waitingCan.SendMessage("OnTriggerEnter", late);
+                    Check(delayed.ActiveStatus == HeldItemKind.Trashcan, "old trashcan still triggers");
                     End(failed ? 1 : 0);
                     break;
             }

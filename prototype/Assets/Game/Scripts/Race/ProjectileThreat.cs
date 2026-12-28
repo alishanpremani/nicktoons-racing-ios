@@ -10,6 +10,54 @@ public struct ProjectileThreat
     internal static void Register(MonoBehaviour shot) => active.Add(shot);
     internal static void Remove(MonoBehaviour shot) => active.Remove(shot);
 
+    // Resolve opposing ordnance once. Disabling synchronously prevents a
+    // second callback from stunning a kart or triggering another burst.
+    internal static bool TryIntercept(MonoBehaviour shot, ItemHolder owner, Rigidbody other)
+    {
+        if (!other) return false;
+        if (other.TryGetComponent<CoconutProjectile>(out var nut)) return Clash(shot, owner, nut, nut.Owner);
+        if (other.TryGetComponent<BubbleProjectile>(out var bubble)) return Clash(shot, owner, bubble, bubble.Owner);
+        if (other.TryGetComponent<JellyfishProjectile>(out var jelly)) return Clash(shot, owner, jelly, jelly.Owner);
+        return false;
+    }
+
+    private static bool Clash(MonoBehaviour shot, ItemHolder owner, MonoBehaviour other, ItemHolder rival)
+    {
+        if (owner == rival || !other.isActiveAndEnabled) return true;
+        CoconutHitEffect.Spawn(shot.transform, false);
+        CourseVistas.Shock(shot.transform.position, .72f);
+        shot.gameObject.SetActive(false);
+        other.gameObject.SetActive(false);
+        Object.Destroy(shot.gameObject);
+        Object.Destroy(other.gameObject);
+        return true;
+    }
+
+    // Croutons have no collider, so sweep in relative space. A high arc
+    // clears rolling weapons. Only a direct contact cancels a throw.
+    internal static bool InterceptArc(ArcCroutonProjectile arc, Vector3 previous, float radius)
+    {
+        for (int i=0; i<active.Count; i++)
+        {
+            var other=active[i];
+            if (!other || other==arc) continue;
+            ItemHolder owner;
+            Rigidbody body;
+            if (other is CoconutProjectile nut) { owner=nut.Owner; body=nut.FlightBody; }
+            else if (other is BubbleProjectile bubble) { owner=bubble.Owner; body=bubble.FlightBody; }
+            else if (other is JellyfishProjectile jelly) { owner=jelly.Owner; body=jelly.FlightBody; }
+            else continue;
+            if (owner==arc.Owner || !body) continue;
+            Vector3 end=arc.transform.position-body.position;
+            Vector3 start=previous-(body.position-body.linearVelocity*Time.deltaTime);
+            Vector3 delta=end-start;
+            float t=Mathf.Clamp01(-Vector3.Dot(start,delta)/Mathf.Max(.0001f,delta.sqrMagnitude));
+            float reach=radius+.5f*other.transform.lossyScale.x;
+            if ((start+delta*t).sqrMagnitude<=reach*reach) return Clash(arc,arc.Owner,other,owner);
+        }
+        return false;
+    }
+
     public HeldItemKind Kind;
     public Vector3 Direction, Miss;
     public float Seconds, Radius;

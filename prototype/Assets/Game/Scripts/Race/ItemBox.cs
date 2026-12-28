@@ -36,7 +36,7 @@ public sealed class ItemBox : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (!available) return;
-        ItemHolder holder = other.GetComponentInParent<ItemHolder>();
+        ItemHolder holder = ProjectilePickup.Collector(other);
         if (holder == null || holder.HasItem || !holder.BeginItemShuffle(
             Grant == HeldItemKind.None ? DrawItem(holder) : Grant)) return;
         StartCoroutine(PickupBurst());

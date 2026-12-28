@@ -11,8 +11,10 @@ public sealed class CoconutProjectile : MonoBehaviour
         (Owner != racer || (!returned && roadFollower.HasRicocheted));
 
     public ItemHolder Owner;
+    public bool CanCollectPickups => isActiveAndEnabled && !spent && !returned && !RearShot;
+    public bool RearShot;
     public bool Powered;
-    public float Lifetime = 5f;
+    public float Lifetime = 15f;
     public float Speed;
 
     private Rigidbody body;
@@ -40,6 +42,7 @@ public sealed class CoconutProjectile : MonoBehaviour
 
     private void Start()
     {
+        ProjectilePickup.Attach(this);
         expiresAt = Time.time + Lifetime;
         Destroy(gameObject, Lifetime);
         if (!Powered) return;
@@ -70,7 +73,8 @@ public sealed class CoconutProjectile : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
+        if (!isActiveAndEnabled || spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
+        if (ProjectileThreat.TryIntercept(this, Owner, collision.rigidbody)) return;
         ItemHolder target = collision.collider.GetComponentInParent<ItemHolder>();
         if (target != null)
         {

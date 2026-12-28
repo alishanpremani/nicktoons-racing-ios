@@ -20,7 +20,7 @@ public static partial class PlayableRaceBootstrap
             float t=Angle(i%180,180);
             float noise=Mathf.PerlinNoise(7+4*Mathf.Cos(t),layer*7+5+4*Mathf.Sin(t));
             float h=layer==0?14+noise*30:20+noise*61;
-            float r=layer==0?154:207;
+            float r=layer==0?247:292;
             float scale=band==0?0:band==1?.48f:band==2?.78f+.082f*Mathf.Sin(i*7):1;
             return Quaternion.Euler(0,t*Mathf.Rad2Deg,0)*new Vector3(0,-3+h*scale,r+scale*32+noise*18);
         }

@@ -27,6 +27,7 @@ public sealed class TimeMachineWarp : MonoBehaviour
         // Reject a bad destination before ItemHolder consumes the pickup.
         if (!FindLanding(me, place, out _, out _, out _, hops == 2 ? 2f : 5f)) return false;
 
+        WeaponVisual.Mount(owner.transform, HeldItemKind.TimeMachine, 1.1f, 1.57f, .95f, powered);
         var warp = owner.gameObject.AddComponent<TimeMachineWarp>();
         warp.driver = me;
         warp.race = race;

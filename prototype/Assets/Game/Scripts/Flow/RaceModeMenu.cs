@@ -115,60 +115,88 @@ public sealed class RaceModeMenu : MonoBehaviour
                 MobileKartInput.UseJoystick=true;
         }
 
-        Plate(R(0,.04f,1,.346f),tile,.025f);
-        if(landscape) GUI.DrawTexture(R(.006f,.046f,.988f,.226f),landscape,ScaleMode.ScaleAndCrop);
-        Plate(R(.023f,.061f,.22f,.053f),navy,.013f);
-        Text(R(.023f,.061f,.22f,.053f),"TRACK  0"+(track+1)+" / 04",.0215f,ice);
-        if(Tap(R(0,.27f,.127f,.116f),"◀",.037f,tile,ice)) LoadTrackPreview((track+3)%4);
-        Text(R(.13f,.27f,.74f,.116f),CupProgression.TrackNames[track],.046f,Color.white);
-        if(Tap(R(.873f,.27f,.127f,.116f),"▶",.037f,tile,ice)) LoadTrackPreview((track+1)%4);
-        Text(R(0,.41f,.216f,.051f),"DIFFICULTY",.024f,ice);
-        Text(R(.22f,.41f,.39f,.051f),new[]{"5 MPH ADVANTAGE","EQUAL TOP SPEED","5 MPH HANDICAP"}[cupDifficulty],.022f,Color.white);
+        // Bottom-anchor one full-width row per action. When there is no cup
+        // to resume, return the unused row to the landscape instead of leaving a gap.
+        bool active=CupProgression.Active && !CupProgression.CupFinished;
+        const float rowPitch=.110f, rowHeight=.097f;
+        float firstRow=active ? .546f : .546f+rowPitch;
+        float imageBottom=firstRow-.178f;
+        int countTracks=previews.Length;
+        Plate(R(0,.016f,1,imageBottom-.016f),tile,.023f);
+        if(landscape) GUI.DrawTexture(R(.005f,.021f,.99f,imageBottom-.026f),landscape,ScaleMode.ScaleAndCrop);
+        var badge=R(.022f,.038f,.251f,.057f);
+        Plate(badge,navy,.013f);
+        Text(badge,$"TRACK  {track+1:00} / {countTracks:00}",.023f,ice);
+        bool reduced=MotionSettings.Reduced;
+        if (Tap(R(.590f,.037f,.386f,.089f), reduced ? "REDUCE MOTION   ON" : "REDUCE MOTION   OFF",
+            .025f, reduced ? ice : navy, reduced ? navy : Color.white))
+            MotionSettings.Reduced=!reduced;
+        float titleY=imageBottom-.106f;
+        Plate(R(.005f,titleY,.99f,.101f),new Color(.03f,.07f,.16f,.84f));
+        if(Tap(R(0,titleY,.125f,.101f),"◀",.037f,tile,ice))
+            LoadTrackPreview((track+countTracks-1)%countTracks);
+        Text(R(.13f,titleY,.74f,.101f),CupProgression.TrackNames[track],.042f,Color.white);
+        if(Tap(R(.875f,titleY,.125f,.101f),"▶",.037f,tile,ice))
+            LoadTrackPreview((track+1)%countTracks);
+
+        float headingY=imageBottom+.005f, settingsY=firstRow-.116f;
+        Text(R(0,headingY,.216f,.051f),"DIFFICULTY",.024f,ice);
+        Text(R(.22f,headingY,.39f,.051f),cupDifficulty==0?"5 MPH ADVANTAGE":
+            cupDifficulty==1?"EQUAL TOP SPEED":"5 MPH HANDICAP",.022f,Color.white);
         int laps=CupProgression.MenuLaps;
-        Text(R(.65f,.41f,.35f,.051f),"LAPS",.024f,ice);
+        Text(R(.65f,headingY,.35f,.051f),"LAPS",.024f,ice);
         for(int d=0;d<3;d++)
         {
             bool chosen=d==cupDifficulty;
-            if(Tap(R(d*.207f,.468f,.193f,.099f),d==0?"EASY":d==1?"MEDIUM":"HARD",.031f,
+            if(Tap(R(d*.207f,settingsY,.193f,.098f),d==0?"EASY":d==1?"MEDIUM":"HARD",.031f,
                 chosen?ice:tile,chosen?navy:Color.white))
             {
                 cupDifficulty=d;
                 CupProgression.SetMenuDifficulty(d);
             }
             int count=3+2*d;
-            if(Tap(R(.65f+d*.121f,.468f,.108f,.099f),count.ToString(),.035f,
+            if(Tap(R(.65f+d*.121f,settingsY,.108f,.098f),count.ToString(),.035f,
                 count==laps?ice:tile,count==laps?navy:Color.white)) CupProgression.MenuLaps=count;
         }
-        if(Tap(R(0,.594f,.578f,.127f),"RACE FOR FUN   ▶",.042f,gold,navy))
+
+        // Keep records and session information alongside the action they describe.
+        string Record(string key)
+        {
+            float time=PlayerPrefs.GetFloat(key,0f);
+            return time>0?time.ToString("0.0")+"s":"—";
+        }
+        bool ModeRow(int row,string label,string detail,bool primary=false)
+        {
+            float y=firstRow+row*rowPitch;
+            var bounds=R(0,y,1,rowHeight);
+            bool pressed=GUIUtility.hotControl!=0 && bounds.Contains(Event.current.mousePosition);
+            bool hit=Tap(bounds,"",.03f,primary?gold:tile,navy);
+            Color ink=primary || pressed ? navy : Color.white;
+            type.alignment=TextAnchor.MiddleLeft;
+            Text(R(.04f,y,.44f,rowHeight),label,.036f,ink);
+            type.alignment=TextAnchor.MiddleRight;
+            Text(R(.488f,y,.403f,rowHeight),detail,.025f,primary || pressed ? navy : ice);
+            type.alignment=TextAnchor.MiddleCenter;
+            Text(R(.905f,y,.082f,rowHeight),"▶",.030f,ink);
+            return hit;
+        }
+        string id=CupProgression.TrackIds[track];
+        if(ModeRow(0,"RACE FOR FUN","BEST RACE  "+Record(RaceDirector.RecordKey(RaceMode.RaceForFun,laps,id)),true))
             StartSelected(RaceMode.RaceForFun);
-        if(Tap(R(.598f,.594f,.402f,.127f),"TIME TRIAL",.035f,tile,Color.white))
+        if(ModeRow(1,"TIME TRIAL","BEST LAP  "+Record(RaceDirector.LapRecordKey(id))))
             StartSelected(RaceMode.TimeTrial);
-        bool active=CupProgression.Active && !CupProgression.CupFinished;
-        if(active && Tap(R(0,.746f,.58f,.098f),"RESUME CUP  /  "+CupProgression.DifficultyName+" / "+CupProgression.CupLaps+" LAPS",.031f,tile,ice))
+        if(active && ModeRow(2,"RESUME CUP",CupProgression.DifficultyName+"  /  "+CupProgression.CupLaps+" LAPS"))
         {
             if(CupProgression.ResultRecorded) CupProgression.Advance();
             RaceDirector.LaunchRace(CupProgression.Scenes[CupProgression.RaceIndex],RaceMode.Cup);
         }
-        string caption=active?"NEW CUP":CupProgression.EverQualified?"START CUP 1    /    QUALIFIED":
-            "START CUP 1    /    "+CupProgression.UnlockedTrackCount+" OF 4 UNLOCKED";
-        if(Tap(active?R(.6f,.746f,.4f,.098f):R(0,.746f,1,.098f),caption,.031f,tile,Color.white))
+        string caption=active ? "RESTART CUP 1" : CupProgression.EverQualified ? "CUP 1  /  QUALIFIED" :
+            CupProgression.UnlockedTrackCount+" OF "+countTracks+" UNLOCKED";
+        if(ModeRow(active?3:2,"NEW CUP",caption))
         {
             CupProgression.StartNew(cupDifficulty);
             RaceDirector.LaunchRace(CupProgression.Scenes[0],RaceMode.Cup);
         }
-        string Record(string key)
-        {
-            float time=PlayerPrefs.GetFloat(key=="best_race"?RaceDirector.RecordKey(RaceMode.RaceForFun,laps,CupProgression.TrackIds[track]):"nicktoons_private."+key+"."+CupProgression.TrackIds[track],0);
-            return time>0?time.ToString("0.0")+"s":"—";
-        }
-        Text(R(0,.869f,.295f,.043f),"BEST RACE",.022f,ice);
-        Text(R(0,.912f,.295f,.055f),Record("best_race"),.031f,Color.white);
-        Text(R(.305f,.869f,.295f,.043f),"BEST TRIAL LAP",.022f,ice);
-        Text(R(.305f,.912f,.295f,.055f),Record("best_time_trial_lap"),.031f,Color.white);
-        bool reduced = MotionSettings.Reduced;
-        if (Tap(R(.618f,.869f,.382f,.103f), reduced ? "REDUCE MOTION   ON" : "REDUCE MOTION   OFF",
-            .026f, reduced ? ice : tile, reduced ? navy : Color.white))
-            MotionSettings.Reduced = !reduced;
         GUI.color=saved;
     }
 

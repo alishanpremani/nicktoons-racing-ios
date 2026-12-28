@@ -5,7 +5,6 @@ using UnityEngine;
 public sealed class RearPowderHazard : MonoBehaviour
 {
     public ItemHolder Owner;
-    public float LifetimeSeconds = 12f;
     // Only the placer gets grace; a racer already following close behind is
     // affected as soon as the patch enters the physics simulation.
     public float OwnerGraceSeconds = 0.65f;
@@ -26,7 +25,7 @@ public sealed class RearPowderHazard : MonoBehaviour
         if (owner == null) return null;
         GameObject patch = new GameObject("Talcum Powder Patch");
         Vector3 position = owner.transform.position - owner.transform.forward * 3.4f;
-        if (owner.Powered) RearStatusHazard.TryGround(ref position);
+        RearStatusHazard.TryGround(ref position);
         patch.transform.position = position;
         patch.transform.rotation = owner.transform.rotation;
         BoxCollider trigger = patch.AddComponent<BoxCollider>();
@@ -46,7 +45,7 @@ public sealed class RearPowderHazard : MonoBehaviour
 
     private void BuildVisual()
     {
-        dispenser = WeaponVisual.Mount(transform, HeldItemKind.Powder, 0.9f, 0.15f);
+        dispenser = WeaponVisual.Mount(transform, HeldItemKind.Powder, 0.9f, 0.15f, powered: contacts != null);
         powderMaterial = new Material(Shader.Find("Standard"));
         powderMaterial.color = new Color(0.88f, 0.96f, 1f);
         powderMaterial.EnableKeyword("_EMISSION");
@@ -79,11 +78,6 @@ public sealed class RearPowderHazard : MonoBehaviour
             return;
         }
         float age = Time.time - bornAt;
-        if (age >= LifetimeSeconds)
-        {
-            Destroy(gameObject);
-            return;
-        }
         float pulse = 1f + 0.06f * Mathf.Sin(age * 4f);
         foreach (Transform puff in puffs)
             if (puff != null) puff.localScale = new Vector3(0.72f * pulse,

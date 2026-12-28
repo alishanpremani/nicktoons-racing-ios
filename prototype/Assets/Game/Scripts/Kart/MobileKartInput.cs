@@ -122,8 +122,8 @@ public sealed class MobileKartInput : MonoBehaviour
             }
             if (touch.phase == TouchPhase.Began)
             {
-                itemPressed |= itemButton.Contains(point);
-                rearFirePressed |= rearFireButton.Contains(point);
+                itemPressed |= InsideFireButton(itemButton, point);
+                rearFirePressed |= InsideFireButton(rearFireButton, point);
             }
             leftDown |= !joystick && left.Contains(point);
             rightDown |= !joystick && right.Contains(point);
@@ -131,9 +131,9 @@ public sealed class MobileKartInput : MonoBehaviour
             reverseDown |= reverseButton.Contains(point);
             boostDown |= boostButton.Contains(point);
             jumpDown |= jumpButton.Contains(point);
-            itemDown |= itemButton.Contains(point);
+            itemDown |= InsideFireButton(itemButton, point);
             lookDown |= lookButton.Contains(point);
-            rearFireDown |= rearFireButton.Contains(point);
+            rearFireDown |= InsideFireButton(rearFireButton, point);
         }
         // Unity can synthesize mouse state from iOS touches. Keep the mouse
         // fallback in the Editor only so a stale pointer cannot steer a phone.
@@ -151,24 +151,21 @@ public sealed class MobileKartInput : MonoBehaviour
             reverseDown |= reverseButton.Contains(point);
             boostDown |= boostButton.Contains(point);
             jumpDown |= jumpButton.Contains(point);
-            itemDown |= itemButton.Contains(point);
+            itemDown |= InsideFireButton(itemButton, point);
             lookDown |= lookButton.Contains(point);
-            rearFireDown |= rearFireButton.Contains(point);
+            rearFireDown |= InsideFireButton(rearFireButton, point);
         }
         if (!mouseOnStick && Input.GetMouseButtonDown(0) && Input.touchCount == 0)
         {
             Vector2 point = new Vector2(Input.mousePosition.x,
                 Screen.height - Input.mousePosition.y);
-            itemPressed |= itemButton.Contains(point);
-            rearFirePressed |= rearFireButton.Contains(point);
+            itemPressed |= InsideFireButton(itemButton, point);
+            rearFirePressed |= InsideFireButton(rearFireButton, point);
         }
 #endif
 
-        // Treat entry into an action button as a press too. A steering or
-        // boost thumb can slide onto FIRE without a new TouchPhase.Began,
-        // especially during a crowded multi-touch race.
-        itemPressed |= itemDown && !itemHeld;
-        rearFirePressed |= rearFireDown && !rearFireWasHeld;
+        // Only a fresh press can spend an item. Crossing FIRE while dragging
+        // from another control, holding through a shuffle, or resuming cannot.
 
         steer = (rightDown ? 1f : 0f) - (leftDown ? 1f : 0f);
         if (joystick && !leftDown && !rightDown)
@@ -464,6 +461,16 @@ public sealed class MobileKartInput : MonoBehaviour
         icon.SetPixels(pixels);
         icon.Apply(false, true);
         return icon;
+    }
+
+    // The invisible corners of the texture are not part of either fire button.
+    private static bool InsideFireButton(Rect rect, Vector2 point)
+    {
+        if (!rect.Contains(point)) return false;
+        Vector2 delta = point - rect.center;
+        float x = delta.x / rect.width;
+        float y = delta.y / rect.height;
+        return x*x + y*y <= .25f;
     }
 
     private static Rect LeftRect() => ControlRect(.025f,.68f,.158f,.244f);

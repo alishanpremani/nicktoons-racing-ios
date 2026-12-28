@@ -38,10 +38,11 @@ public sealed class BoostToken : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (!available) return;
-        BoostReserve reserve = other.GetComponentInParent<BoostReserve>();
+        var driver = ProjectilePickup.Collector(other);
+        BoostReserve reserve = driver ? driver.GetComponent<BoostReserve>() : other.GetComponentInParent<BoostReserve>();
         if (reserve == null) return;
         reserve.Add(Amount);
-        StartCoroutine(AbsorbAndRespawn(reserve.transform));
+        StartCoroutine(AbsorbAndRespawn(other.TryGetComponent<ProjectilePickup>(out _) ? other.transform : reserve.transform));
     }
 
     private IEnumerator AbsorbAndRespawn(Transform collector)

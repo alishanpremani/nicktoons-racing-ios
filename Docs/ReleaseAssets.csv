@@ -517,6 +517,19 @@ Game/Resources/ItemIcons/Bubble.png,Weapons,Review theme and replace franchise p
 Game/Resources/ItemIcons/CameraFlash.png,Weapons,Review theme and replace franchise presentation
 Game/Resources/ItemIcons/Coconut.png,Weapons,Review theme and replace franchise presentation
 Game/Resources/ItemIcons/Crouton.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Bubble.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/CameraFlash.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Coconut.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Crouton.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Goooze.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/GrittyLitter.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Jellyfish.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Powder.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Shield.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Stumpy.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/TimeMachine.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/TotemMagic.png,Weapons,Review theme and replace franchise presentation
+Game/Resources/ItemIcons/Gold/Trashcan.png,Weapons,Review theme and replace franchise presentation
 Game/Resources/ItemIcons/Goooze.png,Weapons,Review theme and replace franchise presentation
 Game/Resources/ItemIcons/GrittyLitter.png,Weapons,Review theme and replace franchise presentation
 Game/Resources/ItemIcons/Jellyfish.png,Weapons,Review theme and replace franchise presentation
@@ -558,10 +571,14 @@ Game/Resources/RecordedVoices/0_cheer.wav,Vocal reactions,"Review script, voice 
 Game/Resources/RecordedVoices/0_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/10_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/10_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/10_lose.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/10_win.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/11_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/11_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/12_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/12_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/12_lose.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/12_win.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/1_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/1_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/2_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
@@ -580,7 +597,10 @@ Game/Resources/RecordedVoices/8_cheer.wav,Vocal reactions,"Review script, voice 
 Game/Resources/RecordedVoices/8_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/9_cheer.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/RecordedVoices/9_hurt.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/9_lose.wav,Vocal reactions,"Review script, voice terms and age rating"
+Game/Resources/RecordedVoices/9_win.wav,Vocal reactions,"Review script, voice terms and age rating"
 Game/Resources/ShieldGuard.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/StingWake.shader,Shader,Check authorship and dependencies
 Game/Resources/TrackMusic/Menu/ShoppingMallNine.ogg,Music,Replace or obtain composition and master rights
 Game/Resources/TrackMusic/Race/BW_Main_02DriftveilCity.ogg,Music,Replace or obtain composition and master rights
 Game/Resources/TrackMusic/Race/BW_Main_07NuvemaTown.ogg,Music,Replace or obtain composition and master rights
@@ -646,6 +666,19 @@ Game/Resources/Weapons/Bubble.fbx,Weapons,Review theme and replace franchise pre
 Game/Resources/Weapons/CameraFlash.fbx,Weapons,Review theme and replace franchise presentation
 Game/Resources/Weapons/Coconut.fbx,Weapons,Review theme and replace franchise presentation
 Game/Resources/Weapons/Crouton.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Bubble.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/CameraFlash.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Coconut.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Crouton.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Goooze.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/GrittyLitter.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Jellyfish.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Powder.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Shield.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Stumpy.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/TimeMachine.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/TotemMagic.fbx,Weapons,Review theme and replace franchise presentation
+Game/Resources/Weapons/Gold/Trashcan.fbx,Weapons,Review theme and replace franchise presentation
 Game/Resources/Weapons/Goooze.fbx,Weapons,Review theme and replace franchise presentation
 Game/Resources/Weapons/GrittyLitter.fbx,Weapons,Review theme and replace franchise presentation
 Game/Resources/Weapons/Jellyfish.fbx,Weapons,Review theme and replace franchise presentation

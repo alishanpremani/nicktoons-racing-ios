@@ -49,7 +49,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
             owner.Motor.ProjectileSpeedMetersPerSecond;
         projectile.transform.position = projectile.origin;
         projectile.bornAt = Time.time;
-        projectile.toast = WeaponVisual.Mount(art.transform, HeldItemKind.Crouton, owner.Powered ? 1.1f : .83f);
+        projectile.toast = WeaponVisual.Mount(art.transform, HeldItemKind.Crouton, owner.Powered ? 1.1f : .83f, powered: owner.Powered);
         return projectile;
     }
 
@@ -62,8 +62,10 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
             if (roadFollower != null && roadFollower.TrySurfaceY(point,
                     out float roadY))
                 point.y = Mathf.Max(point.y, roadY + 0.4f);
+            Vector3 previous = transform.position;
             transform.position = point +
                 Vector3.up * ((crumb ? 1.8f : 4f) * Mathf.Sin(t * Mathf.PI));
+            if (ProjectileThreat.InterceptArc(this, previous, crumb ? .23f : .45f)) return;
             transform.Rotate(390f * Time.deltaTime, 270f * Time.deltaTime, 0f);
             if (t >= 1f) Detonate();
         }
@@ -94,7 +96,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
                 piece.landing.y = y + .24f;
             piece.FlightSeconds = .4f + i * .04f;
             piece.bornAt = Time.time;
-            piece.toast = WeaponVisual.Mount(piece.transform, HeldItemKind.Crouton, .47f);
+            piece.toast = WeaponVisual.Mount(piece.transform, HeldItemKind.Crouton, .47f, powered: true);
         }
     }
 
@@ -140,6 +142,7 @@ public sealed class ArcCroutonProjectile : MonoBehaviour
         transform.rotation = Quaternion.identity;
         if (toast != null) Destroy(toast.gameObject);
         blastTime = Time.time;
+        CourseVistas.Shock(landing, crumb ? .36f : scatter ? 1.3f : 1f);
         CoconutHitEffect.Spawn(transform, true, HeldItemKind.Crouton);
         transform.localScale = Vector3.one * 0.1f;
         GameObject wave = new GameObject("Crouton shock wave");

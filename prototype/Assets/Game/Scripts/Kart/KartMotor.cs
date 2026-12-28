@@ -101,7 +101,7 @@ public sealed class KartMotor : MonoBehaviour
     public KartPace Pace { get; set; }
     public float LaunchAcceleration { get; set; } = 1f;
     public bool PineapplePower { get; set; }
-    public float PineappleBonus => PineapplePower ? 5f * .44704f : 0f;
+    public float PineappleBonus => PineapplePower ? 3f * .44704f : 0f;
     public bool OffTrack { get; set; }
     private const float OffTrackPenalty = 10f * .44704f;
     public const float FlipDuration = 1.22f;
@@ -422,8 +422,10 @@ public sealed class KartMotor : MonoBehaviour
             if (Pace) padBoost = Mathf.Max(padBoost, Pace.SpeedFactor);
             float turbo = boostCommand ? BoostSpeedMultiplier :
                 Mathf.Lerp(1f, BoostSpeedMultiplier, DriftTurboLevel / 3f);
-            targetSpeed = (TopSpeed + PineappleBonus) * Mathf.Max(0.1f, ItemTopSpeedMultiplier) *
-                padBoost * turbo * throttleCommand;
+            // Fruit is an additive 3 mph, never multiplied by shield or turbo.
+            float modifiers = Mathf.Max(.1f, ItemTopSpeedMultiplier);
+            targetSpeed = (TopSpeed * modifiers * padBoost * turbo +
+                PineappleBonus * Mathf.Min(1f, modifiers)) * throttleCommand;
             changeRate = Acceleration * turbo * LaunchAcceleration;
         }
         else

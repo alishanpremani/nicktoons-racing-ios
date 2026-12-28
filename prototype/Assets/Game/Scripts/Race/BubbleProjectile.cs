@@ -12,8 +12,10 @@ public sealed class BubbleProjectile : MonoBehaviour
     internal bool CanHit(ItemHolder racer) => !spent && Owner != racer;
 
     public ItemHolder Owner;
+    public bool CanCollectPickups => isActiveAndEnabled && !spent && !returned && !RearShot;
+    public bool RearShot;
     public float Speed;
-    public float Lifetime = 3.5f;
+    public float Lifetime = 12f;
     public float TrapSeconds = 1.4f;
 
     private Rigidbody body;
@@ -33,7 +35,7 @@ public sealed class BubbleProjectile : MonoBehaviour
             Vector3.up * 0.55f;
         bubble.transform.localScale = Vector3.one * (owner.Powered ? 1.55f : 1.18f);
         bubble.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
-        if (WeaponVisual.Mount(bubble.transform, HeldItemKind.Bubble, 1f) != null)
+        if (WeaponVisual.Mount(bubble.transform, HeldItemKind.Bubble, 1f, powered: owner.Powered) != null)
             bubble.GetComponent<Renderer>().enabled = false;
         Rigidbody body = bubble.AddComponent<Rigidbody>();
         body.useGravity = false;
@@ -42,6 +44,7 @@ public sealed class BubbleProjectile : MonoBehaviour
         body.constraints = RigidbodyConstraints.FreezeRotation;
         BubbleProjectile projectile = bubble.AddComponent<BubbleProjectile>();
         projectile.Owner = owner;
+        projectile.RearShot = fireBackward;
         projectile.powered = owner.Powered;
         if (projectile.powered) projectile.TrapSeconds = 2.1f;
         projectile.Speed = owner.Motor.ProjectileSpeedMetersPerSecond;
@@ -58,6 +61,7 @@ public sealed class BubbleProjectile : MonoBehaviour
 
     private void Start()
     {
+        ProjectilePickup.Attach(this);
         direction = transform.forward;
         direction.y = 0f;
         direction.Normalize();
@@ -80,7 +84,8 @@ public sealed class BubbleProjectile : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
+        if (!isActiveAndEnabled || spent || (roadFollower != null && roadFollower.IsSurface(collision.collider))) return;
+        if (ProjectileThreat.TryIntercept(this, Owner, collision.rigidbody)) return;
         ItemHolder victim = collision.collider.GetComponentInParent<ItemHolder>();
         if (victim == Owner) return;
         if (victim && ProjectileReturn.TryReflect(victim, body, Speed,
@@ -106,9 +111,9 @@ public sealed class BubbleProjectile : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private static void ShowTrap(Transform victim, float seconds)
+    private void ShowTrap(Transform victim, float seconds)
     {
-        Transform shell = WeaponVisual.Mount(victim, HeldItemKind.Bubble, 2.95f, 0.55f);
+        Transform shell = WeaponVisual.Mount(victim, HeldItemKind.Bubble, 2.95f, 0.55f, powered: powered);
         if (shell != null) Destroy(shell.gameObject, seconds);
     }
 }

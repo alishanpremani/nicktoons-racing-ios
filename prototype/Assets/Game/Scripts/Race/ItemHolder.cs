@@ -318,7 +318,7 @@ public sealed class ItemHolder : MonoBehaviour
         if (item == HeldItemKind.CameraFlash || item == HeldItemKind.Stumpy ||
             item == HeldItemKind.TotemMagic ||
             item == HeldItemKind.Shield)
-            WeaponVisual.Mount(transform, item, 1.1f, 1.57f, 0.95f);
+            WeaponVisual.Mount(transform, item, 1.1f, 1.57f, 0.95f, powered: Powered);
         if (item == HeldItemKind.Shield)
         {
             mirroredShield = Powered;
@@ -386,12 +386,14 @@ public sealed class ItemHolder : MonoBehaviour
         // the jellyfish item, not the coconut.
         GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         projectile.name = "Coconut Projectile";
-        if (WeaponVisual.Mount(projectile.transform, HeldItemKind.Coconut, 1.12f) != null)
+        if (WeaponVisual.Mount(projectile.transform, HeldItemKind.Coconut, 1.12f, powered: Powered) != null)
             projectile.GetComponent<Renderer>().enabled = false;
         projectile.transform.localScale = Vector3.one * 0.9f;
         Vector3 direction = aimBackward ? -transform.forward : transform.forward;
         direction.y = 0f;
         direction.Normalize();
+        if (lane != 0f)
+            direction = Quaternion.AngleAxis(Mathf.Sign(lane) * (aimBackward ? -6f : 6f), Vector3.up) * direction;
         // Give the larger coconut clearance before its road-following motion
         // samples the surface on the next physics step.
         projectile.transform.position = transform.position + transform.right * lane + direction * 2f +
@@ -406,6 +408,7 @@ public sealed class ItemHolder : MonoBehaviour
         body.linearVelocity = direction * Motor.ProjectileSpeedMetersPerSecond;
         CoconutProjectile coconut = projectile.AddComponent<CoconutProjectile>();
         coconut.Owner = this;
+        coconut.RearShot = aimBackward;
         coconut.Powered = Powered;
         coconut.Speed = Motor.ProjectileSpeedMetersPerSecond;
         Collider projectileCollider = projectile.GetComponent<Collider>();

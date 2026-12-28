@@ -25,7 +25,17 @@ public static partial class PlayableRaceBootstrap
     // The PS1 course has broad open sand and grass, not a narrow marked road.
     // Keep a generous driving corridor even where its collision edges are hidden.
     private const float RoadHalfWidth = 14f;
-    private const int RoadSegments = 256;
+    private const int RoadSegments = 512;
+    // Measure the new laps along the spline, never by changing clocks, kart
+    // speeds or the scale of a whole scene. Keep the original track IDs.
+    private static float RouteStretch => buildingTrack switch
+    {
+        TrackKind.Reptar => 2.10f,
+        TrackKind.Dam => 1.75f,
+        TrackKind.Rancid => 1.63f,
+        TrackKind.Bikini => 1.65f,
+        _ => 1f
+    };
     private const int WaypointCount = 64;
     private const int GateCount = 12;
 
@@ -235,8 +245,8 @@ public static partial class PlayableRaceBootstrap
         }
         GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground";
-        ground.transform.localScale = bikini
-            ? new Vector3(46f, 1f, 42f) : damPrix ? new Vector3(58f,1,58f) : new Vector3(30f, 1f, 26f);
+        // Cover the longer routes and their off-road recovery margins.
+        ground.transform.localScale = new Vector3(60f, 1f, 54f);
         ground.GetComponent<MeshRenderer>().sharedMaterial = grass;
 
         BuildRoad(road, tunnelRoad, grassRoad, barrier, barrierBlue);
@@ -437,7 +447,9 @@ public static partial class PlayableRaceBootstrap
             bool doubleLine = trail == 3;
             for (int step = 0; step < 4; step++)
             {
-                float angle = Angle(trailStarts[trail] + step * 8, 1000);
+                // Scale spacing independently from the distance between trails.
+                float angle = Angle(trailStarts[trail], 1000) +
+                    step * .008f * Mathf.PI * 2f / RouteStretch;
                 if (doubleLine)
                 {
                     BuildBoostPickup(pickups.transform, angle,
@@ -660,12 +672,13 @@ public static partial class PlayableRaceBootstrap
         Material bikiniCaveCurb = buildingTrack == TrackKind.Bikini
             ? MaterialAsset("Bikini Cave Stone Curb", new Color(0.19f, 0.25f, 0.37f))
             : null;
-        for (int i = 0; i < 96; i++)
+        const int wallSections = 192;
+        for (int i = 0; i < wallSections; i++)
         {
-            float angle = Angle(i, 96);
-            float nextAngle = Angle(i + 1, 96);
-            float route = i / 96f;
-            float nextRoute = (i + 1) / 96f;
+            float angle = Angle(i, wallSections);
+            float nextAngle = Angle(i + 1, wallSections);
+            float route = i / (float)wallSections;
+            float nextRoute = (i + 1) / (float)wallSections;
             for (int side = -1; side <= 1; side += 2)
             {
                 bool visibleSeaEdge = buildingTrack != TrackKind.Reptar ||
@@ -977,12 +990,12 @@ public static partial class PlayableRaceBootstrap
 
         // Open sea begins beyond the southern edge of the broad sand island.
         AddVisual(PrimitiveType.Cube, "Sea Horizon", root.transform,
-            new Vector3(0f, -0.12f, 170f), new Vector3(390f, 0.2f, 120f),
+            new Vector3(0f, -0.12f, 293f), new Vector3(635f, 0.2f, 180f),
             Quaternion.identity, sea);
         for (int i = 0; i < 7; i++)
         {
             AddVisual(PrimitiveType.Sphere, "Distant Island " + i, root.transform,
-                new Vector3(-145f + i * 48f, 1.1f, 214f - (i % 2) * 11f),
+                new Vector3(-210f + i * 70f, 1.1f, 244f - (i % 2) * 11f),
                 new Vector3(27f + i % 3 * 8f, 5f + i % 3 * 2f, 16f),
                 Quaternion.identity, island);
         }
@@ -1055,21 +1068,24 @@ public static partial class PlayableRaceBootstrap
         }
 
         // The PS1 lap passes through a low, dark green stone tunnel.
-        for (int i = 0; i < 12; i++)
+        const int tunnelBays = 28;
+        for (int i = 0; i < tunnelBays; i++)
         {
-            float angle = Angle(23 + i, 64);
+            float angle = Angle(45,128) + (i + .5f) * 12f / tunnelBays * Mathf.PI / 32f;
+            float halfBay = 6f / tunnelBays * Mathf.PI / 32f;
+            float span = CrossSectionSpan(angle, halfBay, RoadHalfWidth + 4f);
             GameObject bay = new GameObject("Green Tunnel Bay " + i.ToString("00"));
             bay.transform.SetParent(root.transform);
             bay.transform.position = Center(angle);
-            bay.transform.rotation = Quaternion.LookRotation(Tangent(angle));
+            bay.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(Tangent(angle), Vector3.up));
             for (int side = -1; side <= 1; side += 2)
                 AddVisual(PrimitiveType.Cube, "Tunnel Wall", bay.transform,
                     new Vector3(side * (RoadHalfWidth + 2.1f), 3.6f, 0f),
-                    new Vector3(3.7f, 7.2f, 8.5f), Quaternion.identity,
+                    new Vector3(3.4f, 7.2f, span), Quaternion.identity,
                     i % 3 == 0 ? tunnelLight : tunnel, solid: true);
             AddVisual(PrimitiveType.Cube, "Tunnel Roof", bay.transform,
                 new Vector3(0f, 7.4f, 0f),
-                new Vector3(RoadHalfWidth * 2f + 8f, 2f, 8.5f),
+                new Vector3(RoadHalfWidth * 2f + 8f, 2f, span),
                 Quaternion.identity, i % 4 == 0 ? tunnelLight : tunnel,
                 solid: true);
             if (i % 3 == 0)
@@ -1466,11 +1482,12 @@ public static partial class PlayableRaceBootstrap
                 Quaternion.LookRotation(Tangent(Angle(0, GateCount))),
                 (x + z) % 2 == 0 ? white : black);
         }
-        for (int i = 2; i < 105; i++)
+        const int dashes = 176;
+        for (int i = 2; i < dashes - 1; i++)
         {
-            float route = i / 106f;
+            float route = i / (float)dashes;
             if (route >= 0.34f && route < 0.52f) continue;
-            float angle = Angle(i, 106);
+            float angle = Angle(i, dashes);
             AddVisual(PrimitiveType.Cube, "Yellow Center Dash", root,
                 Center(angle) + Vector3.up * 0.09f,
                 buildingTrack == TrackKind.Bikini
@@ -1539,31 +1556,32 @@ public static partial class PlayableRaceBootstrap
                     Quaternion.identity, i % 5 == 0 ? lime : forest);
             }
         }
-        for (int i = 0; i < 43; i++)
+        const int factoryBays = 88;
+        for (int i = 0; i < factoryBays; i++)
         {
-            float route = 0.16f + i * 0.0125f;
-            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            float route = .16f + (i + .5f) * .53f / factoryBays;
+            float angle = -Mathf.PI / 2f + route * Mathf.PI * 2f;
+            float span = CrossSectionSpan(angle, .53f * Mathf.PI / factoryBays, 17f);
             Vector3 center = Center(angle);
             Vector3 normal = Normal(angle);
-            Quaternion along = Quaternion.LookRotation(Tangent(angle));
+            Quaternion along = Quaternion.LookRotation(Vector3.ProjectOnPlane(Tangent(angle), Vector3.up));
             bool neonHall = route >= 0.37f && route < 0.54f;
             Material wall = neonHall ? dark : i % 3 == 0 ? steel : concrete;
             for (int side = -1; side <= 1; side += 2)
             {
                 AddVisual(PrimitiveType.Cube, "Factory Corridor Wall", root,
                     center + normal * side * 16f + Vector3.up * 4.8f,
-                    new Vector3(2.1f, 9.6f, 8.5f), along, wall);
+                    new Vector3(2.1f, 9.6f, span), along, wall);
                 if (i % 3 == 0)
                     AddVisual(PrimitiveType.Cube, "Neon Wall Strip", root,
                         center + normal * side * 14.8f + Vector3.up * 6.4f,
                         new Vector3(0.3f, 0.4f, 7.2f), along,
                         neonHall ? (side < 0 ? lime : magenta) : steel);
             }
-            if (i % 2 == 0)
-                AddVisual(PrimitiveType.Cube, "Factory Roof Panel", root,
-                    center + Vector3.up * 10.2f,
-                    new Vector3(34f, 0.9f, 8.7f), along,
-                    neonHall ? dark : steel);
+            AddVisual(PrimitiveType.Cube, "Factory Roof Panel", root,
+                center + Vector3.up * 10.2f,
+                new Vector3(34f, 0.9f, span), along,
+                neonHall ? dark : steel);
         }
         for (int i = 0; i < 7; i++)
         {
@@ -1663,10 +1681,9 @@ public static partial class PlayableRaceBootstrap
         }
         // Chunky overlapping stone forms soften the silhouette of the cave
         // roof while maintaining a clear 9 m high corridor for every kart.
-        for (int i = 0; i < 18; i++)
+        for (int i = 0; i < 36; i++)
         {
-            float route = 0.34f + i * 0.010f;
-            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            float angle = Angle(340 + i * 5, 1000);
             Vector3 center = Center(angle);
             Quaternion along = Quaternion.LookRotation(Tangent(angle));
             AddVisual(PrimitiveType.Sphere, "Deep Blue Cave Vault", root,
@@ -1705,25 +1722,27 @@ public static partial class PlayableRaceBootstrap
         }
         // The source bridge reads as one continuous timber deck with cross
         // joints and substantial timber rails, rather than floating planks.
-        for (int i = 0; i < 10; i++)
+        const int plankCount = 20;
+        for (int i = 0; i < plankCount; i++)
         {
-            float route = 0.065f + i * 0.005f;
-            float angle = Angle(Mathf.RoundToInt(route * 1000f), 1000);
+            float route = .065f + (i + .5f) * .05f / plankCount;
+            float angle = -Mathf.PI / 2f + route * Mathf.PI * 2f;
+            float span = CrossSectionSpan(angle, .05f * Mathf.PI / plankCount, 15.5f);
             Vector3 center = Center(angle);
             Quaternion along = Quaternion.LookRotation(Tangent(angle));
             AddVisual(PrimitiveType.Cube, "Crosswise Bridge Plank", root,
                 center + Vector3.up * 0.09f,
-                new Vector3(RoadHalfWidth * 2f + 0.8f, 0.08f, 3.6f), along, plank);
+                new Vector3(RoadHalfWidth * 2f + 0.8f, 0.08f, span), along, plank);
             for (int side = -1; side <= 1; side += 2)
             {
                 AddVisual(PrimitiveType.Cube, "Bridge Solid Timber Guard", root,
                     center + Normal(angle) * side * (RoadHalfWidth + 1.2f) +
                         Vector3.up * 0.62f,
-                    new Vector3(0.65f, 1.24f, 5.5f), along, plank,
+                    new Vector3(0.65f, 1.24f, span), along, plank,
                     solid: true);
                 AddVisual(PrimitiveType.Cube, "Bridge Timber Rail", root,
                     center + Normal(angle) * side * (RoadHalfWidth + 1.2f) + Vector3.up * 1.7f,
-                    new Vector3(0.45f, 0.45f, 5.5f), along, rope,
+                    new Vector3(0.45f, 0.45f, span), along, rope,
                     solid: true);
                 if (i % 2 == 0)
                     AddVisual(PrimitiveType.Cylinder, "Bridge Rail Post", root,
@@ -1779,9 +1798,9 @@ public static partial class PlayableRaceBootstrap
     {
         // Short dark overhang behind the start bridge, then a separate rocky
         // passage later. Distinct silhouettes follow the source lap sequence.
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 9; i++)
         {
-            float angle = Angle(135 + i * 10, 1000);
+            float angle = Angle(135 + i * 5, 1000);
             Quaternion along = Quaternion.LookRotation(Tangent(angle));
             AddVisual(PrimitiveType.Sphere, "First Cave Overhang", root,
                 Center(angle) + Vector3.up * 13f,
@@ -1794,9 +1813,9 @@ public static partial class PlayableRaceBootstrap
 
         // A continuous uneven reed fence follows the PS1 approach. Each
         // panel is one low-poly mesh rather than dozens of identical posts.
-        for (int i = 0; i < 17; i++)
+        for (int i = 0; i < 33; i++)
         {
-            float angle = Angle(190 + i * 8, 1000);
+            float angle = Angle(190 + i * 4, 1000);
             Vector3 edge = Center(angle) - Normal(angle) *
                 (RoadHalfWidth + 3.2f);
             Quaternion along = Quaternion.LookRotation(Tangent(angle));
@@ -2750,14 +2769,16 @@ public static partial class PlayableRaceBootstrap
 
     private static float RampProfile(float route, float start, float height)
     {
-        float rise = Mathf.Clamp01((route - start) / 0.018f);
-        float descent = 1f - Mathf.Clamp01((route - start - 0.018f) / 0.007f);
+        // Keep the approach slope and launch impulse when stretching the lap.
+        float lip = (route - start - .018f) * RouteStretch;
+        float rise = Mathf.Clamp01(1f + lip / .018f);
+        float descent = 1f - Mathf.Clamp01(lip / .007f);
         return Mathf.Min(rise, descent) * height;
     }
 
     private static float BumpProfile(float route, float start)
     {
-        float t = (route - start) / 0.024f;
+        float t = .5f + (route - start - .012f) * RouteStretch / .024f;
         return t > 0f && t < 1f ? Mathf.Sin(t * Mathf.PI) * 0.42f : 0f;
     }
 
@@ -2776,12 +2797,29 @@ public static partial class PlayableRaceBootstrap
         // road half-width, folding inner road edges into triangular obstacles.
         // A cubic B-spline rounds those corners while retaining each course's
         // overall route and broad 28 m driving corridor.
-        Vector3 point = (1.65f / 6f) *
+        Vector3 point = (1.65f * RouteStretch / 6f) *
             ((p0 + 4f * p1 + p2) +
              (-3f * p0 + 3f * p2) * t +
              (3f * p0 - 6f * p1 + 3f * p2) * t * t +
              (-p0 + 3f * p1 - 3f * p2 + p3) * t * t * t);
         return new Vector3(point.x, point.y + RoadElevation(route), -point.z);
+    }
+
+    // Project the outside of both adjacent half-bays onto the local
+    // heading. The outer wall travels farther than the centre on a bend.
+    private static float CrossSectionSpan(float angle, float halfBay, float radius)
+    {
+        Vector3 origin = Center(angle);
+        Vector3 forward = Vector3.ProjectOnPlane(Tangent(angle), Vector3.up).normalized;
+        float end = 0f;
+        for (int sign = -1; sign <= 1; sign += 2)
+        {
+            float edge = angle + sign * halfBay;
+            float along = Mathf.Abs(Vector3.Dot(Center(edge) - origin, forward));
+            float sweep = Mathf.Abs(Vector3.Dot(Normal(edge), forward)) * radius;
+            end = Mathf.Max(end, along + sweep);
+        }
+        return 2f * end + .18f;
     }
 
     private static Vector3 Tangent(float angle) =>

@@ -12,6 +12,7 @@ public sealed class RacerProgress : MonoBehaviour
     public float FinishTime { get; private set; }
     public float LastLapSeconds { get; private set; }
     public float[] LapTimes { get; private set; }
+    public bool[] WarpedLaps { get; private set; }
     public float CurrentLapSeconds => Director == null ? 0f :
         Mathf.Max(0f, Director.ElapsedRaceSeconds - lapStartedAt);
 
@@ -32,6 +33,7 @@ public sealed class RacerProgress : MonoBehaviour
         warpProgressFloor = 0f;
         warpProgressFloorActive = false;
         LapTimes = new float[Mathf.Max(1, Director == null ? 3 : Director.TotalLaps)];
+        WarpedLaps = new bool[LapTimes.Length];
     }
 
     public void PassGate(int index)
@@ -45,13 +47,8 @@ public sealed class RacerProgress : MonoBehaviour
         NextCheckpoint = (index + 1) % checkpointCount;
         if (index != 0) return;
 
-        float lapSeconds = Director.ElapsedRaceSeconds - lapStartedAt;
-        lapStartedAt = Director.ElapsedRaceSeconds;
-        LastLapSeconds = lapSeconds;
-        if (LapTimes != null && LapsCompleted < LapTimes.Length)
-            LapTimes[LapsCompleted] = lapSeconds;
-        LapsCompleted++;
-        Director.NotifyLapCompleted(this, lapSeconds);
+        RecordSplit(false);
+        Director.NotifyLapCompleted(this, LastLapSeconds);
         if (LapsCompleted >= Mathf.Max(1, Director.TotalLaps))
         {
             Finished = true;
@@ -60,15 +57,29 @@ public sealed class RacerProgress : MonoBehaviour
         }
     }
 
+    private void RecordSplit(bool warped)
+    {
+        LastLapSeconds = Director.ElapsedRaceSeconds - lapStartedAt;
+        lapStartedAt = Director.ElapsedRaceSeconds;
+        if (LapTimes != null && LapsCompleted < LapTimes.Length)
+        {
+            LapTimes[LapsCompleted] = LastLapSeconds;
+            WarpedLaps[LapsCompleted] = warped;
+        }
+        LapsCompleted++;
+    }
+
     // A Time Machine can skip gates, so its destination needs the same lap and
     // checkpoint state as the racer it passed. The score floor stays until
     // the next gate, covering bends where straight-line projection is wrong.
     public void WarpAheadOf(RacerProgress rival, float rivalScore)
     {
-        if (rival == null || rival.Finished || Director == null) return;
-        if (rival.LapsCompleted > LapsCompleted)
-            lapStartedAt = Director.ElapsedRaceSeconds;
-        LapsCompleted = rival.LapsCompleted;
+        if (rival == null || rival.Finished || Director == null ||
+            rival.LapsCompleted < LapsCompleted) return;
+        // A warp can cross the line without triggering gate zero. Credit time
+        // spent on the interrupted lap, marking any whole laps jumped over.
+        // Never submit these artificial crossings as time-trial lap records.
+        while (LapsCompleted < rival.LapsCompleted) RecordSplit(true);
         lastCheckpoint = rival.lastCheckpoint;
         NextCheckpoint = rival.NextCheckpoint;
         warpProgressFloor = rivalScore + 0.01f;

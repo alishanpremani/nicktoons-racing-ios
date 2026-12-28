@@ -68,7 +68,7 @@ public sealed class PoweredImpact : MonoBehaviour
         var fx = Attach(kart, "Bubble surge", seconds);
         fx.motes = new Transform[7];
         for (int i = 0; i < fx.motes.Length; i++)
-            fx.motes[i] = WeaponVisual.Mount(fx.transform, HeldItemKind.Bubble, .26f + .09f * (i % 3));
+            fx.motes[i] = WeaponVisual.Mount(fx.transform, HeldItemKind.Bubble, .26f + .09f * (i % 3), powered: true);
     }
 
     private void Update()
